@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-public class Battlefield
+public partial class Battlefield
 {
     // One point-sampled palette shared by the scenery, soldiers and health bars.
     const int Grass=0, Moss=1, Pine=2, Leaf=3, Bark=4, Rust=5, Water=6, Foam=7,
@@ -11,11 +11,11 @@ public class Battlefield
     static readonly int[] colors = {
         0x829958,0x637e49,0x245345,0x40805b,0x684635,0xcb7138,0x328c92,0x99dbca,
         0x585965,0xa69c87,0xeee0bf,0xcbbb95,0x202637,0xffc457,0x228aff,0xff4534,
-        0x204989,0x9c302d,0xfffbeb,0x71664f,0x93afbd,0x51acac,0xaf72ff,0x59ffdc
+        0x204989,0x9c302d,0xfffbeb,0x71664f,0x93afbd,0x51acac,0xaf72ff,0x59ffdc,0xffb025,0x24db86
     };
     readonly Transform root = new GameObject("Battlefield").transform;
     readonly Material material;
-    readonly Mesh[,,] soldiers = new Mesh[2,4,3];
+    readonly Mesh[,,] soldiers = new Mesh[4,4,3];
     sealed class View
     {
         public MeshFilter filter;
@@ -40,12 +40,13 @@ public class Battlefield
     readonly Mesh health;
     readonly System.Random random = new System.Random(271);
     float Range(float a,float b) => a+(b-a)*(float)random.NextDouble();
-    static int Team(int t) => t==0 ? Blue : Red;
+    static int Team(int t) => t==0 ? Blue : t==1 ? Red : t==2 ? 24 : 25;
 
     public static readonly Vector3 BarracksCenter = new Vector3(-Battle.GateX,1,Battle.GateZ+1.15f);
-    readonly GameObject[] barracks = new GameObject[2], rubble = new GameObject[2];
+    readonly GameObject[] barracks = new GameObject[12], rubble = new GameObject[12], castles = new GameObject[4];
+    public void ShowMap(bool active) => root.gameObject.SetActive(active);
 
-    public Battlefield()
+    public Battlefield(bool four=false)
     {
         var palette = new Texture2D(colors.Length,1,TextureFormat.RGBA32,false)
         { filterMode=FilterMode.Point, wrapMode=TextureWrapMode.Clamp };
@@ -63,20 +64,29 @@ public class Battlefield
         if(material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness",0.05f);
 
         var land=new Geometry();
-        Landscape(land);
-        for(int t=0;t<2;t++)
+        if(four) Crossroads(land); else Landscape(land);
+        for(int t=0;t<(four?4:2);t++)
         {
-            Tower(land,t);
+            if(four)
+            {
+                var fort=new Geometry();
+                Tower(fort,t);
+                castles[t]=Add("Castle",fort.Finish()).gameObject;
+                castles[t].transform.position=new Vector3(Battle.X(t)+(t==0?14:-14),0,Battle.Z(t));
+            }
+            else Tower(land,t);
             for(int k=0;k<4;k++)
                 for(int flash=0;flash<3;flash++)
                     soldiers[t,k,flash]=Soldier(t,k,flash);
         }
         Add("River crossing",land.Finish());
 
-        for (int t=0; t<2; t++)
+        for (int slot=0; slot<(four?12:2); slot++)
         {
+            int t=slot%4, l=slot/4;
             var buildings = new Geometry();
-            float x = t==0 ? BarracksCenter.x : -BarracksCenter.x, z = BarracksCenter.z;
+            float x = four ? Battle.GX(t,l) : t==0 ? BarracksCenter.x : -BarracksCenter.x;
+            float z = four ? Battle.GZ(t,l) : BarracksCenter.z;
             buildings.Box(x,.1f,z,3.8f,.34f,2.7f,Slate);
             buildings.Box(x,.85f,z,3.4f,1.3f,2.2f,Chalk);
             buildings.Box(x,.79f,z-1.11f,1,1.12f,.1f,Ink);
@@ -85,12 +95,12 @@ public class Battlefield
             for (int i=0; i<4; i++)
                 buildings.Box(x,1.5f+.24f*i,z,3.8f,.26f,2.6f-.62f*i,i==0?Slate:Team(t));
             buildings.Box(x,2.5f,z,3.9f,.12f,.22f,Gold);
-            barracks[t] = Add("Barracks", buildings.Finish()).gameObject;
+            barracks[slot] = Add("Barracks", buildings.Finish()).gameObject;
             var ruins = new Geometry();
             ruins.Box(x,.1f,z,3.8f,.34f,2.7f,Slate);
             for (int i=-2; i<=2; i++)
                 ruins.Round(x+i*.61f,.22f,z+i%2*.47f,.62f,.35f+.14f*(i*i),.6f,5,i%2==0?Stone:Shade);
-            rubble[t] = Add("Ruins",ruins.Finish()).gameObject;
+            rubble[slot] = Add("Ruins",ruins.Finish()).gameObject;
         }
         health=new Mesh { name="Health" };
         health.MarkDynamic();
@@ -281,7 +291,8 @@ public class Battlefield
         float dt=Mathf.Max(0,b.elapsed-lastTime);
         lastTime=b.elapsed;
         bars.Clear();
-        for(int t=0;t<2;t++)
+        if(b.four) FrontBars(b,right,up);
+        else for(int t=0;t<2;t++)
         {
             Bar(new Vector3(t==0?-14:14,6.2f,0),right*3.8f,up*.34f,b.hp[t]/1200f,t);
             bool standing = b.economies!=null && b.gateHp[t]>0;
@@ -317,8 +328,9 @@ public class Battlefield
             float attack=Mathf.Sin(Mathf.Clamp01(f.attack)*Mathf.PI);
             float lean=attack*(f.kind==1?-.12f:f.kind==3?.07f:.23f);
             var tr=v.filter.transform;
-            tr.localPosition=pos+new Vector3(dir*lean,.075f*Mathf.Abs(walk),0);
-            tr.localRotation=Quaternion.Euler(walk*7,walk*5,-dir*lean*65);
+            var facing=b.four?Quaternion.Euler(0,f.yaw+(dir<0?180:0),0):Quaternion.identity;
+            tr.localPosition=pos+facing*new Vector3(dir*lean,.075f*Mathf.Abs(walk),0);
+            tr.localRotation=facing*Quaternion.Euler(walk*7,walk*5,-dir*lean*65);
             tr.localScale=Vector3.one;
             Ring(pos+Vector3.up*.016f,f.kind==2?.52f:.39f,.55f,Shade,4);
             bool selected=b.selected==f;
@@ -346,7 +358,7 @@ public class Battlefield
             float h=Mathf.Lerp(magic?1.4f:.82f,.7f,p)+4*p*(1-p)*(magic?.65f:1.35f);
             var pos=new Vector3(shot.x,h,shot.z);
             float dir=shot.team==0?1:-1;
-            var trail=Vector3.right*dir*.21f;
+            var trail=b.four ? new Vector3((shot.target?.x??shot.tx)-shot.x,0,(shot.target?.z??shot.tz)-shot.z).normalized*.21f : Vector3.right*dir*.21f;
             if(magic)
             {
                 Face(bars,pos-trail,right*.13f,up*.1f,Violet);

@@ -8,7 +8,7 @@ public partial class BattleHud
     static readonly Color Blue = new Color32(96, 191, 255, 255);
     static readonly Color Red = new Color32(255, 125, 108, 255);
     static readonly string[] CollisionNames = { "Brak", "Miękka", "Twarda" };
-    bool expanded;
+    bool expanded, four;
     public bool Expanded => expanded;
     int tab, frame = -1, samples, fps;
     float sampleTime, savedUntil;
@@ -30,7 +30,7 @@ public partial class BattleHud
     {
         Layout();
         screenPosition.y = Screen.height - screenPosition.y;
-        return bar.Contains(screenPosition) || (expanded && panel.Contains(screenPosition))
+        return bar.Contains(screenPosition) || (four && LaneBar.Contains(screenPosition)) || (expanded && panel.Contains(screenPosition))
             || (match && (Dock.Contains(screenPosition) || (shop >= 0 && Shop.Contains(screenPosition))));
     }
 
@@ -75,7 +75,7 @@ public partial class BattleHud
         Fill(Box(bar, x, 45, 164 * Mathf.Clamp01(hp / 1200f), 10), color);
     }
 
-    void Metrics(Battle b)
+    void SampleFrames()
     {
         if (frame != Time.frameCount)
         {
@@ -88,10 +88,14 @@ public partial class BattleHud
                 sampleTime = 0;
                 samples = 0;
             }
-            alive[0] = alive[1] = 0;
-            foreach (Fighter f in b.units)
-                if (f.hp > 0) alive[f.team]++;
         }
+    }
+
+    void Metrics(Battle b)
+    {
+        alive[0] = alive[1] = 0;
+        foreach (Fighter f in b.units)
+            if (f.hp > 0) alive[f.team]++;
         Fill(Box(bar, 10, 68, 852, 1), Key);
         for (int team = 0; team < 2; team++)
         {
@@ -183,13 +187,14 @@ public partial class BattleHud
              exists ? "" : "Brak zapisu", Gold, 18);
     }
 
-    public void Draw(Battle b, ref float speed, ref bool paused, System.Action home, System.Action focusBase, System.Action menu)
+    public void Draw(Battle b, ref float speed, ref bool paused, System.Action home, System.Action focusBase, System.Action<int> visit, System.Action menu)
     {
         Layout();
         if (label == null)
             label = new GUIStyle { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
 
-        bool ended = b.hp[0] <= 0 || b.hp[1] <= 0;
+        bool ended = b.Ended;
+        four=b.four;
         Fill(bar, Slate);
         if (Button(Box(bar, 10, 9, 88, 54), "Widok", Key))
         {
@@ -197,11 +202,21 @@ public partial class BattleHud
             home?.Invoke();
             return;
         }
-        BaseHealth(110, "Niebiescy", b.hp[0], Blue);
-        BaseHealth(286, "Czerwoni", b.hp[1], Red);
+        if(four)
+        {
+            for(int t=0;t<4;t++)
+                if(Button(Box(bar,104+t*87,9,82,54),b.hp[t]>0?b.hp[t].ToString():"×",SideColor(t)))
+                    visit(t);
+        }
+        else
+        {
+            BaseHealth(110, "Niebiescy", b.hp[0], Blue);
+            BaseHealth(286, "Czerwoni", b.hp[1], Red);
+        }
         int seconds = Mathf.FloorToInt(b.elapsed);
         Text(Box(bar, 454, 4, 100, 34), (seconds / 60).ToString("00") + ":" +
              (seconds % 60).ToString("00"), Color.white, 22);
+        SampleFrames();
         match = b.economies != null;
         if (match) Wallet(b, ended, focusBase);
         else Metrics(b);
@@ -209,7 +224,7 @@ public partial class BattleHud
         if (Button(Box(bar, 558, 9, 104, 54), ended ? "Od nowa" : paused ? "Wznów" : "Pauza",
                    ended || paused ? Gold : Key))
         {
-            if (ended) { b.Reset(); paused = match; shop = -1; }
+            if (ended) { b.Reset(); paused = match; shop = -1; home(); }
             else paused = !paused;
         }
         if (Button(Box(bar, 670, 9, 78, 54), speed.ToString("0.#").Replace('.', ',') + "×", Key))
@@ -217,7 +232,7 @@ public partial class BattleHud
         if (match)
         {
             if (Button(Box(bar, 756, 9, 106, 54), "Menu", Key)) menu();
-            else if (!ended) DrawShop(b);
+            else if (!ended) DrawShop(b,visit);
             return;
         }
         if (Button(Box(bar, 756, 9, 106, 54), expanded ? "Zwiń" : "Testy", expanded ? Gold : Key))

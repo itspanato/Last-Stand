@@ -1,0 +1,118 @@
+public partial class Battle
+{
+    public readonly bool four;
+    public int Sides => four ? 4 : 2;
+    public int Lanes => four ? 3 : 1;
+    public int Slot(int team,int lane) => team + Sides*lane;
+    public int lane;
+    public int Active => Slot(0,lane);
+    public bool Ended => hp[0]<=0 || (hp[1]<=0 && (!four || (hp[2]<=0 && hp[3]<=0)));
+
+    // Clockwise from the player's south-west corner. Lanes 0/1/2 = left/centre/right.
+    public static float X(int t) => t<2 ? -19 : 19;
+    public static float Z(int t) => t==0 || t==3 ? -19 : 19;
+    public static int Destination(int team,int lane) => (team+lane+1)%4;
+    public static float DX(int t,int l) => (X(Destination(t,l))-X(t))*(l==1 ? .70710678f : 1f)/38;
+    public static float DZ(int t,int l) => (Z(Destination(t,l))-Z(t))*(l==1 ? .70710678f : 1f)/38;
+    public static float GX(int t,int l) => X(t)+DX(t,l)*7;
+    public static float GZ(int t,int l) => Z(t)+DZ(t,l)*7;
+    static float Distance2(Fighter u,float x,float z) => (u.x-x)*(u.x-x)+(u.z-z)*(u.z-z);
+    static bool AtHome(Fighter u) => Distance2(u,X(u.team),Z(u.team))<100;
+
+    static void Deploy(Fighter u,int l,bool guards)
+    {
+        int t=u.team;
+        u.lane=l;
+        u.dest=Destination(t,l);
+        u.entry=2-l;
+        u.viaCenter=l==1;
+        float offset=u.z, start=guards?4:8.5f;
+        u.x=X(t)+DX(t,l)*start-DZ(t,l)*offset;
+        u.z=Z(t)+DZ(t,l)*start+DX(t,l)*offset;
+        u.yaw=(float)(-System.Math.Atan2(DZ(t,l),DX(t,l))*57.29578);
+    }
+
+    // Visit each fallen corner before turning onto the next edge.
+    internal bool Route(Fighter u,out float x,out float z,out bool gate)
+    {
+        gate=false;
+        if(u.viaCenter)
+        {
+            x=z=0;
+            if(u.x*u.x+u.z*u.z>4) return true;
+            u.viaCenter=false;
+        }
+        int t=u.dest;
+        x=X(t); z=Z(t);
+        if(hp[t]<=0)
+        {
+            if(Distance2(u,x,z)>4) return true;
+            int step=u.lane==2 ? 3 : 1;
+            int next=(t+step)%4;
+            if(next==u.team)
+            {
+                // Both neighbours are gone. Cross their diagonal to the surviving base.
+                next=(t+2)%4;
+                u.entry=1;
+                u.viaCenter=true;
+                x=z=0;
+            }
+            else
+            {
+                u.entry=step==1 ? 2 : 0;
+                x=X(next); z=Z(next);
+            }
+            u.dest=next;
+            return true;
+        }
+        gate=gateHp[Slot(t,u.entry)]>0;
+        if(gate) { x=GX(t,u.entry); z=GZ(t,u.entry); }
+        return false;
+    }
+
+    int eliminated;
+    void RemoveFallen()
+    {
+        for(int t=0;t<4;t++)
+        {
+            if(hp[t]>0 || (eliminated & (1<<t))!=0) continue;
+            eliminated |= 1<<t;
+            for(int l=0;l<3;l++) gateHp[Slot(t,l)]=0;
+            if(selected?.team==t) selected=null;
+            for(int i=units.Count-1;i>=0;i--)
+                if(units[i].team==t) { units[i].hp=0; units.RemoveAt(i); }
+            for(int i=shots.Count-1;i>=0;i--)
+                if(shots[i].team==t || shots[i].target?.team==t) shots.RemoveAt(i);
+        }
+    }
+
+    public int Danger(int t)
+    {
+        int result=-1;
+        float nearest=196;
+        foreach(var f in units)
+        {
+            if(f.team==t) continue;
+            float d=Distance2(f,X(t),Z(t));
+            if(d>=nearest) continue;
+            nearest=d;
+            result=f.entry;
+        }
+        return result;
+    }
+
+    void Manage(int t)
+    {
+        if(hp[t]<=0) return;
+        var e=economies[t];
+        if(ticks%30==0)
+        {
+            if(hp[t]<=1000) Support(t,Aid.Castle);
+            for(int l=0;l<Lanes;l++)
+                if(gateHp[Slot(t,l)]<=BarracksMax-200) Support(t,Aid.Barracks,l);
+            int danger=four ? Danger(t) : Threat(t)?0:-1;
+            if(danger>=0) Support(t,Aid.Guards,danger);
+        }
+        e.FollowPlan(this,t,four?(Opening)(t-1):opponent.Value);
+    }
+}

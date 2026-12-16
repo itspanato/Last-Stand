@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 public sealed class Prototype : MonoBehaviour
 {
     Battle sim;
-    Battlefield field;
+    Battlefield field, duel, board;
     BattleHud hud;
     readonly UnitCard card = new UnitCard();
     Vector2 start;
@@ -36,17 +36,20 @@ public sealed class Prototype : MonoBehaviour
         Home();
         sim = new Battle(UnitProfile.Read());
         hud = new BattleHud();
-        field = new Battlefield();
+        field = duel = new Battlefield();
         field.Sync(sim);
-        Debug.Log("Last Stand 0.0.4 ready");
+        Debug.Log("Last Stand 0.0.5 ready");
     }
 
-    void StartBattle(Opening? opponent)
+    void StartBattle(Opening? opponent,bool four)
     {
-        sim = new Battle(sim.stats, opponent);
+        sim = new Battle(sim.stats, opponent,four);
+        field.ShowMap(false);
+        field = four ? (board ??= new Battlefield(true)) : duel;
+        field.ShowMap(true);
         hud = new BattleHud();
         menu = tap = dragging = false;
-        paused = opponent.HasValue;
+        paused = four || opponent.HasValue;
         speed = 1;
         accumulator = 0;
         Home();
@@ -55,14 +58,25 @@ public sealed class Prototype : MonoBehaviour
 
     void Home()
     {
+        if(sim?.four==true) { Visit(-1); return; }
         focus = new Vector3(0,0,sim?.economies == null ? 3.3f : 0);
         cam.orthographicSize = Mathf.Clamp(21 / cam.aspect,10,16);
         transform.rotation = Quaternion.Euler(53,-16,0);
         Move(Vector3.zero);
     }
 
+    void Visit(int t)
+    {
+        transform.rotation=Quaternion.Euler(58,0,0);
+        cam.orthographicSize=t<0?34:13;
+        focus=t<0?new Vector3(0,0,3):t==4?Vector3.zero:
+            new Vector3(Battle.X(t)*.83f,0,Battle.Z(t)*.83f+1);
+        Move(Vector3.zero);
+    }
+
     void FocusBase()
     {
+        if(sim.four) { Visit(0); return; }
         focus = new Vector3(-10,0,1);
         cam.orthographicSize = 8;
         Move(Vector3.zero);
@@ -71,9 +85,17 @@ public sealed class Prototype : MonoBehaviour
     void Move(Vector3 delta)
     {
         focus += delta;
-        focus.x = Mathf.Clamp(focus.x,-15,15);
-        focus.z = Mathf.Clamp(focus.z,-7,7);
-        transform.position = focus - transform.forward * 39;
+        if(sim?.four==true)
+        {
+            focus.x=Mathf.Clamp(focus.x,-23,23);
+            focus.z=Mathf.Clamp(focus.z,-23,23);
+        }
+        else
+        {
+            focus.x = Mathf.Clamp(focus.x,-15,15);
+            focus.z = Mathf.Clamp(focus.z,-7,7);
+        }
+        transform.position = focus - transform.forward * (sim?.four==true?60:39);
     }
 
     Vector3 Ground(Vector2 pos)
@@ -85,7 +107,7 @@ public sealed class Prototype : MonoBehaviour
     void Zoom(float ratio,Vector2 point)
     {
         var before = Ground(point);
-        cam.orthographicSize = Mathf.Clamp(cam.orthographicSize * ratio,4,Mathf.Min(25.5f,45/cam.aspect));
+        cam.orthographicSize = Mathf.Clamp(cam.orthographicSize * ratio,4,sim.four?36:Mathf.Min(25.5f,45/cam.aspect));
         Move(before - Ground(point));
     }
 
@@ -93,6 +115,25 @@ public sealed class Prototype : MonoBehaviour
 
     void Pick(Vector2 p)
     {
+        if(sim.four)
+        {
+            float best = Mathf.Max(Screen.height*.031f,Screen.height/cam.orthographicSize);
+            int pick=-1;
+            for(int l=0;l<=3;l++)
+            {
+                var point=l==3?new Vector3(Battle.X(0),2,Battle.Z(0)):
+                    new Vector3(Battle.GX(0,l),1,Battle.GZ(0,l));
+                float distance=Vector2.Distance(cam.WorldToScreenPoint(point),p);
+                if(distance<best) { best=distance; pick=l; }
+            }
+            if(pick>=0)
+            {
+                if(pick<3) sim.lane=pick;
+                sim.selected=null;
+                hud.SelectShop(pick==3?0:1);
+                return;
+            }
+        }
         float radius = Screen.height * .045f;
         Fighter nearest = null;
         foreach (var f in sim.units)
@@ -107,7 +148,7 @@ public sealed class Prototype : MonoBehaviour
         if (sim.economies != null)
         {
             int shop = -1;
-            if (nearest == null)
+            if (!sim.four && nearest == null)
             {
                 float reach = Mathf.Max(Screen.height*.046f, Screen.height/cam.orthographicSize);
                 if (Vector2.Distance(p,cam.WorldToScreenPoint(new Vector3(-14,2,0))) < reach*1.25f) shop=0;
@@ -163,7 +204,7 @@ public sealed class Prototype : MonoBehaviour
     {
         if (menu) return;
         CameraControls();
-        if (!paused && sim.hp[0]>0 && sim.hp[1]>0)
+        if (!paused && !sim.Ended)
         {
             accumulator += Mathf.Min(.12f,Time.unscaledDeltaTime) * speed;
             while (accumulator >= Tick)
@@ -178,7 +219,7 @@ public sealed class Prototype : MonoBehaviour
     void OnGUI()
     {
         if (menu) { hud.Menu(StartBattle); return; }
-        hud.Draw(sim, ref speed, ref paused, Home, FocusBase, () => menu = true);
+        hud.Draw(sim, ref speed, ref paused, Home, FocusBase, Visit, () => menu = true);
         if (!hud.Expanded) card.Draw(sim);
     }
 }

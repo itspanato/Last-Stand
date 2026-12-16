@@ -1,4 +1,4 @@
-# Last Stand Lab • 0.0.4
+# Last Stand Lab • 0.0.5
 
 ## Dokumentacja gry
 
@@ -6,9 +6,13 @@ Otwórz [spis treści](Docs/00%20Projekt%20gry.md) lub cały [folder Docs](Docs/
 
 ## Uruchomienie prototypu
 
-Prototyp offline na Androida ARM64. W Unity 6000.3.30f1 otwórz Assets/Prototype.unity i wybierz Play. Plansza powstaje po uruchomieniu sceny. Wersja testowa obejmuje jedną linię, dwie bazy i automatyczną walkę. Zniszczenie bazy kończy bitwę.
+Prototyp offline na Androida ARM64. W Unity 6000.3.30f1 otwórz Assets/Prototype.unity i wybierz Play. Plansza powstaje po uruchomieniu sceny. W menu wybierz Last Stand, pojedynek lub swobodne testy.
 
-## Mecz z ekonomią
+## Last Stand
+
+Grasz niebieskimi w lewym dolnym rogu. Wybierz linię na dole, kup ulepszenie i wznów grę. Kolorowe przyciski z liczbą HP przybliżają zamki, Centrum pokazuje skrzyżowanie, a Widok całą mapę. Wygrywasz po zniszczeniu trzech wrogich zamków. [Zasady mapy](Docs/11%20Cztery%20strony%200.0.5.md).
+
+## Pojedynek z ekonomią
 
 Wybierz otwarcie rywala. Zaczynasz na pauzie jako niebiescy. Dotknij zamku lub koszar na mapie albo użyj skrótów na dole ekranu. W zamku zwiększysz dochód lub wzmocnisz armię. Koszary dodają ciężkiego piechura i później maga od kolejnej fali. Dotknij ponownie skrótu, by zwinąć panel. Wybierz Wznów. Menu pozwala rozpocząć nowy mecz.
 
@@ -38,6 +42,6 @@ Wszystkie jednostki korzystają z MediumDamage i MediumArmor. Domyślnie pancerz
 
 ## Przygotowanie APK
 
-Przełącz platformę na Android i wybierz Last Stand → Build test APK. Skrypt w Assets/Editor uruchamia testy BattleChecks, a następnie tworzy ../Builds/LastStand-0.0.4.apk. To lokalna wersja testowa z identyfikatorem com.laststand.laneprototype. Nie zawiera reklam ani funkcji sieciowych.
+Przełącz platformę na Android i wybierz Last Stand → Build test APK. Skrypt w Assets/Editor uruchamia testy BattleChecks, a następnie tworzy ../Builds/LastStand-0.0.5.apk. To lokalna wersja testowa z identyfikatorem com.laststand.laneprototype. Nie zawiera reklam ani funkcji sieciowych.
 
 Logika bitwy jest w Battle.cs, wizualizacja w Battlefield.cs, panel w BattleHud.cs, a kamera i sterowanie czasem w Prototype.cs.

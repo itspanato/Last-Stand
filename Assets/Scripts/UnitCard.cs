@@ -56,7 +56,7 @@ public sealed class UnitCard
         Layout();
         text ??= new GUIStyle {fontStyle=FontStyle.Bold};
         var v=f.stats;
-        Color team=f.team==0?new Color32(92,184,255,255):new Color32(255,123,106,255);
+        Color team=BattleHud.SideColor(f.team);
         Fill(panel,new Color32(9,16,24,251));
         Fill(Box(0,0,318,3),team);
         Label(Box(14,6,250,42),v.label+"  #"+f.id,team,19);

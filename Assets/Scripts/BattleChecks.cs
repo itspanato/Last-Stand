@@ -6,6 +6,7 @@ public static class BattleChecks
     {
         CheckEconomy();
         CheckDefense();
+        CheckFronts();
         CheckWavesAndReset();
         CheckCollisions();
         CheckBuff();
@@ -25,6 +26,47 @@ public static class BattleChecks
             restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
             restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
             restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
+    }
+
+    static void CheckFronts()
+    {
+        var b=new Battle(four:true);
+        Require(b,b.units.Count==60 && b.economies.Length==4,"Cztery armie");
+        for(int t=0;t<4;t++)
+            for(int l=0;l<3;l++)
+                Require(b,b.units.FindAll(u=>u.team==t && u.lane==l && u.dest==(t+l+1)%4).Count==5,
+                    "Trzy niezależne linie");
+        Require(b,b.Buy(0,Upgrade.Barracks,2) && b.economies[0].Gold==0,"Koszary prawe");
+        b.Step(6);
+        Require(b,b.units.FindAll(u=>u.team==0 && u.kind==2).Count==1 &&
+            b.units.Exists(u=>u.team==0 && u.lane==2 && u.kind==2),"Lokalne wzmocnienie");
+        b.Reset();
+        Require(b,b.Buy(0,Upgrade.Attack) && b.units.TrueForAll(u=>u.team!=0 || u.bonus==2),
+            "Technologia na trzech liniach");
+        var mid=b.units.Find(u=>u.team==0 && u.lane==1);
+        var left=b.units.Find(u=>u.team==0 && u.lane==0);
+        Require(b,b.Route(mid,out float x,out float z,out _) && x==0 && z==0,"Marsz przez centrum");
+        mid.x=mid.z=0;
+        Require(b,!b.Route(mid,out x,out z,out bool gate) && gate && x>0 && z>0 && mid.dest==2,
+            "Wyjście z centrum");
+        b.hp[1]=0;
+        b.Step(Dt);
+        Require(b,!b.Ended && !b.units.Exists(u=>u.team==1) && b.gateHp[b.Slot(1,2)]==0,
+            "Eliminacja jednego rywala");
+        left.x=Battle.X(1); left.z=Battle.Z(1);
+        b.Route(left,out x,out z,out _);
+        Require(b,left.dest==2 && left.entry==2,"Przejście przez ruiny sąsiada");
+        b.hp[2]=0;
+        mid.x=Battle.X(2); mid.z=Battle.Z(2);
+        b.Route(mid,out x,out z,out _);
+        Require(b,mid.dest==3 && !b.Ended,"Obejście zniszczonego celu środkowego");
+        b.hp[3]=0;
+        Require(b,b.Ended,"Ostatnia baza");
+        b.Reset();
+        b.gateHp[b.Slot(0,1)]=0;
+        b.Step(6);
+        Require(b,b.SecondsLeft(0)==6 && b.UntilWave==4 && b.Support(0,Aid.Guards,1),
+            "Licznik ruin i posiłki na wybranej linii");
     }
 
     static void CheckDefense()
