@@ -1,0 +1,46 @@
+using System;
+
+[Serializable]
+public abstract class ArmorType
+{
+    public abstract string Label { get; }
+    public virtual int Reduce(int raw, int armor) => Math.Max(1, raw - Math.Max(0, armor));
+}
+
+[Serializable]
+public sealed class MediumArmor : ArmorType
+{
+    public override string Label => "Średni";
+}
+
+[Serializable]
+public abstract class DamageType
+{
+    public abstract string Label { get; }
+    public virtual int Resolve(int raw, ArmorType armorType, int armor)
+        => raw <= 0 ? 0 : armorType.Reduce(raw, armor);
+}
+
+[Serializable]
+public sealed class MediumDamage : DamageType
+{
+    public override string Label => "Średnie";
+}
+
+[Serializable]
+public class UnitStats
+{
+    public string label;
+    public int maxHp, damage, armor;
+    public float moveSpeed, attackInterval, range, detection, projectileSpeed, splash;
+    [UnityEngine.SerializeReference] public DamageType damageType = new MediumDamage();
+    [UnityEngine.SerializeReference] public ArmorType armorType = new MediumArmor();
+
+    public static UnitStats[] Defaults() => new[]
+    {
+        new UnitStats { label="Piechur", maxHp=150, damage=15, moveSpeed=2, attackInterval=.85f, range=1, detection=5 },
+        new UnitStats { label="Łucznik", maxHp=75, damage=12, moveSpeed=1.9f, attackInterval=1.1f, range=6, detection=7, projectileSpeed=12 },
+        new UnitStats { label="Ciężka piechota", maxHp=350, damage=25, moveSpeed=1.6f, attackInterval=1.4f, range=1.1f, detection=5 },
+        new UnitStats { label="Mag", maxHp=60, damage=30, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f }
+    };
+}

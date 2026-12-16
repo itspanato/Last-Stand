@@ -18,8 +18,8 @@ public static class PrototypeBuild
         PlayerSettings.SetApplicationIdentifier(android,"com.laststand.laneprototype");
         PlayerSettings.productName = "Last Stand Lab";
         PlayerSettings.companyName = "Last Stand";
-        PlayerSettings.bundleVersion = "0.0.1";
-        PlayerSettings.Android.bundleVersionCode = 1;
+        PlayerSettings.bundleVersion = "0.0.2";
+        PlayerSettings.Android.bundleVersionCode = 2;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
@@ -39,6 +39,17 @@ public static class PrototypeBuild
             AssetDatabase.CreateFolder("Assets", "Resources");
         if (!File.Exists("Assets/Resources/Valley.mat"))
             AssetDatabase.CreateAsset(new Material(Shader.Find("Universal Render Pipeline/Lit")), "Assets/Resources/Valley.mat");
+        if (!AssetDatabase.IsValidFolder("Assets/Resources/Units"))
+            AssetDatabase.CreateFolder("Assets/Resources", "Units");
+        var defaults = UnitStats.Defaults();
+        for(int i=0;i<defaults.Length;i++)
+        {
+            string file = "Assets/Resources/Units/Type"+i+".asset";
+            if (File.Exists(file)) continue;
+            var profile = ScriptableObject.CreateInstance<UnitProfile>();
+            profile.values = defaults[i];
+            AssetDatabase.CreateAsset(profile,file);
+        }
         const string path = "Assets/Prototype.unity";
         if (!File.Exists(path))
         {
@@ -49,7 +60,35 @@ public static class PrototypeBuild
         }
         EditorBuildSettings.scenes = new[]{new EditorBuildSettingsScene(path,true)};
         AssetDatabase.SaveAssets();
-        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.0.1.apk"),BuildTarget.Android, BuildOptions.None);
+        if (Application.isBatchMode) CheckScene();
+        Directory.CreateDirectory("../Builds");
+        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.0.2.apk"),BuildTarget.Android, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
+    }
+
+    static void CheckScene()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        try
+        {
+            var camera = new GameObject("Test camera", typeof(Camera));
+            camera.tag = "MainCamera";
+            var field = new Battlefield();
+            var battle = new Battle(UnitProfile.Read());
+            battle.selected = battle.units[0];
+            battle.selected.buff = 10;
+            for (int i=0; i<360; i++)
+            {
+                battle.Step(1f/30);
+                field.Sync(battle);
+            }
+            battle.ClearUnits();
+            field.Sync(battle);
+            Debug.Log("Scene checks passed");
+        }
+        finally
+        {
+            EditorSceneManager.OpenScene("Assets/Prototype.unity", OpenSceneMode.Single);
+        }
     }
 }

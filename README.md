@@ -1,4 +1,4 @@
-# Last Stand Lab • 0.0.1
+# Last Stand Lab • 0.0.2
 
 ## Dokumentacja gry
 
@@ -10,14 +10,24 @@ Prototyp offline na Androida ARM64. W Unity 6000.3.30f1 otwórz Assets/Prototype
 
 ## Pierwszy test
 
-1. Obserwuj spotkanie obu fal na moście. Domyślnie po każdej stronie wychodzi pięć jednostek co sześć sekund.
+1. Obserwuj spotkanie obu fal na moście. Co sześć sekund wychodzi po trzech piechurów, dwóch łuczników, jednym ciężkim piechurze i jednym magu. Strzały trafiają pojedynczy cel, a pociski maga ranią także pobliskich wrogów.
 2. Przesuń mapę palcem, przybliż dwoma palcami. W edytorze przeciągaj lewym przyciskiem myszy i użyj kółka. Widok przywraca początkowy kadr.
-3. Naciśnij Pauza, następnie Testy. Dodaj niebieskim dodatkową falę. Zwiń panel i wznów bitwę. Obserwuj, czy przewaga liczebna wystarczy do przełamania obrony.
-4. Porównaj kolizje Brak, Miękka i Twarda. Przed każdą próbą wybierz Restart bitwy. Ustawienia pozostają, a losowanie zaczyna od tego samego ziarna.
+3. Naciśnij Pauza i dotknij jednostki. Karta pokazuje zdrowie, cel, parametry i premie. Przycisk testowy dodaje 5 obrażeń na 10 sekund symulacji. Ponowne użycie odnawia czas. Wznów bitwę, aby zobaczyć odliczanie.
+4. W panelu Testy ustaw skład i premię do ataku niezależnie dla każdej strony. W zakładce Bitwa porównaj kolizje Brak, Miękka i Twarda. Restart odtwarza początek walki z tymi samymi ustawieniami i ziarnem losowania.
 5. Przyciskiem tempa przełączaj prędkość od 0,5× do 4×. Zmiana liczebności dotyczy nowych fal. Limit wynosi 100 aktywnych jednostek na stronę.
+
+## Próba porównawcza
+
+W zakładce Bitwa wyłącz automatyczne fale. Ustaw 20 piechurów po jednej stronie i 5 magów po drugiej, wyzeruj pozostałe typy. Zapisz scenariusz i wczytaj go. Zmień tylko kolizje, zrestartuj bitwę i porównaj wyniki. Jeden lokalny zapis przechowuje konfigurację początkową i tempo. Nie zapisuje bieżącego położenia jednostek ani kolejnych ręcznych interwencji.
+
+## Profile jednostek
+
+W Assets/Resources/Units są cztery pliki ScriptableObject. Type0 to piechur, Type1 łucznik, Type2 ciężka piechota, Type3 mag. W Inspectorze ustawisz m.in. HP, obrażenia, pancerz, szybkość marszu, odstęp między atakami, zasięgi, prędkość pocisku i promień efektu. Zmieniaj wartości poza trybem Play.
+
+Wszystkie jednostki korzystają z MediumDamage i MediumArmor. Domyślnie pancerz liczbowy wynosi zero. Dodatni pancerz odejmuje stałą wartość od trafienia, z minimum 1 przy dodatnim ataku. Nie ma tabeli mnożników. Kolejne reguły można dodać w klasach dziedziczących po DamageType i ArmorType.
 
 ## Przygotowanie APK
 
-Przełącz platformę na Android i wybierz Last Stand → Build test APK. Skrypt w Assets/Editor uruchamia testy BattleChecks, a następnie tworzy ../Builds/LastStand-0.0.1.apk. To lokalna wersja testowa z identyfikatorem com.laststand.laneprototype. Nie zawiera reklam ani funkcji sieciowych.
+Przełącz platformę na Android i wybierz Last Stand → Build test APK. Skrypt w Assets/Editor uruchamia testy BattleChecks, a następnie tworzy ../Builds/LastStand-0.0.2.apk. To lokalna wersja testowa z identyfikatorem com.laststand.laneprototype. Nie zawiera reklam ani funkcji sieciowych.
 
 Logika bitwy jest w Battle.cs, wizualizacja w Battlefield.cs, panel w BattleHud.cs, a kamera i sterowanie czasem w Prototype.cs.

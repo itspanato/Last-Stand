@@ -6,6 +6,9 @@ public sealed class Prototype : MonoBehaviour
     Battle sim;
     Battlefield field;
     BattleHud hud;
+    readonly UnitCard card = new UnitCard();
+    Vector2 start;
+    bool tap;
     Camera cam;
     Vector3 focus, last;
     float speed = 1, accumulator;
@@ -31,17 +34,17 @@ public sealed class Prototype : MonoBehaviour
         sun.transform.rotation = Quaternion.Euler(48,-38,0);
         RenderSettings.sun = sun;
         Home();
-        sim = new Battle();
+        sim = new Battle(UnitProfile.Read());
         hud = new BattleHud();
         field = new Battlefield();
         field.Sync(sim);
-        Debug.Log("Last Stand 0.0.1 ready");
+        Debug.Log("Last Stand 0.0.2 ready");
     }
 
     void Home()
     {
-        focus = new Vector3(0,0,2.1f);
-        cam.orthographicSize = Mathf.Clamp(19 / cam.aspect,9,16);
+        focus = new Vector3(0,0,3.3f);
+        cam.orthographicSize = Mathf.Clamp(21 / cam.aspect,10,16);
         transform.rotation = Quaternion.Euler(53,-16,0);
         Move(Vector3.zero);
     }
@@ -63,8 +66,25 @@ public sealed class Prototype : MonoBehaviour
     void Zoom(float ratio,Vector2 point)
     {
         var before = Ground(point);
-        cam.orthographicSize = Mathf.Clamp(cam.orthographicSize * ratio,4,Mathf.Min(17,30/cam.aspect));
+        cam.orthographicSize = Mathf.Clamp(cam.orthographicSize * ratio,4,Mathf.Min(25.5f,45/cam.aspect));
         Move(before - Ground(point));
+    }
+
+    bool Blocks(Vector2 p) => hud.Blocks(p) || (sim.selected!=null && card.Blocks(p));
+
+    void Pick(Vector2 p)
+    {
+        float radius = Screen.height * .045f;
+        Fighter nearest = null;
+        foreach (var f in sim.units)
+        {
+            Vector2 point = cam.WorldToScreenPoint(new Vector3(f.x,.65f,f.z));
+            float d = Vector2.Distance(point,p);
+            if (d>=radius) continue;
+            nearest=f;
+            radius=d;
+        }
+        sim.selected=nearest;
     }
 
     void CameraControls()
@@ -73,27 +93,37 @@ public sealed class Prototype : MonoBehaviour
         if (n > 0)
         {
             Touch a = Input.GetTouch(0);
-            if (previousTouches == 0) blocked = hud.Blocks(a.position);
+            if (previousTouches == 0)
+            {
+                blocked = Blocks(a.position);
+                start = a.position;
+                tap = !blocked && !hud.Expanded;
+            }
+            if ((start-a.position).magnitude > Screen.height*.015f) tap=false;
             if (n >= 2)
             {
                 Touch b = Input.GetTouch(1);
-                if (b.phase == TouchPhase.Began) blocked |= hud.Blocks(b.position);
+                tap=false;
+                if (b.phase == TouchPhase.Began) blocked |= Blocks(b.position);
                 var delta = a.position - b.position;
                 if (!blocked && previousTouches == 2 && delta.magnitude > 12)
                     Zoom((delta - a.deltaPosition + b.deltaPosition).magnitude / delta.magnitude,
                         (a.position+b.position)*.5f);
             }
-            else if (!blocked && previousTouches == 1 && a.phase == TouchPhase.Moved)
+            else if (tap && a.phase == TouchPhase.Ended) Pick(a.position);
+            else if (!blocked && !tap && previousTouches == 1 && a.phase == TouchPhase.Moved)
                 Move(Ground(a.position-a.deltaPosition)-Ground(a.position));
         }
-        else
+        else if (!Application.isMobilePlatform)
         {
             var mouse = Input.mousePosition;
-            if (Input.GetMouseButtonDown(0)) { dragging = !hud.Blocks(mouse); last = mouse; }
+            if (Input.GetMouseButtonDown(0)) { dragging = !Blocks(mouse); last = mouse; start = mouse; tap=dragging && !hud.Expanded; }
+            if (Vector2.Distance(start,mouse)>Screen.height*.015f) tap=false;
+            if (tap && Input.GetMouseButtonUp(0)) Pick(mouse);
             if (dragging && Input.GetMouseButton(0)) Move(Ground(last)-Ground(mouse));
             else dragging = false;
             last = mouse;
-            if (Input.mouseScrollDelta.y != 0 && !hud.Blocks(mouse))
+            if (Input.mouseScrollDelta.y != 0 && !Blocks(mouse))
                 Zoom(Mathf.Pow(.88f,Input.mouseScrollDelta.y),mouse);
         }
         previousTouches = n;
@@ -114,6 +144,9 @@ public sealed class Prototype : MonoBehaviour
         field.Sync(sim);
     }
 
-    void OnGUI() => hud.Draw(sim, ref speed, ref paused, Home);
+    void OnGUI()
+    {
+        hud.Draw(sim, ref speed, ref paused, Home);
+        if (!hud.Expanded) card.Draw(sim);
+    }
 }
-

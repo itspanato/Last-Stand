@@ -7,17 +7,36 @@ public class Battlefield
     // One point-sampled palette shared by the scenery, soldiers and health bars.
     const int Grass=0, Moss=1, Pine=2, Leaf=3, Bark=4, Rust=5, Water=6, Foam=7,
         Slate=8, Stone=9, Chalk=10, Sand=11, Ink=12, Gold=13, Blue=14, Red=15,
-        Navy=16, Wine=17, White=18, Shade=19, Steel=20, Ripple=21;
+        Navy=16, Wine=17, White=18, Shade=19, Steel=20, Ripple=21, Violet=22, Mint=23;
     static readonly int[] colors = {
         0x829958,0x637e49,0x245345,0x40805b,0x684635,0xcb7138,0x328c92,0x99dbca,
         0x585965,0xa69c87,0xeee0bf,0xcbbb95,0x202637,0xffc457,0x228aff,0xff4534,
-        0x204989,0x9c302d,0xfffbeb,0x71664f,0x93afbd,0x51acac
+        0x204989,0x9c302d,0xfffbeb,0x71664f,0x93afbd,0x51acac,0xaf72ff,0x59ffdc
     };
     readonly Transform root = new GameObject("Battlefield").transform;
     readonly Material material;
-    readonly Mesh[,] soldiers = new Mesh[2,3];
-    readonly List<MeshFilter> pool = new List<MeshFilter>();
-    readonly Geometry bars = new Geometry();
+    readonly Mesh[,,] soldiers = new Mesh[2,4,3];
+    sealed class View
+    {
+        public MeshFilter filter;
+        public Fighter fighter;
+        public Vector3 last;
+        public float stride, gait;
+    }
+    readonly List<View> pool = new List<View>(128);
+    float lastTime;
+    static readonly Vector3[] circle = MakeCircle();
+    static Vector3[] MakeCircle()
+    {
+        var points=new Vector3[33];
+        for(int i=0;i<=32;i++)
+        {
+            float a=i*Mathf.PI/16;
+            points[i]=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+        }
+        return points;
+    }
+    readonly Geometry bars = new Geometry(8192);
     readonly Mesh health;
     readonly System.Random random = new System.Random(271);
     float Range(float a,float b) => a+(b-a)*(float)random.NextDouble();
@@ -45,13 +64,15 @@ public class Battlefield
         for(int t=0;t<2;t++)
         {
             Tower(land,t);
-            for(int flash=0;flash<3;flash++)
-                soldiers[t,flash]=Soldier(t,flash);
+            for(int k=0;k<4;k++)
+                for(int flash=0;flash<3;flash++)
+                    soldiers[t,k,flash]=Soldier(t,k,flash);
         }
         Add("River crossing",land.Finish());
         health=new Mesh { name="Health" };
         health.MarkDynamic();
         Add("Health",health,false);
+        for(int i=0;i<48;i++) NewView().filter.gameObject.SetActive(false);
     }
 
     MeshFilter Add(string label,Mesh mesh,bool shadows=true)
@@ -69,11 +90,11 @@ public class Battlefield
 
     void Landscape(Geometry g)
     {
-        g.Box(0,-.55f,0,110,.12f,94,Water);
+        g.Box(0,-.55f,0,168,.12f,148,Water);
         g.Box(0,-.26f,0,8,.28f,7.2f,Slate);
         for(int side=-1;side<=1;side+=2)
         {
-            g.Box(side*29,-.58f,0,52,1,94,Grass);
+            g.Box(side*43.5f,-.58f,0,81,1,148,Grass);
             g.Box(side*12,-.07f,0,16,.12f,6.6f,Sand);
             for(int i=0;i<17;i++)
             {
@@ -85,7 +106,7 @@ public class Battlefield
                 g.Box(side*(4.25f+i*.5f),-.025f,3.28f,.47f,.15f,.23f,Stone);
             for(int i=0;i<32;i++)
                 g.Box(side*(4.25f+i*.5f),-.025f,-3.28f,.47f,.15f,.23f,Stone);
-            for(int i=0;i<88;i++)
+            for(int i=0;i<145;i++)
             {
                 float z=side*(4+i*.48f);
                 g.Box(Range(-2.6f,2.6f),-.48f,z,Range(.06f,.21f),.03f,Range(.3f,1.8f),i%5==0?Foam:Ripple);
@@ -109,6 +130,17 @@ public class Battlefield
                 g.Round(x,.32f+h*.57f,z,h*.51f,h*1.14f,.02f,7,i%7==0?Rust:Leaf);
             }
         }
+        // Broken ridgelines beyond the playable lane.
+        for(int side=-1;side<=1;side+=2)
+            for(int i=0;i<80;i++)
+            {
+                float x=side*Range(10,78);
+                float z=Range(-65,65);
+                if(Mathf.Abs(z)<24 && Mathf.Abs(x)<38) continue;
+                float r=Range(3,8);
+                g.Round(x,-.1f,z,r,r*.44f,.56f,7,Moss);
+                g.Round(x,r*.42f,z,r*.56f,r*.25f,.6f,7,Pine);
+            }
         // Broad slabs keep the playable strip clear across the whole bridge.
         for(int i=-15;i<=15;i++)
             for(int j=-2;j<=2;j++)
@@ -139,20 +171,80 @@ public class Battlefield
         }
     }
 
-    static Mesh Soldier(int t,int flash)
+    static Mesh Soldier(int t,int kind,int flash)
     {
         var g=new Geometry();
         int dir=t==0?1:-1, cloth=flash==2?White:flash==1?Gold:Team(t);
-        g.Round(0,.012f,0,.42f,.009f,1,10,Shade);
-        g.Box(0,.18f,0,.36f,.31f,.42f,Ink);
-        g.Round(0,.28f,0,.34f,.45f,.8f,8,cloth);
-        g.Box(-dir*.26f,.49f,0,.14f,.55f,.52f,Team(t));
-        g.Round(0,.72f,0,.25f,.19f,1,8,Ink);
-        g.Round(0,.88f,0,.28f,.18f,.64f,8,flash==2?White:Steel);
-        g.Box(0,1.09f,0,.36f,.13f,.12f,cloth);
-        g.Box(dir*.31f,.52f,-.16f,.13f,.59f,.49f,cloth);
-        g.Box(dir*.31f,.81f,-.16f,.15f,.065f,.51f,Gold);
+        int trim=t==0?Navy:Wine;
+        bool heavy=kind==2;
+        float r=heavy?.46f:kind==1?.24f:.31f;
+        g.Box(0,.17f,0,r,.32f,r*1.35f,Ink);
+        g.Round(0,.25f,0,r,.5f,1,8,cloth);
+        g.Box(-dir*r,.49f,0,.13f,.64f,r*1.8f,Team(t));
+        g.Round(0,.72f,0,.24f,.22f,1,8,Ink);
+        if(kind==3)
+        {
+            g.Round(0,.04f,0,.42f,.55f,.52f,8,trim);
+            g.Round(0,.89f,0,.49f,.09f,.95f,8,Gold);
+            g.Round(0,.97f,0,.39f,.66f,.05f,8,cloth);
+            g.Box(dir*.39f,.71f,-.21f,.075f,1.3f,.075f,Gold);
+            g.Round(dir*.39f,1.31f,-.21f,.15f,.26f,.08f,5,Violet);
+        }
+        else if(kind==1)
+        {
+            g.Round(-dir*.06f,.76f,0,.29f,.5f,.28f,6,cloth);
+            g.Box(dir*.19f,.89f,0,.11f,.17f,.31f,Ink);
+            g.Box(dir*.36f,.68f,0,.08f,.1f,.77f,Gold);
+            for(int side=-1;side<=1;side+=2)
+                g.Box(dir*.25f,.68f,side*.44f,.24f,.09f,.12f,Gold);
+            g.Box(-dir*.23f,.84f,-.2f,.14f,.62f,.16f,Bark);
+        }
+        else
+        {
+            g.Round(0,.91f,0,heavy?.36f:.27f,heavy?.32f:.17f,.74f,8,flash==2?White:Steel);
+            g.Box(0,heavy?1.27f:1.13f,0,.39f,.14f,heavy?.31f:.13f,cloth);
+            if(heavy)
+            {
+                g.Box(0,.79f,0,.48f,.26f,1.04f,trim);
+                g.Box(0,.93f,0,.49f,.06f,1.05f,Gold);
+            }
+            float x=dir*(r+.05f),z=heavy?0:-.16f;
+            g.Box(x,.54f,z,.13f,heavy?.94f:.58f,heavy?.88f:.49f,cloth);
+            g.Box(x,heavy?1:.82f,z,.16f,.07f,heavy?.91f:.51f,Gold);
+        }
         return g.Finish();
+    }
+
+    View NewView()
+    {
+        var v=new View { filter=Add("Unit",null) };
+        pool.Add(v);
+        return v;
+    }
+
+    View Show(int index,int team,int kind,int flash)
+    {
+        var v=index==pool.Count?NewView():pool[index];
+        if(!v.filter.gameObject.activeSelf) v.filter.gameObject.SetActive(true);
+        var mesh=soldiers[team,kind,flash];
+        if(v.filter.sharedMesh!=mesh) v.filter.sharedMesh=mesh;
+        return v;
+    }
+
+    void Ring(Vector3 center,float radius,float width,int color,int step=2)
+    {
+        float inner=Mathf.Max(0,radius-width);
+        for(int i=0;i<32;i+=step)
+        {
+            var a=circle[i];
+            var b=circle[i+step];
+            bars.Quad(center+a*inner,center+b*inner,center+b*radius,center+a*radius,color);
+        }
+    }
+
+    static void Face(Geometry g,Vector3 center,Vector3 right,Vector3 up,int color)
+    {
+        g.Quad(center-right-up,center-right+up,center+right+up,center+right-up,color);
     }
 
     public void Sync(Battle b)
@@ -160,6 +252,9 @@ public class Battlefield
         var cam=Camera.main;
         Vector3 right=cam?cam.transform.right:Vector3.right;
         Vector3 up=cam?cam.transform.up:new Vector3(0,.6f,.8f);
+        float zoom=cam?Mathf.Clamp(cam.orthographicSize/15f,1,1.7f):1;
+        float dt=Mathf.Max(0,b.elapsed-lastTime);
+        lastTime=b.elapsed;
         bars.Clear();
         for(int t=0;t<2;t++)
             Bar(new Vector3(t==0?-14:14,6.2f,0),right*3.8f,up*.34f,b.hp[t]/1200f,t);
@@ -167,20 +262,104 @@ public class Battlefield
         foreach(var f in b.units)
         {
             if(f.hp<=0) continue;
-            if(count==pool.Count) pool.Add(Add("Guard",null));
-            var obj=pool[count++];
-            if(!obj.gameObject.activeSelf) obj.gameObject.SetActive(true);
-            var mesh=soldiers[f.team,f.hit>.55f?2:f.hit>.05f?1:0];
-            if(obj.sharedMesh!=mesh) obj.sharedMesh=mesh;
+            var v=Show(count++,f.team,f.kind,f.hit>.55f?2:f.hit>.05f?1:0);
             var pos=new Vector3(f.x,0,f.z);
-            obj.transform.localPosition=pos;
-            Bar(pos+Vector3.up*1.38f,right*.85f,up*.14f,f.hp/100f,f.team);
+            // Distance drives the gait. A paused simulation retains the pose.
+            if(v.fighter!=f)
+            {
+                v.fighter=f;
+                v.stride=f.id*2.39f;
+                v.gait=0;
+            }
+            else if(dt>0)
+            {
+                float distance=(pos-v.last).magnitude;
+                v.stride+=distance*7;
+                v.gait=Mathf.MoveTowards(v.gait,distance>.0001f?1:0,dt*12);
+            }
+            v.last=pos;
+            float walk=Mathf.Sin(v.stride)*v.gait;
+            int dir=f.team==0?1:-1;
+            float attack=Mathf.Sin(Mathf.Clamp01(f.attack)*Mathf.PI);
+            float lean=attack*(f.kind==1?-.12f:f.kind==3?.07f:.23f);
+            var tr=v.filter.transform;
+            tr.localPosition=pos+new Vector3(dir*lean,.075f*Mathf.Abs(walk),0);
+            tr.localRotation=Quaternion.Euler(walk*7,walk*5,-dir*lean*65);
+            tr.localScale=Vector3.one;
+            Ring(pos+Vector3.up*.016f,f.kind==2?.52f:.39f,.55f,Shade,4);
+            bool selected=b.selected==f;
+            if(selected)
+            {
+                float radius=.81f+.05f*Mathf.Sin(6*b.elapsed);
+                Ring(pos+Vector3.up*.06f,radius+.05f,.24f,Ink,1);
+                Ring(pos+Vector3.up*.08f,radius,.14f,Mint,1);
+            }
+            if(f.buff>0)
+            {
+                Ring(pos+Vector3.up*.045f,.6f,.085f,Gold);
+                float y=Mathf.Repeat(b.elapsed*1.6f,1);
+                Face(bars,pos+right*.49f+Vector3.up*(.45f+y),right*.06f,up*.14f,Gold);
+            }
+            float height=f.kind==3?1.92f:f.kind==2?1.68f:1.53f;
+            var anchor=pos+Vector3.up*height;
+            if(selected) Face(bars,anchor+up*(.29f*zoom),right*.13f*zoom,up*.1f*zoom,Mint);
+            Bar(anchor,right*.87f,up*(.15f*zoom),f.hp/(float)Mathf.Max(1,f.stats.maxHp),f.team);
         }
-        for(int i=count;i<pool.Count && pool[i].gameObject.activeSelf;i++)
-            pool[i].gameObject.SetActive(false);
+        foreach(var shot in b.shots)
+        {
+            float p=Mathf.Clamp01(shot.progress);
+            bool magic=shot.kind==3;
+            float h=Mathf.Lerp(magic?1.4f:.82f,.7f,p)+4*p*(1-p)*(magic?.65f:1.35f);
+            var pos=new Vector3(shot.x,h,shot.z);
+            float dir=shot.team==0?1:-1;
+            var trail=Vector3.right*dir*.21f;
+            if(magic)
+            {
+                Face(bars,pos-trail,right*.13f,up*.1f,Violet);
+                Face(bars,pos,right*.18f,up*.18f,Team(shot.team));
+                Face(bars,pos+Vector3.Cross(up,right)*.02f,right*.095f,up*.095f,White);
+            }
+            else
+            {
+                Face(bars,pos,right*.31f,up*.045f,Ink);
+                Face(bars,pos+trail*1.6f,right*.08f,up*.078f,Gold);
+            }
+        }
+        foreach(var effect in b.impacts)
+        {
+            float life=Mathf.Clamp01(effect.life), age=1-life;
+            if(life<=0) continue;
+            var pos=new Vector3(effect.x,0,effect.z);
+            if(effect.death)
+            {
+                var v=Show(count++,effect.team,effect.kind,0);
+                v.fighter=null;
+                float dir=effect.team==0?-1:1;
+                var tr=v.filter.transform;
+                tr.localPosition=pos+new Vector3(dir*age*.4f,.26f*Mathf.Sin(age*Mathf.PI),0);
+                tr.localRotation=Quaternion.Euler(0,0,-dir*90*Mathf.Min(1,age*1.6f));
+                tr.localScale=Vector3.one*Mathf.Min(1,life*1.75f);
+                continue;
+            }
+            if(effect.radius>0)
+            {
+                float radius=effect.radius*(1-life*life);
+                Ring(pos+Vector3.up*.1f,radius,.04f+.13f*life,effect.kind==3?Violet:Gold,1);
+                Ring(pos+Vector3.up*.125f,radius*.81f,.08f*life,Team(effect.team));
+            }
+            for(int i=0;i<32;i+=8)
+            {
+                var spark=pos+circle[i+3]*(.18f+age*.48f)+Vector3.up*(.64f+age*.6f);
+                Face(bars,spark,right*.075f*life,up*.17f*life,effect.kind==3?Mint:Gold);
+            }
+        }
+        for(int i=count;i<pool.Count && pool[i].filter.gameObject.activeSelf;i++)
+        {
+            pool[i].fighter=null;
+            pool[i].filter.gameObject.SetActive(false);
+        }
         bars.Upload(health);
     }
-
     void Bar(Vector3 center,Vector3 w,Vector3 h,float fraction,int team)
     {
         Vector3 p=center-(w+h)*.5f;
@@ -194,9 +373,15 @@ public class Battlefield
 
     sealed class Geometry
     {
-        readonly List<Vector3> vertices=new List<Vector3>();
-        readonly List<Vector2> uv=new List<Vector2>();
-        readonly List<int> indices=new List<int>();
+        readonly List<Vector3> vertices;
+        readonly List<Vector2> uv;
+        readonly List<int> indices;
+        public Geometry(int capacity=256)
+        {
+            vertices=new List<Vector3>(capacity);
+            uv=new List<Vector2>(capacity);
+            indices=new List<int>(capacity*3/2);
+        }
         public void Clear() { vertices.Clear(); uv.Clear(); indices.Clear(); }
         public void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int color)
         {

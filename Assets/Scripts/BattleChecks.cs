@@ -4,96 +4,215 @@ public static class BattleChecks
 
     public static void Run()
     {
-        float previousGap = 0;
-        for (int mode = 0; mode <= 2; mode++)
-        {
-            var b = new Battle { collision = mode, waveSize = 3 + mode, damage = 25, interval = 5f };
-            b.Reset();
-            CheckSpawn(b, 0);
-            CheckSpawn(b, 1);
-            // Obie jednostki maszerują w tym samym kierunku.
-            b.units.Clear();
-            var a = new Fighter { id = 1, team = 0, x = 0 };
-            var c = new Fighter { id = 2, team = 0, x = 0.1f };
-            b.units.Add(a);
-            b.units.Add(c);
-            b.Step(Dt);
-            float gap = System.Math.Abs(a.x - c.x);
-            Require(b, mode == 0 ? System.Math.Abs(gap - 0.1f) < 0.001f : gap > previousGap,
-                "Nieprawidłowe rozsuwanie jednostek");
-            previousGap = gap;
-            b.hp[1] = 100;
-            b.Reset();
-            Require(b, b.elapsed == 0 && b.hp[0] == 1200 && b.hp[1] == 1200,
-                "Reset nie przywrócił czasu lub zdrowia baz");
-            Require(b, b.collision == mode && b.waveSize == 3 + mode &&
-                b.damage == 25 && b.interval == 5f, "Reset zmienił ustawienia");
-
-            var ids = new System.Collections.Generic.HashSet<int>();
-            bool combat = false;
-            int left = Count(b, 0), right = Count(b, 1);
-            Require(b, left == b.waveSize && right == b.waveSize, "Błędne fale po resecie");
-            bool newLeft = false, newRight = false;
-            for (int i = 0; i < 30 * 30 && b.hp[0] > 0 && b.hp[1] > 0; i++)
-            {
-                b.Step(Dt);
-                ids.Clear();
-                foreach (var u in b.units)
-                {
-                    Require(b, ids.Add(u.id), "Powtórzony identyfikator jednostki");
-                    Require(b, u.team == 0 || u.team == 1, "Nieznana drużyna");
-                    Require(b, u.hp > 0 && u.hp <= 100 && u.hit >= 0 && u.hit <= 1,
-                        "Nieprawidłowe zdrowie lub błysk trafienia");
-                    Require(b, !float.IsNaN(u.x) && !float.IsInfinity(u.x) &&
-                        System.Math.Abs(u.z) < 3f, "Nieprawidłowa pozycja na drodze");
-                    combat |= u.hp < 100;
-                }
-                newLeft |= Count(b, 0) > left;
-                newRight |= Count(b, 1) > right;
-            }
-            Require(b, b.elapsed > 0 && newLeft && newRight, "Brak automatycznej fali lub upływu czasu");
-            Require(b, combat, "Brak obrażeń jednostek przez 30 sekund");
-        }
-
+        CheckWavesAndReset();
+        CheckCollisions();
+        CheckBuff();
+        CheckProjectile(1);
+        CheckProjectile(3);
+        CheckRepeatability();
         CheckBase(0);
         CheckBase(1);
+        CheckImmortalBases();
+        var setup = new Battle { collision=2, interval=4.5f, immortal=true, autoWaves=false };
+        setup.counts[0,2]=14;
+        setup.counts[1,3]=8;
+        setup.bonus[0]=7;
+        var restored = new Battle();
+        float speed = Scenario.Restore(restored,Scenario.Encode(setup,2));
+        Require(restored, speed==2 && restored.counts[0,2]==14 && restored.counts[1,3]==8 &&
+            restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
+            restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
+            restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
     }
 
-    static int Count(Battle b, int team)
+    static void CheckImmortalBases()
     {
-        int count = 0;
-        foreach (var u in b.units)
-            if (u.team == team) count++;
-        return count;
+        var b = Empty();
+        b.immortal = true;
+        var a = Add(b, 0, 0, 11.9f);
+        var d = Add(b, 1, 0, 12.3f);
+        d.hp = 1;
+        b.selected = d;
+        int hp = b.hp[1];
+        for (int i=0;i<90;i++) b.Step(Dt);
+        Require(b, b.kills[0]==1 && b.selected==null && b.units.Count==1 &&
+            b.hp[1]==hp && b.dealt[0]>1, "Niezniszczalność powinna chronić tylko bazy");
+        Require(b, a.stats.damageType.Resolve(15,a.stats.armorType,0)==15,
+            "Średnie obrażenia przy zerowym pancerzu mają zachować wartość bazową");
     }
 
-    static void CheckSpawn(Battle b, int team)
+    static Battle Empty()
     {
-        int before = Count(b, team), total = b.units.Count;
+        var b = new Battle { autoWaves = false, collision = 0 };
+        b.ClearUnits();
+        System.Array.Clear(b.counts, 0, b.counts.Length);
+        Require(b, b.units.Count == 0, "ClearUnits pozostawiło jednostki");
+        return b;
+    }
+
+    static Fighter Add(Battle b, int team, int kind, float x, float z = 0)
+    {
+        int before = b.units.Count;
+        b.counts[team, kind] = 1;
         b.Spawn(team);
-        Require(b, Count(b, team) == before + b.waveSize && b.units.Count == total + b.waveSize,
-            "Błędna liczebność dodatkowej fali drużyny " + team);
+        b.counts[team, kind] = 0;
+        Require(b, b.units.Count == before + 1, "Niepoprawna liczebność dodatkowej fali");
+        var u = b.units[before];
+        Require(b, u.team == team && u.kind == kind && u.hp == u.stats.maxHp,
+            "Niepoprawna drużyna, typ lub zdrowie nowej jednostki");
+        u.x = x;
+        u.z = z;
+        return u;
+    }
+
+    static void CheckWavesAndReset()
+    {
+        var b = Empty();
+        int left = b.hp[0], right = b.hp[1];
+        b.interval = 3;
+        b.collision = 2;
+        b.immortal = true;
+        b.bonus[1] = 7;
+        b.counts[0, 0] = 2;
+        b.counts[1, 1] = 1;
+        b.Spawn(0);
+        b.Spawn(1);
+        for (int i = 0; i < 120; i++) b.Step(Dt);
+        Require(b, b.units.Count == 3 && b.elapsed > 0, "Fale przy wyłączonym automacie");
+        b.selected = b.units[0];
+        b.hp[0] = b.hp[1] = 1;
+        b.kills[0] = b.kills[1] = 2;
+        b.dealt[0] = b.dealt[1] = 10;
+        b.Reset();
+        Require(b, b.elapsed == 0 && b.hp[0] == left && b.hp[1] == right &&
+            b.selected == null && b.shots.Count == 0 && b.impacts.Count == 0,
+            "Reset nie przywrócił stanu początkowego");
+        for (int t = 0; t < 2; t++)
+            Require(b, b.kills[t] == 0 && b.dealt[t] == 0, "Reset pozostawił wyniki walki");
+        Require(b, !b.autoWaves && b.immortal && b.interval == 3 && b.collision == 2 &&
+            b.bonus[1] == 7 && b.counts[0, 0] == 2 && b.counts[1, 1] == 1,
+            "Reset zmienił ustawienia");
+        b.ClearUnits();
+        b.autoWaves = true;
+        for (int i = 0; i < 120 && b.units.Count == 0; i++) b.Step(Dt);
+        Require(b, b.units.Count == 3 &&
+            b.units.FindAll(u => u.team == 0 && u.kind == 0).Count == 2 &&
+            b.units.FindAll(u => u.team == 1 && u.kind == 1).Count == 1,
+            "Niepoprawny skład automatycznych fal");
+    }
+
+    static void CheckCollisions()
+    {
+        float previous = 0;
+        for (int mode = 0; mode <= 2; mode++)
+        {
+            var b = Empty();
+            b.collision = mode;
+            var a = Add(b, 0, 0, 0);
+            var other = Add(b, 0, 0, 0.1f);
+            b.Step(Dt);
+            float gap = System.Math.Abs(a.x - other.x);
+            Require(b, mode == 0 ? System.Math.Abs(gap - 0.1f) < 0.001f : gap > previous,
+                "Nieprawidłowe rozsuwanie jednostek");
+            previous = gap;
+        }
+    }
+
+    static void CheckBuff()
+    {
+        var b = Empty();
+        var u = Add(b, 0, 0, 0);
+        int basic = u.Damage;
+        b.bonus[0] = 4;
+        b.Step(Dt);
+        Require(b, u.bonus == 4 && u.Damage == basic + 4, "Brak aktualizacji bonusu");
+        u.buff = 0.5f;
+        b.Step(Dt);
+        Require(b, u.Damage == basic + 9, "Brak czasowej premii +5");
+        for (int i = 0; i < 30; i++) b.Step(Dt);
+        Require(b, u.buff <= 0 && u.Damage == basic + 4, "Błąd wygaśnięcia premii");
+    }
+
+    static void CheckProjectile(int kind)
+    {
+        // Nieruchome cele i długa przerwa między strzałami izolują pierwsze trafienie.
+        var b = Empty();
+        b.stats[0].moveSpeed = 0;
+        var weapon = b.stats[kind];
+        weapon.range = 5;
+        weapon.detection = 6;
+        weapon.projectileSpeed = 4;
+        weapon.attackInterval = 5;
+        if (kind == 3) weapon.splash = 1.5f;
+        Add(b, 0, kind, -4);
+        var target = Add(b, 1, 0, 0);
+        var near = Add(b, 1, 0, 0.5f);
+        var far = Add(b, 1, 0, 3);
+        int hp = target.hp;
+        bool flying = false;
+        for (int i = 0; i < 240 && target.hp == hp; i++)
+        {
+            b.Step(Dt);
+            foreach (var shot in b.shots)
+            {
+                if (shot.team != 0 || shot.kind != kind) continue;
+                Require(b, shot.progress >= 0 && shot.progress <= 1, "Błędny postęp lotu");
+                if (shot.progress > 0 && shot.progress < 1 && target.hp == hp) flying = true;
+            }
+        }
+        Require(b, flying && target.hp < hp && b.dealt[0] > 0,
+            "Brak lotu lub trafienia pocisku typu " + kind);
+        Require(b, far.hp == hp && (kind == 3 ? near.hp < hp : near.hp == hp),
+            "Nieprawidłowy obszar obrażeń typu " + kind);
+        b.ClearUnits();
+        Require(b, b.shots.Count == 0 && b.impacts.Count == 0, "Pozostały efekty po ClearUnits");
+    }
+
+    static void CheckRepeatability()
+    {
+        var a = new Battle();
+        var b = new Battle();
+        var ids = new System.Collections.Generic.HashSet<int>();
+        for (int i = 0; i < 900; i++)
+        {
+            a.Step(Dt);
+            b.Step(Dt);
+            Require(a, a.units.Count == b.units.Count && a.shots.Count == b.shots.Count &&
+                a.impacts.Count == b.impacts.Count, "Rozbieżna liczba jednostek lub efektów");
+            for (int t = 0; t < 2; t++)
+                Require(a, a.hp[t] == b.hp[t] && a.kills[t] == b.kills[t] &&
+                    a.dealt[t] == b.dealt[t], "Rozbieżne wyniki walki");
+            ids.Clear();
+            for (int j = 0; j < a.units.Count; j++)
+            {
+                var u = a.units[j];
+                var v = b.units[j];
+                Require(a, ids.Add(u.id) && u.hp > 0 && u.hp <= u.stats.maxHp &&
+                    System.Math.Abs(u.z) < 3 && !float.IsInfinity(u.x) &&
+                    u.hit >= 0 && u.hit <= 1 && u.attack >= 0 && u.attack <= 1,
+                    "Nieprawidłowy stan jednostki");
+                Require(a, u.team == v.team && u.kind == v.kind && u.hp == v.hp &&
+                    u.x == v.x && u.z == v.z && u.attack == v.attack,
+                    "Rozbieżny przebieg dwóch identycznych bitew");
+            }
+        }
+        Require(a, a.dealt[0] > 0 && a.dealt[1] > 0 && a.kills[0] + a.kills[1] > 0,
+            "Brak wymiany obrażeń lub eliminacji w bitwie domyślnej");
     }
 
     static void CheckBase(int team)
     {
-        var b = new Battle();
-        b.Reset();
+        var b = Empty();
         int enemy = 1 - team;
+        int own = b.hp[team];
         b.hp[enemy] = 1;
-        b.Spawn(team);
-        // Usuwamy obrońców także po automatycznych falach, aby uniknąć remisu.
-        for (int i = 0; i < 60 * 30 && b.hp[enemy] > 0; i++)
-        {
-            b.units.RemoveAll(u => u.team == enemy);
-            b.Step(Dt);
-        }
-        Require(b, b.hp[enemy] <= 0 && b.hp[team] == 1200,
+        Add(b, team, 0, team == 0 ? 12 : -12);
+        for (int i = 0; i < 300 && b.hp[enemy] > 0; i++) b.Step(Dt);
+        Require(b, b.hp[enemy] <= 0 && b.hp[team] == own,
             "Nieudany atak na pustą bazę drużyny " + enemy);
         float end = b.elapsed;
-        int hp = b.hp[enemy];
         b.Step(Dt);
-        Require(b, b.elapsed == end && b.hp[enemy] == hp, "Symulacja trwa po zniszczeniu bazy");
+        Require(b, b.elapsed == end, "Symulacja trwa po zniszczeniu bazy");
     }
 
     static void Require(Battle b, bool ok, string message)
