@@ -1,5 +1,11 @@
 # Last Stand Lab • 0.0.1
 
+## Dokumentacja gry
+
+Otwórz [spis treści](Docs/00%20Projekt%20gry.md) lub cały [folder Docs](Docs/) jako skarbiec w Obsidianie. W Obsidianie działają wewnętrzne odnośniki i podglądy plansz. Git śledzi notatki oraz ilustracje. Ustawienia aplikacji i kosz pozostają lokalne.
+
+## Uruchomienie prototypu
+
 Prototyp offline na Androida ARM64. W Unity 6000.3.30f1 otwórz Assets/Prototype.unity i wybierz Play. Plansza powstaje po uruchomieniu sceny. Wersja testowa obejmuje jedną linię, dwie bazy i automatyczną walkę. Zniszczenie bazy kończy bitwę.
 
 ## Pierwszy test
