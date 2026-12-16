@@ -2,8 +2,8 @@
 
 [[00 Projekt gry|Spis treści]] · [[08 Plan rozwoju]] · [[01 Bitwa i Last Stand|Ustalone zasady]]
 
-> [!note] Propozycja do omówienia
-> Koszty, składy fal i terminy poniżej są wartościami do pierwszych testów. Wersja 0.0.2 pozostaje bez zmian.
+> [!note] Wersja testowa
+> Zaczynamy na pauzie, żeby spokojnie wybrać pierwszy zakup. Koszty, składy fal i terminy poniżej są wartościami do pierwszych testów. Wersja 0.0.2 pozostaje bez zmian.
 
 ## Cel testu
 
@@ -83,3 +83,26 @@ Jeśli obie strony kupią targ i koszary w najwcześniejszym możliwym momencie,
 - [ ] Jeżeli jedno otwarcie wygrywa bez względu na kolejność zakupów rywala, zmieniamy pojedynczo cenę lub efekt i powtarzamy próbę.
 
 Naprawy, płatne posiłki i zniszczalne koszary pozostają w planie 0.0.4. Pełny wpływ technologii na kilka linii sprawdzimy po dodaniu mapy czterech graczy.
+
+## Pierwsze symulacje 0.0.3
+
+Obie strony kupowały automatycznie przy pierwszej okazji według kolejności z gry. Jeden układ startowy, domyślne statystyki. Czasy w sekundach, wynik z perspektywy niebieskich.
+
+| Niebiescy / czerwoni | Gospodarka | Wojsko | Technologie |
+| --- | --- | --- | --- |
+| Gospodarka | porażka 130,7 | porażka 99,8 | wygrana 136,0 |
+| Wojsko | wygrana 101,5 | wygrana 149,3 | wygrana 99,8 |
+| Technologie | porażka 120,2 | porażka 94,8 | wygrana 119,1 |
+
+Przeciw gospodarce poniższe pary oznaczają niebieskich i czerwonych. Front to pozycja najbardziej wysuniętej jednostki każdej strony. Most leży na zerze, zamki na −14 i +14.
+
+| Otwarcie | Czas | Złoto | Straty | HP baz | Front |
+| --- | --- | --- | --- | --- | --- |
+| Gospodarka | 60 | 163 / 164 | 38 / 37 | 1200 / 1200 | −0,5 / 0,4 |
+| Gospodarka | 120 | 389 / 434 | 120 / 82 | 1200 / 1200 | −10,5 / −9,3 |
+| Wojsko | 60 | 180 / 161 | 34 / 40 | 1200 / 1200 | 3,1 / 4,0 |
+| Wojsko | 120 | mecz zakończony | 59 / 101 | 1200 / 0 | 12,6 / 14,0 |
+| Technologie | 60 | 56 / 162 | 39 / 36 | 1200 / 1200 | −0,7 / 0,3 |
+| Technologie | 120 | 150 / 432 | 120 / 70 | 164 / 1200 | −12,0 / −12,2 |
+
+Wojsko pokonało obie pozostałe strategie po obu stronach mapy. Dodatkowa próba z atakiem +3 zamiast +2 dała technologiom przewagę nad gospodarką, ale nadal przegrywały z wojskiem. W APK zachowaliśmy +2. Przed zmianą balansu warto sprawdzić inne rozstawienia i kolejności zakupów.

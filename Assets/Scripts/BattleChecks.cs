@@ -4,6 +4,7 @@ public static class BattleChecks
 
     public static void Run()
     {
+        CheckEconomy();
         CheckWavesAndReset();
         CheckCollisions();
         CheckBuff();
@@ -23,6 +24,41 @@ public static class BattleChecks
             restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
             restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
             restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
+    }
+
+    static void CheckEconomy()
+    {
+        var b = new Battle(opponent: Opening.Army);
+        var e = b.economies[0];
+        Require(b, b.units.Count==10 && b.economies[1].Gold==0 && e.Gold==120, "Start meczu");
+        Require(b, b.Buy(0,Upgrade.Market) && !b.Buy(0,Upgrade.Market) && e.Gold==0, "Cena targu");
+        b.ClearUnits();
+        b.Step(0);
+        Require(b, e.Gold==0, "Dochód podczas pauzy");
+        b.Step(6);
+        Require(b, e.Gold==42 && b.Wave==2 && b.units.Count==11, "Wypłata i fala");
+        b.ClearUnits();
+        b.Step(5);
+        Require(b, !b.Buy(0,Upgrade.Barracks) && e.Gold==77, "Za mało złota");
+        b.Reset();
+        Require(b, e.Market==0 && b.Buy(0,Upgrade.Barracks) && b.units.Count==10, "Restart i koszary");
+        b.Step(6);
+        Require(b,b.units.Exists(u=>u.kind==2 && u.team==0), "Ciężki piechur");
+        b.Reset();
+        var f=b.units[0];
+        Require(b,b.Buy(0,Upgrade.Attack) && f.Damage==f.stats.damage+2, "Premia ataku");
+        b.ClearUnits();
+        b.Step(12);
+        Require(b,!b.Buy(0,Upgrade.Attack) && e.Gold==90 && b.Buy(0,Upgrade.Armor), "Badanie jednorazowe");
+        b.Step(6);
+        foreach(var u in b.units)
+            if(u.team==0) Require(b,u.armorBonus==1 && u.bonus==2, "Premie technologii");
+        b.Reset();
+        b.units[0].hp=0;
+        b.units[1].kind=3;
+        b.units[1].hp=0;
+        b.Step(Dt);
+        Require(b,b.economies[1].Gold==3 && b.units[0].armorBonus==0 && e.Gold==120, "Nagrody");
     }
 
     static void CheckImmortalBases()

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class BattleHud
+public partial class BattleHud
 {
     static readonly Color Slate = new Color32(16, 25, 36, 245);
     static readonly Color Key = new Color32(48, 65, 82, 255);
@@ -30,7 +30,8 @@ public class BattleHud
     {
         Layout();
         screenPosition.y = Screen.height - screenPosition.y;
-        return bar.Contains(screenPosition) || (expanded && panel.Contains(screenPosition));
+        return bar.Contains(screenPosition) || (expanded && panel.Contains(screenPosition))
+            || (match && (Dock.Contains(screenPosition) || (shop >= 0 && Shop.Contains(screenPosition))));
     }
 
     Rect Box(Rect area, float x, float y, float w, float h)
@@ -182,7 +183,7 @@ public class BattleHud
              exists ? "" : "Brak zapisu", Gold, 18);
     }
 
-    public void Draw(Battle b, ref float speed, ref bool paused, System.Action home)
+    public void Draw(Battle b, ref float speed, ref bool paused, System.Action home, System.Action menu)
     {
         Layout();
         if (label == null)
@@ -201,16 +202,24 @@ public class BattleHud
         int seconds = Mathf.FloorToInt(b.elapsed);
         Text(Box(bar, 454, 4, 100, 34), (seconds / 60).ToString("00") + ":" +
              (seconds % 60).ToString("00"), Color.white, 22);
-        Metrics(b);
+        match = b.economies != null;
+        if (match) Wallet(b, ended);
+        else Metrics(b);
         Text(Box(bar, 454, 36, 100, 26), fps > 0 ? fps + " FPS" : "— FPS", Gold, 16);
         if (Button(Box(bar, 558, 9, 104, 54), ended ? "Od nowa" : paused ? "Wznów" : "Pauza",
                    ended || paused ? Gold : Key))
         {
-            if (ended) { b.Reset(); paused = false; }
+            if (ended) { b.Reset(); paused = match; shop = -1; }
             else paused = !paused;
         }
         if (Button(Box(bar, 670, 9, 78, 54), speed.ToString("0.#").Replace('.', ',') + "×", Key))
             speed = speed < 1 ? 1 : speed < 2 ? 2 : speed < 4 ? 4 : 0.5f;
+        if (match)
+        {
+            if (Button(Box(bar, 756, 9, 106, 54), "Menu", Key)) menu();
+            else if (!ended) DrawShop(b);
+            return;
+        }
         if (Button(Box(bar, 756, 9, 106, 54), expanded ? "Zwiń" : "Testy", expanded ? Gold : Key))
         {
             expanded = !expanded;
@@ -225,5 +234,6 @@ public class BattleHud
         if (tab < 2) Army(b, tab, ended);
         else if (tab == 2) Rules(b, ref paused);
         else Scenarios(b, ref speed, ref paused);
+        if (tab == 3 && Button(Cell(10, 6, 496), "Menu główne", Key)) menu();
     }
 }

@@ -2,7 +2,7 @@
 
 [[00 Projekt gry|Spis treści]] · [[01 Bitwa i Last Stand|Zasady bitwy]] · [[09 Ekonomia i rozwój bazy 0.0.3|Następna wersja]]
 
-**Ostatnia zatwierdzona wersja** — [0.0.2](https://github.com/itspanato/Last-Stand/releases/tag/v0.0.2). Trwa projektowanie 0.0.3.
+**Ostatnia zatwierdzona wersja** — [0.0.2](https://github.com/itspanato/Last-Stand/releases/tag/v0.0.2). Wersja 0.0.3 jest w testach.
 
 ## 0.0.X — budujemy działający mecz
 
@@ -12,7 +12,7 @@ Najpierw sprawdzamy mechaniki na telefonie, korzystając z prostych modeli. Poni
 | --- | --- | --- |
 | 0.0.1 | Dwie bazy, jedna linia, automatyczne fale, kamera i panel testowy | Zatwierdzona |
 | 0.0.2 | Cztery rodzaje jednostek, pociski, obrażenia obszarowe, karta jednostki, zapis konfiguracji | Zatwierdzona |
-| 0.0.3 | Złoto bitewne, rozwój dochodu w zamku, koszary i technologie | Propozycja |
+| 0.0.3 | Złoto bitewne, rozwój dochodu w zamku, koszary i technologie | W testach |
 | 0.0.4 | Budynki, naprawy, utrata koszar, obrona i płatne posiłki | Plan |
 | 0.0.5 | Cztery strony, po trzy linie, centrum i trasy po eliminacji sąsiada | Plan |
 | 0.0.6 | Przeciwnicy komputerowi zarządzający bazą i reagujący na fronty | Plan |
@@ -21,6 +21,8 @@ Najpierw sprawdzamy mechaniki na telefonie, korzystając z prostych modeli. Poni
 | 0.0.9 | Neutralne obozy, testy przebiegu całego meczu i wstępny balans | Plan |
 
 ## 0.1.0 — pierwszy pełny mecz Last Stand
+
+Po skompletowaniu mechanik w 0.1.0 przeznaczamy czas na poprawki całego meczu przed dalszą rozbudową gry.
 
 Na telefonie można wybrać perk, rozegrać mecz przeciw trzem komputerowym rywalom, wygrać lub przegrać i zacząć następny. Wszystkie główne mechaniki trybu klasycznego działają razem. Kampania, pełna lista ras i multiplayer pozostają poza tym kryterium.
 

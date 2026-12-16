@@ -18,8 +18,8 @@ public static class PrototypeBuild
         PlayerSettings.SetApplicationIdentifier(android,"com.laststand.laneprototype");
         PlayerSettings.productName = "Last Stand Lab";
         PlayerSettings.companyName = "Last Stand";
-        PlayerSettings.bundleVersion = "0.0.2";
-        PlayerSettings.Android.bundleVersionCode = 2;
+        PlayerSettings.bundleVersion = "0.0.3";
+        PlayerSettings.Android.bundleVersionCode = 3;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
@@ -62,7 +62,7 @@ public static class PrototypeBuild
         AssetDatabase.SaveAssets();
         if (Application.isBatchMode) CheckScene();
         Directory.CreateDirectory("../Builds");
-        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.0.2.apk"),BuildTarget.Android, BuildOptions.None);
+        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.0.3.apk"),BuildTarget.Android, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
     }
 
@@ -74,7 +74,7 @@ public static class PrototypeBuild
             var camera = new GameObject("Test camera", typeof(Camera));
             camera.tag = "MainCamera";
             var field = new Battlefield();
-            var battle = new Battle(UnitProfile.Read());
+            var battle = new Battle(UnitProfile.Read(), Opening.Research);
             battle.selected = battle.units[0];
             battle.selected.buff = 10;
             for (int i=0; i<360; i++)

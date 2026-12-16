@@ -5,6 +5,8 @@ public class Fighter
 {
     public int id, team, hp = 100, kind, targetId = -1, bonus;
     public float x, z, hit, attack, buff;
+    public int armorBonus;
+    public int Armor => stats.armor + armorBonus;
     public UnitStats stats;
     public string state = "Marsz";
     public int Damage { get { return Math.Max(0, stats.damage + bonus + (buff > 0 ? 5 : 0)); } }
@@ -50,9 +52,16 @@ public class Battle
     double pending;
     Random random;
 
-    public Battle(UnitStats[] stats = null)
+    public readonly Economy[] economies;
+    public readonly Opening? opponent;
+    public int Wave { get; private set; }
+    public float UntilWave => interval - waveTicks / 30f;
+
+    public Battle(UnitStats[] stats = null, Opening? opponent = null)
     {
         this.stats = stats ?? UnitStats.Defaults();
+        this.opponent = opponent;
+        if (opponent.HasValue) economies = new[] { new Economy(), new Economy() };
         Reset();
     }
 
@@ -73,8 +82,39 @@ public class Battle
         pending = 0;
         ticks = waveTicks = nextId = 0;
         random = new Random(17);
+        Wave = 1;
+        if (economies != null)
+            for (int t = 0; t < 2; t++)
+            {
+                economies[t].Reset();
+                ApplyUpgrades(t);
+            }
         Spawn(0);
         Spawn(1);
+        economies?[1].FollowPlan(this, 1, opponent.Value);
+    }
+
+    public bool Buy(int team, Upgrade item)
+    {
+        if (economies == null || hp[0] <= 0 || hp[1] <= 0 || !economies[team].Buy(item)) return false;
+        ApplyUpgrades(team);
+        return true;
+    }
+
+    void ApplyUpgrades(int team)
+    {
+        var e = economies[team];
+        counts[team, 0] = 3;
+        counts[team, 1] = 2;
+        counts[team, 2] = e.Barracks >= 2 ? 1 : 0;
+        counts[team, 3] = e.Barracks >= 3 ? 1 : 0;
+        bonus[team] = e.Attack;
+        foreach (var u in units)
+            if (u.team == team)
+            {
+                u.bonus = e.Attack;
+                u.armorBonus = e.Armor;
+            }
     }
 
     public void Spawn(int team)
@@ -98,6 +138,7 @@ public class Battle
             units.Add(new Fighter {
                 id = ++nextId, team = team, kind = kind, stats = stats[kind],
                 hp = stats[kind].maxHp, bonus = bonus[team],
+                armorBonus = economies?[team].Armor ?? 0,
                 x = (team == 0 ? -1 : 1) * (12f - i / 7 * 0.74f),
                 z = (i % 7 - (columns - 1) * 0.5f) * 0.79f
                     + (float)random.NextDouble() * 0.16f - 0.08f
@@ -123,9 +164,12 @@ public class Battle
         if (autoWaves && ++waveTicks / 30f >= interval)
         {
             waveTicks = 0;
+            Wave++;
             Spawn(0);
             Spawn(1);
         }
+        if (economies != null && ticks % 30 == 0)
+            foreach (var e in economies) e.PayIncome();
         for (int i = impacts.Count - 1; i >= 0; i--)
         {
             var e = impacts[i];
@@ -151,6 +195,7 @@ public class Battle
             if (u.hp <= 0)
             {
                 kills[1 - u.team]++;
+                economies?[1 - u.team].Reward(u.kind);
                 impacts.Add(new Impact { x = u.x, z = u.z, radius = 0.55f,
                     team = u.team, kind = u.kind, death = true });
                 if (selected == u) selected = null;
@@ -158,6 +203,7 @@ public class Battle
             }
             else Move(u, u.moveX, u.moveZ);
         }
+        economies?[1].FollowPlan(this, 1, opponent.Value);
         if (collision == 1) Separate(0.18f);
         if (collision == 2)
             for (int pass = 0; pass < 4; pass++) Separate(1f);
@@ -260,7 +306,7 @@ public class Battle
     static void Hurt(Fighter v, int damage, DamageType type)
     {
         if (damage > 0)
-            v.incoming += Math.Max(0, type.Resolve(damage, v.stats.armorType, v.stats.armor));
+            v.incoming += Math.Max(0, type.Resolve(damage, v.stats.armorType, v.Armor));
     }
 
     static void Move(Fighter u, float dx, float dz)

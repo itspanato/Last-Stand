@@ -42,6 +42,9 @@ public class Battlefield
     float Range(float a,float b) => a+(b-a)*(float)random.NextDouble();
     static int Team(int t) => t==0 ? Blue : Red;
 
+    public static readonly Vector3 BarracksCenter = new Vector3(-11,1,5);
+    readonly GameObject barracks;
+
     public Battlefield()
     {
         var palette = new Texture2D(colors.Length,1,TextureFormat.RGBA32,false)
@@ -69,6 +72,20 @@ public class Battlefield
                     soldiers[t,k,flash]=Soldier(t,k,flash);
         }
         Add("River crossing",land.Finish());
+        var buildings = new Geometry();
+        for (int t=0; t<2; t++)
+        {
+            float x = t==0 ? BarracksCenter.x : -BarracksCenter.x, z = BarracksCenter.z;
+            buildings.Box(x,.1f,z,3.8f,.34f,2.7f,Slate);
+            buildings.Box(x,.85f,z,3.4f,1.3f,2.2f,Chalk);
+            buildings.Box(x,.79f,z-1.11f,1,1.12f,.1f,Ink);
+            for (int s=-1; s<=1; s+=2)
+                buildings.Box(x+s*1.1f,1,z-1.12f,.36f,.84f,.12f,Team(t));
+            for (int i=0; i<4; i++)
+                buildings.Box(x,1.5f+.24f*i,z,3.8f,.26f,2.6f-.62f*i,i==0?Slate:Team(t));
+            buildings.Box(x,2.5f,z,3.9f,.12f,.22f,Gold);
+        }
+        barracks = Add("Barracks", buildings.Finish()).gameObject;
         health=new Mesh { name="Health" };
         health.MarkDynamic();
         Add("Health",health,false);
@@ -118,6 +135,7 @@ public class Battlefield
                 float x=side*Range(4.5f,36);
                 float z=(i%2==0?1:-1)*Range(5.2f,23);
                 float h=Range(.8f,1.8f);
+                if (Mathf.Abs(Mathf.Abs(x)-11)<3 && z<8 && z>0) continue;
                 g.Round(x,-.09f,z,h,.025f,.97f,7,Moss);
                 if(i%4==0)
                 {
@@ -249,6 +267,7 @@ public class Battlefield
 
     public void Sync(Battle b)
     {
+        if (barracks.activeSelf != (b.economies != null)) barracks.SetActive(b.economies != null);
         var cam=Camera.main;
         Vector3 right=cam?cam.transform.right:Vector3.right;
         Vector3 up=cam?cam.transform.up:new Vector3(0,.6f,.8f);

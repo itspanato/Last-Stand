@@ -65,13 +65,15 @@ public sealed class UnitCard
         Fill(Box(14,51,290f*f.hp/v.maxHp,21),new Color32(22,112,79,255));
         Label(Box(14,51,290,21),f.hp+" / "+v.maxHp+" HP",Color.white,15,true);
         Row(0,"Obrażenia",f.Damage+"  ·  "+v.damageType.Label);
-        Row(1,"Pancerz",v.armor+"  ·  "+v.armorType.Label);
+        Row(1,"Pancerz",f.Armor+"  ·  "+v.armorType.Label);
         Row(2,"Zasięg",v.range.ToString("0.#")+"  ·  co "+v.attackInterval.ToString("0.##")+" s");
         Row(3,"Obszar",v.splash>0?"Promień "+v.splash.ToString("0.#"):"Jeden cel");
         Row(4,"Stan",f.state);
         Row(5,"Cel",f.targetId<0?"Brak":f.targetId==0?"Baza":"#"+f.targetId);
         Label(Box(14,237,294,25),"Atak bazowy "+v.damage+"   Bonus "+f.bonus.ToString("+0;-0;0"),Gold);
         Label(Box(14,262,294,25),f.buff>0?"Wzmocnienie +5  ·  "+Mathf.CeilToInt(f.buff)+" s":"Brak aktywnych efektów",f.buff>0?Mint:Muted);
-        if(Button(Box(10,293,298,46),"Test  ·  +5 do ataku na 10 s")) f.buff=10;
+        if(b.economies!=null)
+            Label(Box(14,290,294,32),"Pancerz bazowy "+v.armor+"   Bonus +"+f.armorBonus,Gold);
+        else if(Button(Box(10,293,298,46),"Test  ·  +5 do ataku na 10 s")) f.buff=10;
     }
 }

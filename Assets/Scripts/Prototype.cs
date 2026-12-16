@@ -8,7 +8,7 @@ public sealed class Prototype : MonoBehaviour
     BattleHud hud;
     readonly UnitCard card = new UnitCard();
     Vector2 start;
-    bool tap;
+    bool tap, menu = true;
     Camera cam;
     Vector3 focus, last;
     float speed = 1, accumulator;
@@ -38,12 +38,24 @@ public sealed class Prototype : MonoBehaviour
         hud = new BattleHud();
         field = new Battlefield();
         field.Sync(sim);
-        Debug.Log("Last Stand 0.0.2 ready");
+        Debug.Log("Last Stand 0.0.3 ready");
+    }
+
+    void StartBattle(Opening? opponent)
+    {
+        sim = new Battle(sim.stats, opponent);
+        hud = new BattleHud();
+        menu = tap = dragging = false;
+        paused = opponent.HasValue;
+        speed = 1;
+        accumulator = 0;
+        Home();
+        field.Sync(sim);
     }
 
     void Home()
     {
-        focus = new Vector3(0,0,3.3f);
+        focus = new Vector3(0,0,sim?.economies == null ? 3.3f : 0);
         cam.orthographicSize = Mathf.Clamp(21 / cam.aspect,10,16);
         transform.rotation = Quaternion.Euler(53,-16,0);
         Move(Vector3.zero);
@@ -85,6 +97,17 @@ public sealed class Prototype : MonoBehaviour
             radius=d;
         }
         sim.selected=nearest;
+        if (sim.economies != null)
+        {
+            int shop = -1;
+            if (nearest == null)
+            {
+                float reach = Mathf.Max(Screen.height*.046f, Screen.height/cam.orthographicSize);
+                if (Vector2.Distance(p,cam.WorldToScreenPoint(new Vector3(-14,2,0))) < reach*1.25f) shop=0;
+                else if (Vector2.Distance(p,cam.WorldToScreenPoint(Battlefield.BarracksCenter)) < reach) shop=1;
+            }
+            hud.SelectShop(shop);
+        }
     }
 
     void CameraControls()
@@ -131,6 +154,7 @@ public sealed class Prototype : MonoBehaviour
 
     void Update()
     {
+        if (menu) return;
         CameraControls();
         if (!paused && sim.hp[0]>0 && sim.hp[1]>0)
         {
@@ -146,7 +170,8 @@ public sealed class Prototype : MonoBehaviour
 
     void OnGUI()
     {
-        hud.Draw(sim, ref speed, ref paused, Home);
+        if (menu) { hud.Menu(StartBattle); return; }
+        hud.Draw(sim, ref speed, ref paused, Home, () => menu = true);
         if (!hud.Expanded) card.Draw(sim);
     }
 }

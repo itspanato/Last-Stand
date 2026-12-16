@@ -1,4 +1,4 @@
-# Last Stand Lab • 0.0.2
+# Last Stand Lab • 0.0.3
 
 ## Dokumentacja gry
 
@@ -8,7 +8,13 @@ Otwórz [spis treści](Docs/00%20Projekt%20gry.md) lub cały [folder Docs](Docs/
 
 Prototyp offline na Androida ARM64. W Unity 6000.3.30f1 otwórz Assets/Prototype.unity i wybierz Play. Plansza powstaje po uruchomieniu sceny. Wersja testowa obejmuje jedną linię, dwie bazy i automatyczną walkę. Zniszczenie bazy kończy bitwę.
 
-## Pierwszy test
+## Mecz z ekonomią
+
+Wybierz otwarcie rywala. Zaczynasz na pauzie jako niebiescy. Dotknij zamku lub koszar na mapie albo użyj skrótów na dole ekranu. W zamku zwiększysz dochód lub wzmocnisz armię. Koszary dodają ciężkiego piechura i później maga od kolejnej fali. Dotknij ponownie skrótu, by zwinąć panel. Wybierz Wznów. Menu pozwala rozpocząć nowy mecz.
+
+## Swobodne testy
+
+Do wyboru trybu wrócisz przez Testy → Scenariusz → Menu główne.
 
 1. Obserwuj spotkanie obu fal na moście. Co sześć sekund wychodzi po trzech piechurów, dwóch łuczników, jednym ciężkim piechurze i jednym magu. Strzały trafiają pojedynczy cel, a pociski maga ranią także pobliskich wrogów.
 2. Przesuń mapę palcem, przybliż dwoma palcami. W edytorze przeciągaj lewym przyciskiem myszy i użyj kółka. Widok przywraca początkowy kadr.
@@ -28,6 +34,6 @@ Wszystkie jednostki korzystają z MediumDamage i MediumArmor. Domyślnie pancerz
 
 ## Przygotowanie APK
 
-Przełącz platformę na Android i wybierz Last Stand → Build test APK. Skrypt w Assets/Editor uruchamia testy BattleChecks, a następnie tworzy ../Builds/LastStand-0.0.2.apk. To lokalna wersja testowa z identyfikatorem com.laststand.laneprototype. Nie zawiera reklam ani funkcji sieciowych.
+Przełącz platformę na Android i wybierz Last Stand → Build test APK. Skrypt w Assets/Editor uruchamia testy BattleChecks, a następnie tworzy ../Builds/LastStand-0.0.3.apk. To lokalna wersja testowa z identyfikatorem com.laststand.laneprototype. Nie zawiera reklam ani funkcji sieciowych.
 
 Logika bitwy jest w Battle.cs, wizualizacja w Battlefield.cs, panel w BattleHud.cs, a kamera i sterowanie czasem w Prototype.cs.
