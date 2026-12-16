@@ -9,6 +9,8 @@ public partial class BattleHud
     static readonly Color Red = new Color32(255, 125, 108, 255);
     static readonly string[] CollisionNames = { "Brak", "Miękka", "Twarda" };
     bool expanded, four;
+    int observer;
+    Rect Report => Box(bar,0,108,376,258);
     public bool Expanded => expanded;
     int tab, frame = -1, samples, fps;
     float sampleTime, savedUntil;
@@ -30,7 +32,7 @@ public partial class BattleHud
     {
         Layout();
         screenPosition.y = Screen.height - screenPosition.y;
-        return bar.Contains(screenPosition) || (four && LaneBar.Contains(screenPosition)) || (expanded && panel.Contains(screenPosition))
+        return bar.Contains(screenPosition) || (observer>0 && Report.Contains(screenPosition)) || (four && LaneBar.Contains(screenPosition)) || (expanded && panel.Contains(screenPosition))
             || (match && (Dock.Contains(screenPosition) || (shop >= 0 && Shop.Contains(screenPosition))));
     }
 
@@ -224,7 +226,7 @@ public partial class BattleHud
         if (Button(Box(bar, 558, 9, 104, 54), ended ? "Od nowa" : paused ? "Wznów" : "Pauza",
                    ended || paused ? Gold : Key))
         {
-            if (ended) { b.Reset(); paused = match; shop = -1; home(); }
+            if (ended) { b.Reset(); paused = match; shop = -1; observer=0; home(); }
             else paused = !paused;
         }
         if (Button(Box(bar, 670, 9, 78, 54), speed.ToString("0.#").Replace('.', ',') + "×", Key))
@@ -232,7 +234,12 @@ public partial class BattleHud
         if (match)
         {
             if (Button(Box(bar, 756, 9, 106, 54), "Menu", Key)) menu();
-            else if (!ended) DrawShop(b,visit);
+            else
+            {
+                if (!ended) DrawShop(b,visit);
+                if (b.selected!=null) observer=0;
+                if (observer>0) DrawReport(b);
+            }
             return;
         }
         if (Button(Box(bar, 756, 9, 106, 54), expanded ? "Zwiń" : "Testy", expanded ? Gold : Key))

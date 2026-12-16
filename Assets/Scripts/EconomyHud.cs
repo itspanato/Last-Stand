@@ -20,7 +20,7 @@ public partial class BattleHud
                          612 * scale, 386 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.0.5", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.0.6", Gold, 28);
         if (Button(Box(r,18,70,576,58),"Last Stand   ·   4 strony, 3 linie", Gold)) start(null,true);
         Text(Box(r,0,144,612,32),"Pojedynek   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
@@ -49,8 +49,43 @@ public partial class BattleHud
             }
         }
         else Text(Box(bar,446,66,180,34),$"Straty {b.playerLosses} / {b.kills[0]}",Blue,17);
-        if(b.four) Text(Box(bar,626,66,240,34),FrontNames[b.lane]+"  ·  "+b.gateHp[b.Active]+" HP",Blue,17);
-        else Text(Box(bar,626,66,240,34),"Rywal · "+Openings[(int)b.opponent.Value],Red,17);
+        string detail=b.four ? FrontNames[b.lane]+" · "+b.gateHp[b.Active]+" HP" : Openings[(int)b.opponent.Value];
+        Text(Box(bar,626,66,166,34),detail,b.four?Blue:Red,16);
+        if(Button(Box(bar,793,66,69,34),"AI",observer>0?Gold:Key))
+        {
+            b.selected=null;
+            observer=observer>0?0:1;
+        }
+    }
+
+    void DrawReport(Battle b)
+    {
+        var r=Report;
+        Fill(r,Slate);
+        if(b.four)
+        {
+            for(int t=1;t<=3;t++)
+                if(Button(Box(r,6+(t-1)*106,6,102,43),t==1?"Czerwoni":t==2?"Złoci":"Zieloni",
+                    t==observer?SideColor(t):Key)) observer=t;
+        }
+        else Text(Box(r,6,6,312,43),"Przeciwnik",Red);
+        if(Button(Box(r,324,6,46,43),"×",Key)) { observer=0; return; }
+        var c=b.commanders[observer];
+        var e=b.economies[observer];
+        Text(Box(r,4,52,368,32),$"{Openings[(int)c.style]}  ·  {e.Gold} złota  +{e.Income}/s",SideColor(observer),17);
+        if(b.hp[observer]<=0)
+        {
+            Text(Box(r,4,116,368,36),"Baza zniszczona",Red);
+            return;
+        }
+        bool saved=c.LastTime==(int)b.elapsed && c.Goal==c.Last;
+        string goal=saved ? "Kupiono" : c.Cost==0 ? "Cel" : "Plan";
+        Text(Box(r,4,87,368,34),goal+"  ·  "+c.Goal,Gold,18);
+        Text(Box(r,4,121,368,30),c.Reason,Color.white,17);
+        Text(Box(r,4,151,368,30),$"Koszt {c.Cost}  ·  Rezerwa {c.Reserve}",Color.white,16);
+        Fill(Box(r,12,187,352,1),Key);
+        Text(Box(r,4,191,368,29),"Ostatni zakup  ·  "+c.LastTime+" s",Gold,16);
+        Text(Box(r,4,218,368,34),c.Last,Color.white,18);
     }
 
     public void SelectShop(int index) => shop = index;

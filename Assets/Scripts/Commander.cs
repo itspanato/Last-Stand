@@ -1,0 +1,166 @@
+using System;
+
+public sealed class Commander
+{
+    public readonly Opening style;
+    public string Goal { get; private set; }
+    public string Reason { get; private set; }
+    public string Last { get; private set; }
+    public int LastTime { get; private set; }
+    public int Focus { get; private set; }
+    public int Cost { get; private set; }
+    public int Reserve { get; private set; }
+
+    struct Front
+    {
+        public int attackers, defenders, advance, pressure;
+        public bool close;
+    }
+    readonly Front[] fronts = new Front[3];
+    readonly int team;
+    static readonly string[] Purchases = { "Targ", "Koszary", "Uzbrojenie", "Pancerz" };
+    static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
+    static readonly string[] Lanes = { "lewa", "środek", "prawa" };
+
+    public Commander(int team, Opening style)
+    {
+        this.team=team;
+        this.style=style;
+    }
+
+    // Only units on the board count. Weigh survivors by health and damage output.
+    static int Strength(Fighter f)
+    {
+        float health=(float)f.hp/f.stats.maxHp;
+        return (int)((f.hp/15f + f.Damage/f.stats.attackInterval * (.45f+.55f*health)) *
+                     (f.stats.splash>0 ? 1.4f : 1));
+    }
+
+    int Assess(Battle b)
+    {
+        Array.Clear(fronts,0,fronts.Length);
+        float x=b.four ? Battle.X(team) : team==0 ? -14 : 14;
+        float z=b.four ? Battle.Z(team) : 0;
+        foreach(var f in b.units)
+        {
+            if(f.team!=team && b.four && f.dest!=team) continue;
+            float dx=x-f.x, dz=z-f.z;
+            float d=dx*dx+dz*dz;
+            if(f.team==team)
+            {
+                if(d<=(b.four?196:81)) fronts[f.lane].defenders+=Strength(f);
+                if(d>(b.four?400:196)) fronts[f.lane].advance+=Strength(f);
+            }
+            else if(d<=(b.four?324:144))
+            {
+                ref var front=ref fronts[b.four?f.entry:0];
+                bool close=d<=(b.four?169:64) || f.targetId==0 || f.targetId==-2;
+                front.attackers+=Strength(f)*(close?2:1);
+                front.close|=close;
+            }
+        }
+        int worst=-1;
+        for(int l=0;l<b.Lanes;l++)
+        {
+            ref var f=ref fronts[l];
+            if(f.attackers==0) continue;
+            int missing=Battle.BarracksMax-b.gateHp[b.Slot(team,l)];
+            f.pressure=Math.Max(0,f.attackers-f.defenders+missing/5)+(f.close?25:0);
+            if(f.pressure>0 && (worst<0 || f.pressure>fronts[worst].pressure)) worst=l;
+        }
+        return worst;
+    }
+
+    string Name(Battle b,string label,int lane) =>
+        b.four && lane>=0 ? label+" · "+Lanes[lane] : label;
+
+    void Record(Battle b)
+    {
+        Last=Goal;
+        LastTime=(int)b.elapsed;
+    }
+
+    bool AidOrder(Battle b,Aid aid,int l,string reason)
+    {
+        if(!b.CanAid(team,aid,l)) return false;
+        Cost=Battle.Price(aid);
+        Focus=aid==Aid.Castle?-1:l;
+        Goal=Name(b,SupportNames[(int)aid],Focus);
+        Reason=reason;
+        if(b.Support(team,aid,l)) Record(b);
+        return true;
+    }
+
+    public void Decide(Battle b)
+    {
+        if(b.Ended || b.hp[team]<=0) return;
+        var wallet=b.economies[team];
+        int danger=Assess(b);
+        Reserve=0;
+        Focus=danger;
+        if(b.hp[team]<=1000 && AidOrder(b,Aid.Castle,0,"Uszkodzony zamek")) return;
+        if(danger>=0)
+        {
+            int hp=b.gateHp[b.Slot(team,danger)];
+            if(hp>0 && hp<=400 && AidOrder(b,Aid.Barracks,danger,"Ostrzał koszar")) return;
+            if(fronts[danger].close && fronts[danger].pressure>=45 &&
+               AidOrder(b,Aid.Guards,danger,hp==0?"Otwarta droga do zamku":"Przewaga wroga")) return;
+            if(b.Cooldown(team,Aid.Guards)<=3) Reserve=Battle.Price(Aid.Guards);
+        }
+
+        int damaged=-1;
+        for(int l=0;l<b.Lanes;l++)
+        {
+            int h=b.gateHp[b.Slot(team,l)];
+            if(h<=400 && b.CanAid(team,Aid.Barracks,l) &&
+               (damaged<0 || h<b.gateHp[b.Slot(team,damaged)])) damaged=l;
+        }
+        if(damaged>=0 && wallet.Gold>=Reserve+Battle.Price(Aid.Barracks) &&
+            AidOrder(b,Aid.Barracks,damaged,"Odbudowa obrony")) return;
+
+        int best=0;
+        Upgrade choice=Upgrade.Market;
+        string why="";
+        void Consider(Upgrade item,int l,int score,string reason)
+        {
+            if(score<=best || wallet.Cost(item,l)==0) return;
+            best=score;
+            choice=item;
+            Focus=item==Upgrade.Barracks?l:-1;
+            why=reason;
+        }
+
+        int market=wallet.Market==0?82:48;
+        Consider(Upgrade.Market,0,market+(style==Opening.Market?30:0)-(danger>=0?35:0),"Większy dochód");
+        Consider(Upgrade.Attack,0,88+(style==Opening.Research?30:0),"Atak całej armii");
+        Consider(Upgrade.Armor,0,66+(style==Opening.Research?38:0)+(danger>=0?26:0),"Ochrona całej armii");
+
+        int push=-1;
+        for(int i=0;i<b.Lanes;i++)
+        {
+            int l=(i+team)%b.Lanes;
+            var f=fronts[l];
+            if(f.advance>0 && (push<0 || f.advance>fronts[push].advance)) push=l;
+            if(b.gateHp[b.Slot(team,l)]==0) continue;
+            int score=(wallet.Level(l)==1?80:47)+(style==Opening.Army?22:0);
+            if(l==danger) score+=Math.Min(55,20+f.pressure/4);
+            else score+=Math.Min(16,f.advance/12);
+            Consider(Upgrade.Barracks,l,score,l==danger?"Zagrożona linia":
+                f.advance>0?"Wsparcie natarcia":"Silniejsze fale");
+        }
+        if(best>0)
+        {
+            int l=Math.Max(0,Focus);
+            Cost=wallet.Cost(choice,l);
+            Goal=Name(b,Purchases[(int)choice],Focus);
+            Reason=why;
+            if(wallet.Gold>=Cost+Reserve && b.Buy(team,choice,l)) Record(b);
+            return;
+        }
+        if(danger<0 && push>=0 && wallet.Gold>=2*Battle.Price(Aid.Guards) &&
+           AidOrder(b,Aid.Guards,push,"Wsparcie natarcia")) return;
+        Cost=0;
+        Goal="Obserwacja";
+        Reason=danger<0?"Brak pilnych potrzeb":"Oczekiwanie na obronę";
+    }
+}

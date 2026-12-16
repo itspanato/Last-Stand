@@ -7,6 +7,7 @@ public static class BattleChecks
         CheckEconomy();
         CheckDefense();
         CheckFronts();
+        CheckCommanders();
         CheckWavesAndReset();
         CheckCollisions();
         CheckBuff();
@@ -26,6 +27,51 @@ public static class BattleChecks
             restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
             restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
             restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
+    }
+
+    static void CheckCommanders()
+    {
+        var b=new Battle(four:true);
+        var e=b.economies[1];
+        Require(b,e.Market==1 && b.economies[2].Level(2)==2 && b.economies[3].Attack==2,
+            "Trzy otwarcia AI");
+        b.ClearUnits();
+        var c=b.commanders[1];
+        for(int i=0;i<20;i++) e.PayIncome();
+        b.gateHp[b.Slot(1,2)]=320;
+        b.gateHp[b.Slot(1,0)]=390;
+        // A single scout on the left and a larger force on the right.
+        for(int i=0;i<5;i++)
+        {
+            var f=new Fighter { id=500+i, team=0, dest=1, entry=i==0?0:2, kind=0,
+                hp=b.stats[0].maxHp, stats=b.stats[0],x=Battle.X(1)+(i==0?0:9),z=Battle.Z(1)-4 };
+            b.units.Add(f);
+        }
+        c.Decide(b);
+        Require(b,c.Focus==2 && b.gateHp[b.Slot(1,2)]==520 && e.Gold==100,
+            "Naprawa bardziej zagrożonej linii");
+        b.Step(1);
+        Require(b,b.units.FindAll(f=>f.team==1 && f.lane==2).Count==3 && e.Gold==32 &&
+            b.Cooldown(1,Aid.Guards)==18,"Posiłki na właściwym froncie");
+        b.Step(0);
+        Require(b,e.Gold==32 && c.LastTime==1,"Pauza AI");
+        b.hp[1]=0;
+        b.Step(2);
+        Require(b,e.Gold==32 && c.LastTime==1,"Eliminacja zatrzymuje wydatki i dochód");
+        b.Reset();
+        Require(b,b.commanders[1]!=c && e.Gold==0 && b.commanders[1].LastTime==0,"Restart AI");
+
+        // A distant wave triggers saving. After it vanishes the same funds can be invested.
+        b.ClearUnits();
+        for(int i=0;i<18;i++) e.PayIncome();
+        for(int i=0;i<4;i++) b.units.Add(new Fighter {team=0,dest=1,entry=2,x=Battle.X(1)+16,
+            z=Battle.Z(1),kind=0,hp=b.stats[0].maxHp,stats=b.stats[0]});
+        c=b.commanders[1];
+        c.Decide(b);
+        Require(b,c.Reserve==75 && e.Gold==126 && c.Focus==2,"Rezerwa na obronę");
+        b.ClearUnits();
+        c.Decide(b);
+        Require(b,c.Reserve==0 && e.Attack==2 && e.Gold==36,"Powrót do rozwoju");
     }
 
     static void CheckFronts()

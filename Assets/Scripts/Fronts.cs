@@ -101,18 +101,14 @@ public partial class Battle
         return result;
     }
 
-    void Manage(int t)
+    public readonly Commander[] commanders=new Commander[4];
+
+    void StartCommanders()
     {
-        if(hp[t]<=0) return;
-        var e=economies[t];
-        if(ticks%30==0)
+        for(int t=1;t<Sides;t++)
         {
-            if(hp[t]<=1000) Support(t,Aid.Castle);
-            for(int l=0;l<Lanes;l++)
-                if(gateHp[Slot(t,l)]<=BarracksMax-200) Support(t,Aid.Barracks,l);
-            int danger=four ? Danger(t) : Threat(t)?0:-1;
-            if(danger>=0) Support(t,Aid.Guards,danger);
+            commanders[t]=new Commander(t,four?(Opening)(t-1):opponent.Value);
+            commanders[t].Decide(this);
         }
-        e.FollowPlan(this,t,four?(Opening)(t-1):opponent.Value);
     }
 }

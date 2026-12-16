@@ -38,7 +38,7 @@ public sealed class Prototype : MonoBehaviour
         hud = new BattleHud();
         field = duel = new Battlefield();
         field.Sync(sim);
-        Debug.Log("Last Stand 0.0.5 ready");
+        Debug.Log("Last Stand 0.0.6 ready");
     }
 
     void StartBattle(Opening? opponent,bool four)

@@ -102,8 +102,7 @@ public partial class Battle
             }
         for(int t=0;t<Sides;t++)
             for(int l=0;l<Lanes;l++) Spawn(t,false,l);
-        if(economies!=null)
-            for(int t=1;t<Sides;t++) Manage(t);
+        if(economies!=null) StartCommanders();
     }
 
     public bool Buy(int team, Upgrade item,int l=0)
@@ -227,8 +226,8 @@ public partial class Battle
             else Move(u, u.moveX, u.moveZ);
         }
         if(four) RemoveFallen();
-        if(economies!=null)
-            for(int t=1;t<Sides;t++) Manage(t);
+        if(economies!=null && ticks%30==0)
+            for(int t=1;t<Sides;t++) commanders[t].Decide(this);
         if (collision == 1) Separate(0.18f);
         if (collision == 2)
             for (int pass = 0; pass < 4; pass++) Separate(1f);

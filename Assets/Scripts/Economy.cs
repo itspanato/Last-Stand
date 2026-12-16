@@ -13,17 +13,10 @@ public sealed class Economy
     public int Income => IncomeAt(Market);
     public static int IncomeAt(int level) => level == 0 ? 5 : level == 1 ? 7 : 10;
 
-    static readonly Upgrade[][] plans = {
-        new[] { Upgrade.Market, Upgrade.Barracks, Upgrade.Attack, Upgrade.Armor, Upgrade.Market, Upgrade.Barracks },
-        new[] { Upgrade.Barracks, Upgrade.Attack, Upgrade.Market, Upgrade.Barracks, Upgrade.Armor, Upgrade.Market },
-        new[] { Upgrade.Attack, Upgrade.Armor, Upgrade.Barracks, Upgrade.Market, Upgrade.Barracks, Upgrade.Market }
-    };
-    int next;
-
     internal void Reset()
     {
         Gold = 120;
-        Market = Attack = Armor = next = 0;
+        Market = Attack = Armor = 0;
         levels[0]=levels[1]=levels[2]=1;
     }
 
@@ -64,21 +57,4 @@ public sealed class Economy
         return true;
     }
 
-    internal void FollowPlan(Battle battle, int team, Opening opening)
-    {
-        var plan = plans[(int)opening];
-        int best=-1;
-        for(int i=0;i<battle.Lanes;i++)
-        {
-            int l=(i+team)%battle.Lanes;
-            if(battle.gateHp[battle.Slot(team,l)]>0 && levels[l]<3 &&
-                (best<0 || levels[l]<levels[best])) best=l;
-        }
-        while(next<plan.Length && plan[next]==Upgrade.Barracks && best<0) next++;
-        if(next<plan.Length)
-        {
-            if(battle.Buy(team,plan[next],best<0?0:best)) next++;
-        }
-        else if(best>=0) battle.Buy(team,Upgrade.Barracks,best);
-    }
 }

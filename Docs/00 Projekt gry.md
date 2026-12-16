@@ -23,6 +23,7 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[09 Ekonomia i rozwój bazy 0.0.3]] | Zakupy i testy pierwszego meczu z ekonomią |
 | [[10 Obrona bazy 0.0.4]] | Naprawy, posiłki, skutki utraty koszar i test alarmu |
 | [[11 Cztery strony 0.0.5]] | Mapa, sterowanie, centrum i trasy po eliminacji |
+| [[12 Decyzje rywali 0.0.6]] | Priorytety zakupów, obrona frontów i podgląd AI |
 
 ## Najważniejsze ustalenia
 
