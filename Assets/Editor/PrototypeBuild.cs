@@ -18,8 +18,8 @@ public static class PrototypeBuild
         PlayerSettings.SetApplicationIdentifier(android,"com.laststand.laneprototype");
         PlayerSettings.productName = "Last Stand Lab";
         PlayerSettings.companyName = "Last Stand";
-        PlayerSettings.bundleVersion = "0.0.6";
-        PlayerSettings.Android.bundleVersionCode = 6;
+        PlayerSettings.bundleVersion = "0.0.7";
+        PlayerSettings.Android.bundleVersionCode = 7;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
@@ -62,7 +62,7 @@ public static class PrototypeBuild
         AssetDatabase.SaveAssets();
         if (Application.isBatchMode) CheckScene();
         Directory.CreateDirectory("../Builds");
-        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.0.6.apk"),BuildTarget.Android, BuildOptions.None);
+        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.0.7.apk"),BuildTarget.Android, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
     }
 
@@ -87,6 +87,7 @@ public static class PrototypeBuild
             field.ShowMap(false);
             var board = new Battlefield(true);
             var match = new Battle(UnitProfile.Read(),four:true);
+            match.Summon(0,1);
             for (int i=0;i<60;i++)
             {
                 match.Step(.25f);

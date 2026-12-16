@@ -59,7 +59,7 @@ public sealed class UnitCard
         Color team=BattleHud.SideColor(f.team);
         Fill(panel,new Color32(9,16,24,251));
         Fill(Box(0,0,318,3),team);
-        Label(Box(14,6,250,42),v.label+"  #"+f.id,team,19);
+        Label(Box(14,6,250,42),f.kind==Hero.Kind?$"Strażnik · poz. {b.heroes[f.team].Level}":v.label+"  #"+f.id,team,19);
         if(Button(Box(268,5,45,43),"×")) {b.selected=null;return;}
         Fill(Box(14,51,290,21),new Color32(25,41,52,255));
         Fill(Box(14,51,290f*f.hp/v.maxHp,21),new Color32(22,112,79,255));
@@ -71,7 +71,12 @@ public sealed class UnitCard
         Row(4,"Stan",f.state);
         Row(5,"Cel",f.targetId==-2?"Koszary":f.targetId<0?"Brak":f.targetId==0?"Zamek":"#"+f.targetId);
         Label(Box(14,237,294,25),"Atak bazowy "+v.damage+"   Bonus "+f.bonus.ToString("+0;-0;0"),Gold);
-        Label(Box(14,262,294,25),f.buff>0?"Wzmocnienie +5  ·  "+Mathf.CeilToInt(f.buff)+" s":"Brak aktywnych efektów",f.buff>0?Mint:Muted);
+        if(f.kind==Hero.Kind)
+        {
+            var h=b.heroes[f.team];
+            Label(Box(14,262,294,25),h.Required>0?$"Doświadczenie  {h.Xp} / {h.Required}":"Poziom maksymalny",Mint);
+        }
+        else Label(Box(14,262,294,25),f.buff>0?"Wzmocnienie +5  ·  "+Mathf.CeilToInt(f.buff)+" s":"Brak aktywnych efektów",f.buff>0?Mint:Muted);
         if(b.economies!=null)
             Label(Box(14,290,294,32),"Pancerz bazowy "+v.armor+"   Bonus +"+f.armorBonus,Gold);
         else if(Button(Box(10,293,298,46),"Test  ·  +5 do ataku na 10 s")) f.buff=10;

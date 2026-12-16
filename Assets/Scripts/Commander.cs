@@ -118,6 +118,22 @@ public sealed class Commander
         if(damaged>=0 && wallet.Gold>=Reserve+Battle.Price(Aid.Barracks) &&
             AidOrder(b,Aid.Barracks,damaged,"Odbudowa obrony")) return;
 
+        var hero=b.heroes[team];
+        int heroLine=danger>=0 ? danger : team%b.Lanes;
+        if(danger<0)
+            for(int l=0;l<b.Lanes;l++)
+                if(fronts[l].advance>fronts[heroLine].advance) heroLine=l;
+        // Keep the initial opening. Invest after the first few waves, or replace a fallen hero.
+        if((hero.Recruited || b.elapsed>=24) && b.CanSummon(team,heroLine))
+        {
+            Cost=hero.Price;
+            Focus=heroLine;
+            Goal=Name(b,hero.Recruited?"Powrót":"Strażnik",heroLine);
+            Reason=danger>=0?"Pomoc w obronie":"Rozwój bohatera";
+            if(wallet.Gold>=Cost+Reserve && b.Summon(team,heroLine)) Record(b);
+            return;
+        }
+
         int best=0;
         Upgrade choice=Upgrade.Market;
         string why="";

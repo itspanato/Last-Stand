@@ -38,7 +38,7 @@ public sealed class Prototype : MonoBehaviour
         hud = new BattleHud();
         field = duel = new Battlefield();
         field.Sync(sim);
-        Debug.Log("Last Stand 0.0.6 ready");
+        Debug.Log("Last Stand 0.0.7 ready");
     }
 
     void StartBattle(Opening? opponent,bool four)
@@ -67,6 +67,14 @@ public sealed class Prototype : MonoBehaviour
 
     void Visit(int t)
     {
+        if(t==5 && sim.heroes[0].Body!=null)
+        {
+            var f=sim.heroes[0].Body;
+            focus=new Vector3(f.x,0,f.z);
+            cam.orthographicSize=8;
+            Move(Vector3.zero);
+            return;
+        }
         transform.rotation=Quaternion.Euler(58,0,0);
         cam.orthographicSize=t<0?34:13;
         focus=t<0?new Vector3(0,0,3):t==4?Vector3.zero:

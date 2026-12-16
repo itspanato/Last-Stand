@@ -8,6 +8,7 @@ public static class BattleChecks
         CheckDefense();
         CheckFronts();
         CheckCommanders();
+        CheckHeroes();
         CheckWavesAndReset();
         CheckCollisions();
         CheckBuff();
@@ -27,6 +28,52 @@ public static class BattleChecks
             restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
             restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
             restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
+    }
+
+    static void CheckHeroes()
+    {
+        var b=new Battle(four:true);
+        var h=b.heroes[0];
+        Require(b,b.Summon(0,2) && !b.Summon(0,0) && b.economies[0].Gold==0 &&
+            h.Body.lane==2 && h.Body.dest==3,"Przywołanie na prawej linii");
+        var hero=h.Body;
+        b.autoWaves=false;
+        b.units.RemoveAll(u=>u!=hero);
+        for(int i=0;i<6;i++)
+            b.units.Add(new Fighter { team=3, hp=0, stats=b.stats[0],attacker=0,
+                x=hero.x+(i<5?2:15),z=hero.z });
+        b.Step(Dt);
+        Require(b,h.Level==2 && h.Xp==1 && hero.Damage==17 && hero.hp==205 &&
+            b.stats[1].damage==12 && b.heroes[1].Level==1,"XP lokalne i niezależne statystyki");
+        hero.hp=0;
+        hero.attacker=3;
+        b.Step(Dt);
+        b.Step(14);
+        Require(b,h.Body==null && b.ReturnIn(0)==1 && !b.Summon(0,1),"Czas powrotu");
+        int gold=b.economies[0].Gold;
+        b.Step(0);
+        Require(b,b.ReturnIn(0)==1 && b.economies[0].Gold==gold,"Pauza bohatera");
+        b.Step(1);
+        gold=b.economies[0].Gold;
+        Require(b,b.Summon(0,1) && h.Body!=hero && h.Body.viaCenter && h.Level==2 &&
+            h.Xp==1 && h.Body.hp==205 && b.economies[0].Gold==gold-60,"Powrót na inną linię");
+        for(int i=0;i<100;i++) h.Gain();
+        Require(b,h.Level==Hero.MaxLevel && h.Xp==0,"Limit poziomów");
+        b.Reset();
+        Require(b,b.heroes[0].Level==1 && !b.heroes[0].Recruited && b.heroes[0].Body==null,
+            "Brak postępu między meczami");
+        b=new Battle(opponent:Opening.Army);
+        b.autoWaves=false;
+        b.ClearUnits();
+        b.Summon(0,0);
+        hero=b.heroes[0].Body;
+        b.units.Add(new Fighter {team=1,id=40,kind=0,stats=b.stats[0],x=-10});
+        b.units.Add(new Fighter {team=1,id=41,kind=3,stats=b.stats[3],x=-8});
+        b.Step(Dt);
+        Require(b,hero.targetId==41,"Priorytet maga w zasięgu");
+        b.ClearUnits();
+        b.Step(60);
+        Require(b,b.heroes[1].Recruited,"Bohater przeciwnika");
     }
 
     static void CheckCommanders()

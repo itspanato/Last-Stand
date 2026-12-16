@@ -77,6 +77,7 @@ public partial class Battle
 
     public void ClearUnits()
     {
+        foreach(var h in heroes) if(h!=null) h.Body=null;
         units.Clear();
         shots.Clear();
         impacts.Clear();
@@ -86,6 +87,7 @@ public partial class Battle
     public void Reset()
     {
         ClearUnits();
+        for(int t=0;t<Sides;t++) heroes[t]=new Hero();
         lane=four?1:0;
         eliminated=playerLosses=0;
         for(int t=0;t<Sides;t++) { hp[t]=1200; kills[t]=dealt[t]=0; }
@@ -204,6 +206,7 @@ public partial class Battle
 
         // Jednoczesne ataki: najpierw decyzje, potem straty i ruch.
         foreach (var u in units) Plan(u);
+        if(economies!=null) HeroRewards();
         for (int i = units.Count - 1; i >= 0; i--)
         {
             var u = units[i];
@@ -246,7 +249,7 @@ public partial class Battle
         Fighter target = null;
         bool defend = four ? AtHome(u) : economies!=null && (u.team==0 ? -u.x : u.x)>=7;
         float best = s.detection * s.detection;
-        bool guarding = false;
+        bool guarding = false, preferred = false;
         foreach (var v in units)
         {
             if (v.team == u.team) continue;
@@ -257,7 +260,9 @@ public partial class Battle
             if(four && !urgent && u.dest!=v.team && v.dest!=u.team &&
                 !(u.viaCenter || u.lane==1 && u.x*u.x+u.z*u.z<64) && !AtHome(v)) continue;
             if (guarding && !urgent) continue;
-            if (urgent == guarding && d > best) continue;
+            bool mage = u.kind==Hero.Kind && v.kind==3 && d<=s.range*s.range;
+            if (urgent==guarding && (preferred!=mage ? preferred : d>best)) continue;
+            preferred=mage;
             guarding = urgent;
             best = d;
             target = v;

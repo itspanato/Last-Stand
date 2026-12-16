@@ -20,7 +20,7 @@ public partial class BattleHud
                          612 * scale, 386 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.0.6", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.0.7", Gold, 28);
         if (Button(Box(r,18,70,576,58),"Last Stand   ·   4 strony, 3 linie", Gold)) start(null,true);
         Text(Box(r,0,144,612,32),"Pojedynek   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
@@ -105,7 +105,7 @@ public partial class BattleHud
                 {
                     b.lane=i;
                     b.selected=null;
-                    if(shop!=2) shop=1;
+                    if(shop!=2 && shop!=3) shop=1;
                 }
             }
             if(Button(Box(strip,298,4,92,48),"Centrum",Key))
@@ -117,16 +117,19 @@ public partial class BattleHud
         }
         var dock = Dock;
         Fill(dock,Slate);
-        if (Button(Box(dock,5,4,148,48),"Zamek",shop==0?Gold:Key))
+        if (Button(Box(dock,5,4,95,48),"Zamek",shop==0?Gold:Key))
             shop = shop==0 ? -1 : 0;
-        if (Button(Box(dock,158,4,166,48),b.gateHp[b.Active]==0?"Ruiny · 10 s":"Koszary "+Levels[e.Level(b.lane)-1],shop==1?Gold:Key))
+        if (Button(Box(dock,104,4,126,48),b.gateHp[b.Active]==0?"Ruiny · 10 s":"Koszary "+Levels[e.Level(b.lane)-1],shop==1?Gold:Key))
             shop = shop==1 ? -1 : 1;
-        if (Button(Box(dock,329,4,140,48),"Obrona",shop==2?Gold:Key))
+        if (Button(Box(dock,234,4,104,48),"Obrona",shop==2?Gold:Key))
             shop = shop==2 ? -1 : 2;
+        if(Button(Box(dock,342,4,127,48),"Bohater",shop==3?Gold:Key))
+            shop=shop==3?-1:3;
         if (shop < 0) return;
         var r = Shop;
         Fill(r,Slate);
-        if (shop == 2)
+        if(shop==3) HeroPanel(b,visit);
+        else if (shop == 2)
         {
             Help(b,Aid.Castle,$"Zamek {b.hp[0]}/1200");
             Help(b,Aid.Barracks,$"Koszary {b.gateHp[b.Active]}/{Battle.BarracksMax}");
@@ -149,6 +152,36 @@ public partial class BattleHud
                 Text(Box(r,0,114,474,52),"Koszary utracone  ·  fale co 10 s",Red,18);
             else Offer(b,2,Upgrade.Barracks,e.Level(b.lane)==1?"II   +1 ciężki piechur":"III   +1 mag");
         }
+    }
+
+    void HeroPanel(Battle b,System.Action<int> visit)
+    {
+        var h=b.heroes[0];
+        var r=Shop;
+        int line=h.Body?.lane??b.lane;
+        string side=b.four?"  ·  "+FrontNames[line]:"";
+        Text(Box(r,4,5,466,36),$"Strażnik  ·  Poziom {h.Level}"+side,Gold,20);
+        Text(Box(r,4,43,466,30),h.Required==0?"Poziom maksymalny":
+            $"XP {h.Xp}/{h.Required}   ·   +1 za pobliską eliminację armii",Color.white,16);
+        Text(Box(r,4,75,466,32),h.Body==null?"Priorytet magów  ·  Po śmierci zachowuje XP":
+            $"HP {h.Body.hp}/{h.Stats.maxHp}   ·   Atak {h.Body.Damage}   ·   Pancerz {h.Body.Armor}",Blue,16);
+        var button=Box(r,8,117,458,54);
+        if(h.Body!=null)
+        {
+            if(Button(button,"Pokaż bohatera",Gold))
+            {
+                b.selected=h.Body;
+                visit(5);
+                shop=-1;
+            }
+            return;
+        }
+        int wait=b.ReturnIn(0), missing=h.Price-b.economies[0].Gold;
+        string verb=h.Recruited?"Powrót":"Przywołaj";
+        if(wait>0) Text(button,$"Powrót za {wait} s  ·  Koszt {h.Price}",Gold);
+        else if(!b.CanSummon(0,line)) Text(button,"Limit jednostek na linii",Gold);
+        else if(missing>0) Text(button,$"Koszt {h.Price}  ·  brak {missing}",Gold);
+        else if(Button(button,$"{verb} za {h.Price}",Gold)) b.Summon(0,line);
     }
 
     void Help(Battle b, Aid aid, string title)

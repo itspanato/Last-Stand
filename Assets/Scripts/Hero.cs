@@ -1,0 +1,78 @@
+// One progression record per side. The body is replaced on every summon.
+public sealed class Hero
+{
+    public const int Kind=4, MaxLevel=8, ReturnSeconds=15;
+    public Fighter Body { get; internal set; }
+    public int Level { get; private set; } = 1;
+    public int Xp { get; private set; }
+    public int Required => Level==MaxLevel ? 0 : 2+2*Level;
+    public int Price => Recruited ? 60 : 120;
+    public bool Recruited { get; internal set; }
+    internal int ready;
+    public readonly UnitStats Stats=new UnitStats {
+        label="Strażnik",maxHp=160,damage=13,moveSpeed=1.95f,attackInterval=1,
+        range=5.8f,detection=7,projectileSpeed=14
+    };
+
+    internal void Gain()
+    {
+        if(Level>=MaxLevel || ++Xp<Required) return;
+        Xp=0;
+        Level++;
+        Stats.maxHp+=45;
+        Body.hp+=45;
+        Stats.damage+=4;
+        if(Level%2==0) Stats.armor++;
+    }
+}
+
+public partial class Battle
+{
+    public readonly Hero[] heroes=new Hero[4];
+    public int ReturnIn(int team) => System.Math.Max(0,(heroes[team].ready-ticks+29)/30);
+
+    public bool CanSummon(int team,int line)
+    {
+        if(economies==null || Ended || team<0 || team>=Sides || hp[team]<=0 ||
+           line<0 || line>=Lanes || heroes[team].Body!=null || ReturnIn(team)>0) return false;
+        int n=0;
+        foreach(var f in units) if(f.team==team && f.lane==line) n++;
+        return n<TeamLimit;
+    }
+
+    public bool Summon(int team,int line)
+    {
+        if(!CanSummon(team,line)) return false;
+        var h=heroes[team];
+        if(!economies[team].Spend(h.Price)) return false;
+        var f=new Fighter {
+            id=++nextId,team=team,kind=Hero.Kind,stats=h.Stats,hp=h.Stats.maxHp,
+            bonus=bonus[team],armorBonus=economies[team].Armor,x=team==0?-12:12
+        };
+        if(four) Deploy(f,line,true);
+        h.Body=f;
+        h.Recruited=true;
+        units.Add(f);
+        return true;
+    }
+
+    // Resolve rewards before moving any survivors. A lethal hit cannot be undone by a level.
+    void HeroRewards()
+    {
+        foreach(var f in units)
+        {
+            if(f.hp>f.incoming) continue;
+            if(f.kind==Hero.Kind)
+            {
+                var h=heroes[f.team];
+                h.Body=null;
+                h.ready=ticks+Hero.ReturnSeconds*30;
+            }
+            if(f.attacker==f.team) continue;
+            var winner=heroes[f.attacker];
+            var hero=winner.Body;
+            if(hero!=null && hero.hp>hero.incoming && Distance2(hero,f.x,f.z)<=81)
+                winner.Gain();
+        }
+    }
+}

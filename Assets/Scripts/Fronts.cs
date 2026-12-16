@@ -78,6 +78,7 @@ public partial class Battle
             if(hp[t]>0 || (eliminated & (1<<t))!=0) continue;
             eliminated |= 1<<t;
             for(int l=0;l<3;l++) gateHp[Slot(t,l)]=0;
+            heroes[t].Body=null;
             if(selected?.team==t) selected=null;
             for(int i=units.Count-1;i>=0;i--)
                 if(units[i].team==t) { units[i].hp=0; units.RemoveAt(i); }

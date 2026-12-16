@@ -47,7 +47,7 @@ Złoto pochodzi z dochodu pasywnego, zabójstw, obozów i większych premii za n
 
 ## Bohaterowie
 
-Bohater zaczyna słaby, zdobywa poziomy w trakcie meczu i po śmierci może zostać ponownie przywołany. Wczesne przywołanie daje mu więcej czasu na rozwój. Gracz decyduje, czy już teraz zainwestować w przyszłą siłę bohatera, czy najpierw wzmocnić regularne fale. Do ustalenia pozostają źródła doświadczenia, koszt powrotu i zachowanie poziomu po śmierci.
+Bohater zaczyna słaby, zdobywa poziomy w trakcie meczu i po śmierci może zostać ponownie przywołany. Wczesne przywołanie daje mu więcej czasu na rozwój. Gracz decyduje, czy już teraz zainwestować w przyszłą siłę bohatera, czy najpierw wzmocnić regularne fale. Robocze zasady opisuje [[13 Bohaterowie 0.0.7|próba ze Strażnikiem]].
 
 ## Zachowanie jednostek
 

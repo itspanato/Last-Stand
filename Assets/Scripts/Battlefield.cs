@@ -15,7 +15,7 @@ public partial class Battlefield
     };
     readonly Transform root = new GameObject("Battlefield").transform;
     readonly Material material;
-    readonly Mesh[,,] soldiers = new Mesh[4,4,3];
+    readonly Mesh[,,] soldiers = new Mesh[4,5,3];
     sealed class View
     {
         public MeshFilter filter;
@@ -75,7 +75,7 @@ public partial class Battlefield
                 castles[t].transform.position=new Vector3(Battle.X(t)+(t==0?14:-14),0,Battle.Z(t));
             }
             else Tower(land,t);
-            for(int k=0;k<4;k++)
+            for(int k=0;k<=Hero.Kind;k++)
                 for(int flash=0;flash<3;flash++)
                     soldiers[t,k,flash]=Soldier(t,k,flash);
         }
@@ -224,7 +224,7 @@ public partial class Battlefield
             g.Box(dir*.39f,.71f,-.21f,.075f,1.3f,.075f,Gold);
             g.Round(dir*.39f,1.31f,-.21f,.15f,.26f,.08f,5,Violet);
         }
-        else if(kind==1)
+        else if(kind==1 || kind==Hero.Kind)
         {
             g.Round(-dir*.06f,.76f,0,.29f,.5f,.28f,6,cloth);
             g.Box(dir*.19f,.89f,0,.11f,.17f,.31f,Ink);
@@ -232,6 +232,14 @@ public partial class Battlefield
             for(int side=-1;side<=1;side+=2)
                 g.Box(dir*.25f,.68f,side*.44f,.24f,.09f,.12f,Gold);
             g.Box(-dir*.23f,.84f,-.2f,.14f,.62f,.16f,Bark);
+            if(kind==Hero.Kind)
+            {
+                g.Round(0,1.04f,0,.32f,.16f,1,8,Gold);
+                for(int s=-1;s<=1;s++)
+                    g.Box(0,1.26f,s*.24f,.15f,s==0?.39f:.26f,.13f,Gold);
+                g.Box(-dir*.32f,.55f,0,.14f,.92f,.77f,cloth);
+                g.Box(-dir*.32f,.13f,0,.16f,.1f,.79f,Gold);
+            }
         }
         else
         {
@@ -331,7 +339,9 @@ public partial class Battlefield
             var facing=b.four?Quaternion.Euler(0,f.yaw+(dir<0?180:0),0):Quaternion.identity;
             tr.localPosition=pos+facing*new Vector3(dir*lean,.075f*Mathf.Abs(walk),0);
             tr.localRotation=facing*Quaternion.Euler(walk*7,walk*5,-dir*lean*65);
-            tr.localScale=Vector3.one;
+            bool hero=f.kind==Hero.Kind;
+            tr.localScale=Vector3.one*(hero?1.42f:1);
+            if(hero) Ring(pos+Vector3.up*.085f,.86f,.16f,Gold,1);
             Ring(pos+Vector3.up*.016f,f.kind==2?.52f:.39f,.55f,Shade,4);
             bool selected=b.selected==f;
             if(selected)
@@ -346,10 +356,10 @@ public partial class Battlefield
                 float y=Mathf.Repeat(b.elapsed*1.6f,1);
                 Face(bars,pos+right*.49f+Vector3.up*(.45f+y),right*.06f,up*.14f,Gold);
             }
-            float height=f.kind==3?1.92f:f.kind==2?1.68f:1.53f;
+            float height=hero?2.36f:f.kind==3?1.92f:f.kind==2?1.68f:1.53f;
             var anchor=pos+Vector3.up*height;
             if(selected) Face(bars,anchor+up*(.29f*zoom),right*.13f*zoom,up*.1f*zoom,Mint);
-            Bar(anchor,right*.87f,up*(.15f*zoom),f.hp/(float)Mathf.Max(1,f.stats.maxHp),f.team);
+            Bar(anchor,right*(hero?1.65f:.87f),up*(.15f*zoom),f.hp/(float)Mathf.Max(1,f.stats.maxHp),f.team);
         }
         foreach(var shot in b.shots)
         {
