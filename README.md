@@ -1,4 +1,4 @@
-# Last Stand Lab • 0.0.8
+# Last Stand Lab • 0.0.9
 
 ## Dokumentacja gry
 
@@ -11,6 +11,10 @@ Prototyp offline na Androida ARM64. W Unity 6000.3.30f1 otwórz Assets/Prototype
 ## Last Stand
 
 Grasz niebieskimi w lewym dolnym rogu. Wybierz linię na dole, kup ulepszenie i wznów grę. Kolorowe przyciski z liczbą HP przybliżają zamki, Centrum pokazuje skrzyżowanie, a Widok całą mapę. Wygrywasz po zniszczeniu trzech wrogich zamków. [Zasady mapy](Docs/11%20Cztery%20strony%200.0.5.md).
+
+## Obozy w Last Stand
+
+Ulepsz boczne koszary do II poziomu albo przywołaj na tej linii Strażnika. Kontroluj krąg przez 2 sekundy, aby zdobyć obóz. Dotknij namiotu lub przycisku Obozy. Nazwa kierunku przybliża strefę. Na koniec meczu porównaj przejęcia i zyski czterech stron. [Zasady i wyniki prób](Docs/15%20Obozy%20i%20balans%200.0.9.md).
 
 ## Mana i perki
 
@@ -54,6 +58,6 @@ Wszystkie jednostki korzystają z MediumDamage i MediumArmor. Domyślnie pancerz
 
 ## Przygotowanie APK
 
-Przełącz platformę na Android i wybierz Last Stand → Build test APK. Skrypt w Assets/Editor uruchamia testy BattleChecks, a następnie tworzy ../Builds/LastStand-0.0.8.apk. To lokalna wersja testowa z identyfikatorem com.laststand.laneprototype. Nie zawiera reklam ani funkcji sieciowych.
+Przełącz platformę na Android i wybierz Last Stand → Build test APK. Skrypt w Assets/Editor uruchamia testy BattleChecks, a następnie tworzy ../Builds/LastStand-0.0.9.apk. To lokalna wersja testowa z identyfikatorem com.laststand.laneprototype. Nie zawiera reklam ani funkcji sieciowych.
 
 Logika bitwy jest w Battle.cs, wizualizacja w Battlefield.cs, panel w BattleHud.cs, a kamera i sterowanie czasem w Prototype.cs.

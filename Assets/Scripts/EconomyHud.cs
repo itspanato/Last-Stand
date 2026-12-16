@@ -20,7 +20,7 @@ public partial class BattleHud
                          612 * scale, 386 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.0.8", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.0.9", Gold, 28);
         if (Button(Box(r,18,70,576,58),"Last Stand   ·   4 strony, 3 linie", Gold)) start(null,true);
         Text(Box(r,0,144,612,32),"Pojedynek   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
@@ -45,7 +45,18 @@ public partial class BattleHud
                 b.selected = null;
                 if(b.four) b.lane=b.Danger(0);
                 shop = 2;
+                campList=false;
                 focusBase();
+            }
+        }
+        else if(b.four)
+        {
+            if(Button(Box(bar,446,66,180,34),ended?"Wyniki":$"Obozy {b.Owned(0)}/4",campList?Gold:Key))
+            {
+                b.selected=null;
+                if(ended) { observer=0; campList=false; results=!results; }
+                else if(campList) campList=false;
+                else OpenCamps();
             }
         }
         else Text(Box(bar,446,66,180,34),$"Straty {b.playerLosses} / {b.kills[0]}",Blue,17);
@@ -54,6 +65,7 @@ public partial class BattleHud
         if(Button(Box(bar,793,66,69,34),"AI",observer>0?Gold:Key))
         {
             b.selected=null;
+            campList=results=false;
             observer=observer>0?0:1;
         }
     }

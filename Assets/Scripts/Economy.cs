@@ -27,6 +27,7 @@ public sealed class Economy
         return true;
     }
 
+    internal void CampIncome() => Gold += Camp.Reward;
     internal void Capture() => Gold += Battle.Salvage;
     internal void PayIncome() => Gold += Income;
     internal void Reward(int kind) => Gold += kind < 2 ? 1 : 2;

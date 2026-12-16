@@ -38,7 +38,7 @@ public sealed class Prototype : MonoBehaviour
         hud = new BattleHud();
         field = duel = new Battlefield();
         field.Sync(sim);
-        Debug.Log("Last Stand 0.0.8 ready");
+        Debug.Log("Last Stand 0.0.9 ready");
     }
 
     void StartBattle(Opening? opponent,bool four)
@@ -67,6 +67,14 @@ public sealed class Prototype : MonoBehaviour
 
     void Visit(int t)
     {
+        if(t>=6 && t<10 && sim.four)
+        {
+            var c=sim.camps[t-6];
+            focus=new Vector3(c.x,0,c.z+2);
+            cam.orthographicSize=12;
+            Move(Vector3.zero);
+            return;
+        }
         if(t==5 && sim.heroes[0].Body!=null)
         {
             var f=sim.heroes[0].Body;
@@ -76,7 +84,7 @@ public sealed class Prototype : MonoBehaviour
             return;
         }
         transform.rotation=Quaternion.Euler(58,0,0);
-        cam.orthographicSize=t<0?34:13;
+        cam.orthographicSize=t<0?37:13;
         focus=t<0?new Vector3(0,0,3):t==4?Vector3.zero:
             new Vector3(Battle.X(t)*.83f,0,Battle.Z(t)*.83f+1);
         Move(Vector3.zero);
@@ -115,7 +123,7 @@ public sealed class Prototype : MonoBehaviour
     void Zoom(float ratio,Vector2 point)
     {
         var before = Ground(point);
-        cam.orthographicSize = Mathf.Clamp(cam.orthographicSize * ratio,4,sim.four?36:Mathf.Min(25.5f,45/cam.aspect));
+        cam.orthographicSize = Mathf.Clamp(cam.orthographicSize * ratio,4,sim.four?38:Mathf.Min(25.5f,45/cam.aspect));
         Move(before - Ground(point));
     }
 
@@ -126,6 +134,17 @@ public sealed class Prototype : MonoBehaviour
         if(sim.four)
         {
             float best = Mathf.Max(Screen.height*.031f,Screen.height/cam.orthographicSize);
+            for(int i=0;i<4;i++)
+            {
+                var c=sim.camps[i];
+                var tent=new Vector3(c.TentX,1,c.TentZ);
+                if(Vector2.Distance(cam.WorldToScreenPoint(tent),p)<best)
+                {
+                    sim.selected=null;
+                    hud.OpenCamps();
+                    return;
+                }
+            }
             int pick=-1;
             for(int l=0;l<=3;l++)
             {

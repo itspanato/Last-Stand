@@ -101,6 +101,7 @@ public partial class Battle
         ticks = nextId = 0;
         random = new Random(17);
         ResetDefense();
+        ResetCamps();
         for(int t=0;t<Sides;t++) magic[t]=new Magic();
         if (economies != null)
             for (int t = 0; t < Sides; t++)
@@ -238,7 +239,7 @@ public partial class Battle
             }
             else Move(u, u.moveX, u.moveZ);
         }
-        if(four) RemoveFallen();
+        if(four) ResolveFronts();
         if(economies!=null && ticks%30==0)
             for(int t=1;t<Sides;t++)
             {

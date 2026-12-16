@@ -35,6 +35,7 @@ public partial class Battlefield
                 g.Round(p.x,.075f,p.z,1,.04f,1,8,Team(t));
             }
         }
+        for(int i=0;i<4;i++) CampSite(g,new Camp(i));
         g.Round(0,.1f,0,6,.06f,1,16,Slate);
         g.Round(0,.16f,0,5.6f,.03f,1,16,Stone);
         g.Round(0,.19f,0,3.8f,.02f,1,16,Chalk);
@@ -43,6 +44,7 @@ public partial class Battlefield
         for(int i=0;i<800;i++)
         {
             float x=Range(-27,27),z=Range(-27,27),a=Mathf.Abs(x),b=Mathf.Abs(z);
+            if((a>21 && b<5) || (b>21 && a<5)) continue;
             if(Mathf.Abs(a-19)<4 || Mathf.Abs(b-19)<4 || Mathf.Abs(a-b)<6) continue;
             float h=Range(.65f,1.45f);
             g.Round(x,-.12f,z,h,.08f,1,6,Moss);
@@ -58,6 +60,7 @@ public partial class Battlefield
 
     void FrontBars(Battle b,Vector3 right,Vector3 up)
     {
+        CampMarkers(b,right,up);
         for(int t=0;t<4;t++)
         {
             bool live=b.hp[t]>0;

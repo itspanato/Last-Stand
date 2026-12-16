@@ -10,6 +10,8 @@ public static class BattleChecks
         CheckCommanders();
         CheckHeroes();
         CheckMagic();
+        CheckCamps();
+        CheckLastStandFinish();
         CheckWavesAndReset();
         CheckCollisions();
         CheckBuff();
@@ -29,6 +31,73 @@ public static class BattleChecks
             restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
             restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
             restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
+    }
+
+    static void CheckCamps()
+    {
+        var b=new Battle(four:true);
+        b.Choose(0,Perk.Spring);
+        b.autoWaves=false;
+        b.ClearUnits();
+        var c=b.camps[0];
+        var unit=new Fighter {team=0,kind=0,x=c.x,z=c.z};
+        b.units.Add(unit);
+        for(int i=0;i<70;i++) c.Update(b);
+        Require(b,c.Owner==-1 && c.Progress==0,"Piechur nie zajmuje obozu");
+        unit.kind=2;
+        for(int i=0;i<59;i++) c.Update(b);
+        b.Step(0);
+        Require(b,c.Owner==-1 && c.Progress==59,"Pauza przejęcia");
+        var rival=new Fighter {team=2,kind=Hero.Kind,x=c.x,z=c.z};
+        b.units.Add(rival);
+        c.Update(b);
+        Require(b,c.Contested && c.Progress==0,"Walka o neutralny obóz");
+        b.units.Remove(rival);
+        for(int i=0;i<60;i++) c.Update(b);
+        Require(b,c.Owner==0 && b.Owned(0)==1 && b.captures[0]==1,"Przejęcie przez ciężką piechotę");
+        b.ClearUnits();
+        b.Step(5);
+        Require(b,b.campGold[0]==Camp.Reward && b.economies[0].Gold==145+Camp.Reward,"Dochód z obozu");
+        b.units.Add(unit);
+        b.units.Add(rival);
+        for(int i=0;i<150;i++) c.Update(b);
+        Require(b,c.Owner==0 && b.campGold[0]==Camp.Reward,"Spór wstrzymuje wypłatę");
+        b.units.Remove(unit);
+        for(int i=0;i<60;i++) c.Update(b);
+        Require(b,c.Owner==2 && b.Owned(0)==0 && b.captures[2]==1,"Odbicie przez Strażnika");
+        b.hp[2]=0;
+        b.ClearUnits();
+        b.Step(Dt);
+        Require(b,c.Owner==-1 && b.Owned(2)==0,"Neutralizacja po eliminacji");
+        b.Reset();
+        Require(b,b.campGold[0]==0 && b.captures[2]==0 && b.camps[0].Owner==-1,"Reset obozów");
+    }
+
+    static void CheckLastStandFinish()
+    {
+        var b=new Battle(four:true);
+        b.Choose(0,Perk.Guard);
+        b.autoWaves=false;
+        b.ClearUnits();
+        for(int t=1;t<=3;t++)
+        {
+            b.hp[t]=1;
+            b.gateHp[b.Slot(t,3-t)]=0;
+            b.units.Add(new Fighter {team=0,kind=0,id=100+t,stats=b.stats[0],
+                lane=t-1,dest=t,entry=3-t,x=Battle.X(t),z=Battle.Z(t)});
+            b.Step(Dt);
+            Require(b,b.hp[t]==0 && b.Ended==(t==3),"Koniec dopiero po trzecim zamku");
+        }
+        float end=b.elapsed;
+        b.Step(10);
+        Require(b,b.elapsed==end && b.hp[0]>0 && !b.Cast(0,0,Spell.Rally),"Zatrzymanie po wygranej");
+        b.Reset();
+        b.hp[0]=1;
+        b.gateHp[0]=0;
+        b.units.Add(new Fighter {team=1,kind=0,id=999,stats=b.stats[0],
+            dest=0,entry=0,x=Battle.X(0),z=Battle.Z(0)});
+        b.Step(Dt);
+        Require(b,b.Ended && b.hp[0]==0,"Porażka po upadku własnej bazy");
     }
 
     static void CheckMagic()
@@ -174,7 +243,16 @@ public static class BattleChecks
         Require(b,c.Reserve==75 && e.Gold==126 && c.Focus==2,"Rezerwa na obronę");
         b.ClearUnits();
         c.Decide(b);
-        Require(b,c.Reserve==0 && e.Attack==2 && e.Gold==36,"Powrót do rozwoju");
+        Require(b,c.Reserve==0 && e.Level(2)==2 && e.Gold==6 && c.Focus==2,
+            "Po ustaniu zagrożenia ciężka piechota na boczną linię");
+        for(int i=0;i<12;i++) e.PayIncome();
+        b.camps[0].Update(b);
+        c.Decide(b);
+        Require(b,e.Gold==90 && e.Level(0)==1,"Bez darmowych koszar");
+        b.units.Add(new Fighter { team=1,kind=2,x=b.camps[0].x,z=b.camps[0].z });
+        for(int i=0;i<Camp.CaptureTicks;i++) b.camps[0].Update(b);
+        c.Decide(b);
+        Require(b,e.Attack==2 && e.Gold==0,"Po przejęciu obozu wraca priorytet badań");
     }
 
     static void CheckFronts()

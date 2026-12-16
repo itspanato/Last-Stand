@@ -32,7 +32,9 @@ public partial class BattleHud
     {
         Layout();
         screenPosition.y = Screen.height - screenPosition.y;
-        return bar.Contains(screenPosition) || (observer>0 && Report.Contains(screenPosition)) || (four && LaneBar.Contains(screenPosition)) || (expanded && panel.Contains(screenPosition))
+        return (campList && CampPanel.Contains(screenPosition)) || (results && Score.Contains(screenPosition))
+            || bar.Contains(screenPosition) || (observer>0 && Report.Contains(screenPosition))
+            || (four && LaneBar.Contains(screenPosition)) || (expanded && panel.Contains(screenPosition))
             || (match && (Dock.Contains(screenPosition) || (shop >= 0 && Shop.Contains(screenPosition))));
     }
 
@@ -198,6 +200,14 @@ public partial class BattleHud
         if(b.Choosing) { ChoosePerk(b,menu); return; }
         bool ended = b.Ended;
         four=b.four;
+        if(four && ended && !finished)
+        {
+            results=finished=true;
+            b.selected=null;
+            shop=-1;
+            campList=false;
+            observer=0;
+        }
         Fill(bar, Slate);
         if (Button(Box(bar, 10, 9, 88, 54), "Widok", Key))
         {
@@ -227,7 +237,7 @@ public partial class BattleHud
         if (Button(Box(bar, 558, 9, 104, 54), ended ? "Od nowa" : paused ? "Wznów" : "Pauza",
                    ended || paused ? Gold : Key))
         {
-            if (ended) { b.Reset(); paused = match; shop = -1; observer=0; home(); }
+            if (ended) { b.Reset(); paused = match; shop = -1; observer=0; results=finished=campList=false; home(); return; }
             else paused = !paused;
         }
         if (Button(Box(bar, 670, 9, 78, 54), speed.ToString("0.#").Replace('.', ',') + "×", Key))
@@ -238,7 +248,9 @@ public partial class BattleHud
             else
             {
                 if (!ended) DrawShop(b,visit);
-                if (b.selected!=null) observer=0;
+                if (b.selected!=null) { observer=0; campList=results=false; }
+                if (campList) ListCamps(b,visit);
+                if (results) ShowResults(b);
                 if (observer>0) DrawReport(b);
             }
             return;

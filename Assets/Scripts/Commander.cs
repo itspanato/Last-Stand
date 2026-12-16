@@ -159,10 +159,13 @@ public sealed class Commander
             if(f.advance>0 && (push<0 || f.advance>fronts[push].advance)) push=l;
             if(b.gateHp[b.Slot(team,l)]==0) continue;
             int score=(wallet.Level(l)==1?80:47)+(style==Opening.Army?22:0);
+            // Tier II sends the first heavy infantry capable of taking a roadside camp.
+            bool seekCamp=b.four && l!=1 && wallet.Level(l)==1 && b.Owned(team)==0;
+            if(seekCamp) score+=12;
             if(l==danger) score+=Math.Min(55,20+f.pressure/4);
             else score+=Math.Min(16,f.advance/12);
             Consider(Upgrade.Barracks,l,score,l==danger?"Zagrożona linia":
-                f.advance>0?"Wsparcie natarcia":"Silniejsze fale");
+                seekCamp?"Walka o obóz":f.advance>0?"Wsparcie natarcia":"Silniejsze fale");
         }
         if(best>0)
         {

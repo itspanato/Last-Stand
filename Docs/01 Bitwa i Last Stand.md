@@ -20,7 +20,7 @@ Inspiracją dla rytmu meczu i zarządzania kilkoma frontami jest *Survival Chaos
 - W meczu biorą udział cztery strony, w tym gracz. Każda ma trzy koszary i trzy linie frontu.
 - Gracz wybiera rasę, a na początku meczu wybiera perk wpływający na strategię tej rozgrywki.
 - W trakcie meczu rozwija ekonomię, ulepsza koszary oraz jednostki i walczy o przewagę na liniach.
-- Neutralne obozy leżą po bokach linii. Tylko wybrane jednostki mogą je przejmować. Obozy przynoszą złoto.
+- Neutralne obozy leżą po bokach linii. W [[15 Obozy i balans 0.0.9|0.0.9]] ciężka piechota i Strażnik zajmują je automatycznie. Obozy przynoszą złoto.
 - Celem jest wyeliminowanie pozostałych stron i utrzymanie własnej bazy. Dokładne warunki eliminacji pozostają otwarte.
 
 ## Trasy fal
