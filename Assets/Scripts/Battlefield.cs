@@ -42,8 +42,8 @@ public class Battlefield
     float Range(float a,float b) => a+(b-a)*(float)random.NextDouble();
     static int Team(int t) => t==0 ? Blue : Red;
 
-    public static readonly Vector3 BarracksCenter = new Vector3(-11,1,5);
-    readonly GameObject barracks;
+    public static readonly Vector3 BarracksCenter = new Vector3(-Battle.GateX,1,Battle.GateZ+1.15f);
+    readonly GameObject[] barracks = new GameObject[2], rubble = new GameObject[2];
 
     public Battlefield()
     {
@@ -72,9 +72,10 @@ public class Battlefield
                     soldiers[t,k,flash]=Soldier(t,k,flash);
         }
         Add("River crossing",land.Finish());
-        var buildings = new Geometry();
+
         for (int t=0; t<2; t++)
         {
+            var buildings = new Geometry();
             float x = t==0 ? BarracksCenter.x : -BarracksCenter.x, z = BarracksCenter.z;
             buildings.Box(x,.1f,z,3.8f,.34f,2.7f,Slate);
             buildings.Box(x,.85f,z,3.4f,1.3f,2.2f,Chalk);
@@ -84,8 +85,13 @@ public class Battlefield
             for (int i=0; i<4; i++)
                 buildings.Box(x,1.5f+.24f*i,z,3.8f,.26f,2.6f-.62f*i,i==0?Slate:Team(t));
             buildings.Box(x,2.5f,z,3.9f,.12f,.22f,Gold);
+            barracks[t] = Add("Barracks", buildings.Finish()).gameObject;
+            var ruins = new Geometry();
+            ruins.Box(x,.1f,z,3.8f,.34f,2.7f,Slate);
+            for (int i=-2; i<=2; i++)
+                ruins.Round(x+i*.61f,.22f,z+i%2*.47f,.62f,.35f+.14f*(i*i),.6f,5,i%2==0?Stone:Shade);
+            rubble[t] = Add("Ruins",ruins.Finish()).gameObject;
         }
-        barracks = Add("Barracks", buildings.Finish()).gameObject;
         health=new Mesh { name="Health" };
         health.MarkDynamic();
         Add("Health",health,false);
@@ -267,7 +273,7 @@ public class Battlefield
 
     public void Sync(Battle b)
     {
-        if (barracks.activeSelf != (b.economies != null)) barracks.SetActive(b.economies != null);
+
         var cam=Camera.main;
         Vector3 right=cam?cam.transform.right:Vector3.right;
         Vector3 up=cam?cam.transform.up:new Vector3(0,.6f,.8f);
@@ -276,7 +282,16 @@ public class Battlefield
         lastTime=b.elapsed;
         bars.Clear();
         for(int t=0;t<2;t++)
+        {
             Bar(new Vector3(t==0?-14:14,6.2f,0),right*3.8f,up*.34f,b.hp[t]/1200f,t);
+            bool standing = b.economies!=null && b.gateHp[t]>0;
+            if (barracks[t].activeSelf!=standing) barracks[t].SetActive(standing);
+            bool ruined = b.economies!=null && !standing;
+            if (rubble[t].activeSelf!=ruined) rubble[t].SetActive(ruined);
+            if (standing)
+                Bar(new Vector3(t==0?-Battle.GateX:Battle.GateX,3,BarracksCenter.z),
+                    right*3.5f,up*.3f,b.gateHp[t]/(float)Battle.BarracksMax,t);
+        }
         int count=0;
         foreach(var f in b.units)
         {

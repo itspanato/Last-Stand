@@ -2,7 +2,7 @@
 
 [[00 Projekt gry|Spis treści]] · [[08 Plan rozwoju]] · [[01 Bitwa i Last Stand|Ustalone zasady]]
 
-> [!note] Wersja testowa
+> [!note] Wersja zatwierdzona
 > Zaczynamy na pauzie, żeby spokojnie wybrać pierwszy zakup. Koszty, składy fal i terminy poniżej są wartościami do pierwszych testów. Wersja 0.0.2 pozostaje bez zmian.
 
 ## Cel testu

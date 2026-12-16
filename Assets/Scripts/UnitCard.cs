@@ -69,7 +69,7 @@ public sealed class UnitCard
         Row(2,"Zasięg",v.range.ToString("0.#")+"  ·  co "+v.attackInterval.ToString("0.##")+" s");
         Row(3,"Obszar",v.splash>0?"Promień "+v.splash.ToString("0.#"):"Jeden cel");
         Row(4,"Stan",f.state);
-        Row(5,"Cel",f.targetId<0?"Brak":f.targetId==0?"Baza":"#"+f.targetId);
+        Row(5,"Cel",f.targetId==-2?"Koszary":f.targetId<0?"Brak":f.targetId==0?"Zamek":"#"+f.targetId);
         Label(Box(14,237,294,25),"Atak bazowy "+v.damage+"   Bonus "+f.bonus.ToString("+0;-0;0"),Gold);
         Label(Box(14,262,294,25),f.buff>0?"Wzmocnienie +5  ·  "+Mathf.CeilToInt(f.buff)+" s":"Brak aktywnych efektów",f.buff>0?Mint:Muted);
         if(b.economies!=null)

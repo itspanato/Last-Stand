@@ -17,7 +17,7 @@ public partial class BattleHud
                          612 * scale, 312 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.0.3", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.0.4", Gold, 28);
         Text(Box(r,0,64,612,32),"Mecz z ekonomią   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
             if (Button(Box(r,18+i*194,108,188,58), Openings[i], Blue)) start((Opening)i);
@@ -26,7 +26,7 @@ public partial class BattleHud
         if (Button(Box(r,18,237,576,56),"Swobodne testy",Key)) start(null);
     }
 
-    void Wallet(Battle b, bool ended)
+    void Wallet(Battle b, bool ended, System.Action focusBase)
     {
         var e = b.economies[0];
         Fill(Box(bar,10,66,852,1),Key);
@@ -34,7 +34,16 @@ public partial class BattleHud
         string status = ended ? (b.hp[0] == b.hp[1] ? "Remis" : b.hp[0] > 0 ? "Zwycięstwo" : "Porażka")
                               : $"Fala {b.Wave+1} za {b.UntilWave:0.0} s";
         Text(Box(bar,230,66,216,34),status,Color.white,18);
-        Text(Box(bar,446,66,180,34),$"Straty {b.kills[1]} / {b.kills[0]}",Blue,17);
+        if (!ended && b.Threat(0))
+        {
+            if (Button(Box(bar,446,66,180,34),"!   Do obrony",Red))
+            {
+                b.selected = null;
+                shop = 2;
+                focusBase();
+            }
+        }
+        else Text(Box(bar,446,66,180,34),$"Straty {b.kills[1]} / {b.kills[0]}",Blue,17);
         Text(Box(bar,626,66,240,34),"Rywal · "+Openings[(int)b.opponent.Value],Red,17);
     }
 
@@ -45,14 +54,22 @@ public partial class BattleHud
         var e = b.economies[0];
         var dock = Dock;
         Fill(dock,Slate);
-        if (Button(Box(dock,5,4,228,48),"Zamek  ·  Targ "+(e.Market==0?"—":Levels[e.Market-1]),shop==0?Gold:Key))
+        if (Button(Box(dock,5,4,148,48),"Zamek",shop==0?Gold:Key))
             shop = shop==0 ? -1 : 0;
-        if (Button(Box(dock,239,4,230,48),"Koszary "+Levels[e.Barracks-1],shop==1?Gold:Key))
+        if (Button(Box(dock,158,4,166,48),b.gateHp[0]==0?"Ruiny · 10 s":"Koszary "+Levels[e.Barracks-1],shop==1?Gold:Key))
             shop = shop==1 ? -1 : 1;
+        if (Button(Box(dock,329,4,140,48),"Obrona",shop==2?Gold:Key))
+            shop = shop==2 ? -1 : 2;
         if (shop < 0) return;
         var r = Shop;
         Fill(r,Slate);
-        if (shop == 0)
+        if (shop == 2)
+        {
+            Help(b,Aid.Castle,$"Zamek {b.hp[0]}/1200");
+            Help(b,Aid.Barracks,$"Koszary {b.gateHp[0]}/{Battle.BarracksMax}");
+            Help(b,Aid.Guards,"2 piechurów + łucznik");
+        }
+        else if (shop == 0)
         {
             Offer(b,0,Upgrade.Market,e.Market==2 ? "Targ II  ·  10/s" :
                 $"Targ {Levels[e.Market]}  ·  {e.Income} → {Economy.IncomeAt(e.Market+1)}/s");
@@ -65,8 +82,24 @@ public partial class BattleHud
             Text(Box(r,0,41,474,34),"3 piechurów   ·   2 łuczników",Color.white,18);
             Text(Box(r,0,74,474,34),e.Barracks==1?"Bez wsparcia":e.Barracks==2?
                  "1 ciężki piechur":"1 ciężki piechur   ·   1 mag",Color.white,18);
-            Offer(b,2,Upgrade.Barracks,e.Barracks==1?"II   +1 ciężki piechur":"III   +1 mag");
+            if (b.gateHp[0]==0)
+                Text(Box(r,0,114,474,52),"Koszary utracone  ·  fale co 10 s",Red,18);
+            else Offer(b,2,Upgrade.Barracks,e.Barracks==1?"II   +1 ciężki piechur":"III   +1 mag");
         }
+    }
+
+    void Help(Battle b, Aid aid, string title)
+    {
+        float y = 6 + (int)aid*57;
+        int cost = Battle.Price(aid), wait = b.Cooldown(0,aid);
+        int missing = cost-b.economies[0].Gold;
+        Text(Box(Shop,4,y,216,52),title,Color.white,17);
+        var r = Box(Shop,224,y,244,52);
+        if (aid==Aid.Barracks && b.gateHp[0]==0) Text(r,"Ruiny",Red,17);
+        else if (wait>0) Text(r,$"Za {wait} s",Gold,17);
+        else if (!b.CanAid(0,aid)) Text(r,aid==Aid.Guards?"Limit armii":"Pełne zdrowie",Blue,17);
+        else if (missing>0) Text(r,$"Koszt {cost}  ·  brak {missing}",Gold,17);
+        else if (Button(r,aid==Aid.Guards?$"Posiłki za {cost}":$"+200 HP za {cost}",Gold)) b.Support(0,aid);
     }
 
     void Offer(Battle b, int row, Upgrade item, string title)

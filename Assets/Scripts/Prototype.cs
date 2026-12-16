@@ -38,7 +38,7 @@ public sealed class Prototype : MonoBehaviour
         hud = new BattleHud();
         field = new Battlefield();
         field.Sync(sim);
-        Debug.Log("Last Stand 0.0.3 ready");
+        Debug.Log("Last Stand 0.0.4 ready");
     }
 
     void StartBattle(Opening? opponent)
@@ -58,6 +58,13 @@ public sealed class Prototype : MonoBehaviour
         focus = new Vector3(0,0,sim?.economies == null ? 3.3f : 0);
         cam.orthographicSize = Mathf.Clamp(21 / cam.aspect,10,16);
         transform.rotation = Quaternion.Euler(53,-16,0);
+        Move(Vector3.zero);
+    }
+
+    void FocusBase()
+    {
+        focus = new Vector3(-10,0,1);
+        cam.orthographicSize = 8;
         Move(Vector3.zero);
     }
 
@@ -171,7 +178,7 @@ public sealed class Prototype : MonoBehaviour
     void OnGUI()
     {
         if (menu) { hud.Menu(StartBattle); return; }
-        hud.Draw(sim, ref speed, ref paused, Home, () => menu = true);
+        hud.Draw(sim, ref speed, ref paused, Home, FocusBase, () => menu = true);
         if (!hud.Expanded) card.Draw(sim);
     }
 }

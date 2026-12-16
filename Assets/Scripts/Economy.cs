@@ -25,6 +25,14 @@ public sealed class Economy
         Barracks = 1;
     }
 
+    internal bool Spend(int cost)
+    {
+        if (cost <= 0 || Gold < cost) return false;
+        Gold -= cost;
+        return true;
+    }
+
+    internal void Capture() => Gold += Battle.Salvage;
     internal void PayIncome() => Gold += Income;
     internal void Reward(int kind) => Gold += kind < 2 ? 1 : 2;
 
@@ -43,8 +51,7 @@ public sealed class Economy
     internal bool Buy(Upgrade item)
     {
         int cost = Cost(item);
-        if (cost == 0 || Gold < cost) return false;
-        Gold -= cost;
+        if (!Spend(cost)) return false;
         switch (item)
         {
             case Upgrade.Market: Market++; break;
@@ -58,6 +65,7 @@ public sealed class Economy
     internal void FollowPlan(Battle battle, int team, Opening opening)
     {
         var plan = plans[(int)opening];
+        while (next < plan.Length && plan[next]==Upgrade.Barracks && battle.gateHp[team]==0) next++;
         if (next < plan.Length && battle.Buy(team, plan[next])) next++;
     }
 }

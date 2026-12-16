@@ -1,4 +1,4 @@
-# Last Stand Lab • 0.0.3
+# Last Stand Lab • 0.0.4
 
 ## Dokumentacja gry
 
@@ -11,6 +11,10 @@ Prototyp offline na Androida ARM64. W Unity 6000.3.30f1 otwórz Assets/Prototype
 ## Mecz z ekonomią
 
 Wybierz otwarcie rywala. Zaczynasz na pauzie jako niebiescy. Dotknij zamku lub koszar na mapie albo użyj skrótów na dole ekranu. W zamku zwiększysz dochód lub wzmocnisz armię. Koszary dodają ciężkiego piechura i później maga od kolejnej fali. Dotknij ponownie skrótu, by zwinąć panel. Wybierz Wznów. Menu pozwala rozpocząć nowy mecz.
+
+## Obrona
+
+W meczu z ekonomią panel Obrona pozwala naprawić zamek lub koszary i kupić posiłki. Alarm „Do obrony” przenosi kamerę do bazy i otwiera panel. Możesz kupować na pauzie. Gdy koszary upadną, zamek nadal wysyła fale co 10 sekund. [Parametry i wyniki testów](Docs/10%20Obrona%20bazy%200.0.4.md).
 
 ## Swobodne testy
 
@@ -34,6 +38,6 @@ Wszystkie jednostki korzystają z MediumDamage i MediumArmor. Domyślnie pancerz
 
 ## Przygotowanie APK
 
-Przełącz platformę na Android i wybierz Last Stand → Build test APK. Skrypt w Assets/Editor uruchamia testy BattleChecks, a następnie tworzy ../Builds/LastStand-0.0.3.apk. To lokalna wersja testowa z identyfikatorem com.laststand.laneprototype. Nie zawiera reklam ani funkcji sieciowych.
+Przełącz platformę na Android i wybierz Last Stand → Build test APK. Skrypt w Assets/Editor uruchamia testy BattleChecks, a następnie tworzy ../Builds/LastStand-0.0.4.apk. To lokalna wersja testowa z identyfikatorem com.laststand.laneprototype. Nie zawiera reklam ani funkcji sieciowych.
 
 Logika bitwy jest w Battle.cs, wizualizacja w Battlefield.cs, panel w BattleHud.cs, a kamera i sterowanie czasem w Prototype.cs.

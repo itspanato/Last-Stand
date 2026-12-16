@@ -5,6 +5,7 @@ public static class BattleChecks
     public static void Run()
     {
         CheckEconomy();
+        CheckDefense();
         CheckWavesAndReset();
         CheckCollisions();
         CheckBuff();
@@ -24,6 +25,50 @@ public static class BattleChecks
             restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
             restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
             restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
+    }
+
+    static void CheckDefense()
+    {
+        var b = new Battle(opponent:Opening.Army);
+        var e = b.economies[0];
+        Require(b,!b.Support(0,Aid.Castle) && e.Gold==120,"Niepotrzebna naprawa");
+        b.hp[0]=1100;
+        Require(b,b.Support(0,Aid.Castle) && b.hp[0]==1200 && e.Gold==80,"Limit naprawy");
+        b.hp[0]=900;
+        Require(b,!b.Support(0,Aid.Castle) && b.Support(0,Aid.Guards) && b.units.Count==13 &&
+            b.Cooldown(0,Aid.Guards)==18 && e.Gold==5,"Posiłki i blokada");
+        b.ClearUnits();
+        b.Step(12);
+        Require(b,b.Cooldown(0,Aid.Guards)==6 && b.Support(0,Aid.Castle) && b.hp[0]==1100,"Czas naprawy");
+        b.Reset();
+        b.ClearUnits();
+        b.gateHp[0]=300;
+        Require(b,b.Support(0,Aid.Barracks) && b.gateHp[0]==500,"Naprawa koszar");
+        b.Step(4);
+        b.gateHp[0]=1;
+        b.Spawn(1);
+        var enemy = b.units[0];
+        enemy.x = -10;
+        enemy.z=Battle.GateZ;
+        int gold=b.economies[1].Gold;
+        b.Step(Dt);
+        Require(b,b.gateHp[0]==0 && b.hp[0]==1200 && b.economies[1].Gold==gold+Battle.Salvage &&
+            !b.Support(0,Aid.Barracks) && b.Threat(0),"Utrata koszar");
+        b.ClearUnits();
+        b.Step(2);
+        Require(b,b.Wave==1 && b.units.Count==6 && b.SecondsLeft(0)>3.9f,"Rozdzielenie fal");
+        b.ClearUnits();
+        b.Step(4);
+        Require(b,b.Wave==2 && b.units.Count==5 && e.Gold>=120 && !b.Buy(0,Upgrade.Barracks),
+            "Fala z ruin i blokada ulepszenia");
+        b.Reset();
+        Require(b,b.gateHp[0]==Battle.BarracksMax && b.Cooldown(0,Aid.Guards)==0 && b.UntilWave==6,
+            "Restart obrony");
+        var defender=b.units[0];
+        var intruder=b.units[5];
+        intruder.x=-7.2f;
+        b.Step(Dt);
+        Require(b,defender.targetId==intruder.id && defender.state=="Obrona","Obrona automatyczna");
     }
 
     static void CheckEconomy()

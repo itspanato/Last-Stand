@@ -183,7 +183,7 @@ public partial class BattleHud
              exists ? "" : "Brak zapisu", Gold, 18);
     }
 
-    public void Draw(Battle b, ref float speed, ref bool paused, System.Action home, System.Action menu)
+    public void Draw(Battle b, ref float speed, ref bool paused, System.Action home, System.Action focusBase, System.Action menu)
     {
         Layout();
         if (label == null)
@@ -203,7 +203,7 @@ public partial class BattleHud
         Text(Box(bar, 454, 4, 100, 34), (seconds / 60).ToString("00") + ":" +
              (seconds % 60).ToString("00"), Color.white, 22);
         match = b.economies != null;
-        if (match) Wallet(b, ended);
+        if (match) Wallet(b, ended, focusBase);
         else Metrics(b);
         Text(Box(bar, 454, 36, 100, 26), fps > 0 ? fps + " FPS" : "— FPS", Gold, 16);
         if (Button(Box(bar, 558, 9, 104, 54), ended ? "Od nowa" : paused ? "Wznów" : "Pauza",

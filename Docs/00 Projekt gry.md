@@ -20,7 +20,8 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[06 Kierunek graficzny]] | Pierwsza plansza i sylwetki czterech ras |
 | [[07 Kamera i trzy fronty]] | Widok bitwy i sterowanie na telefonie |
 | [[08 Plan rozwoju]] | Etapy produkcji i kryteria zatwierdzenia fundamentów |
-| [[09 Ekonomia i rozwój bazy 0.0.3]] | Propozycja zakupów, kosztów i testów pierwszego meczu z ekonomią |
+| [[09 Ekonomia i rozwój bazy 0.0.3]] | Zakupy i testy pierwszego meczu z ekonomią |
+| [[10 Obrona bazy 0.0.4]] | Naprawy, posiłki, skutki utraty koszar i test alarmu |
 
 ## Najważniejsze ustalenia
 

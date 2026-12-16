@@ -19,6 +19,7 @@ public class Shot
     public int team, kind;
     public float x, z, progress;
     internal Fighter target;
+    internal bool gate;
     internal float speed, splash;
     internal int damage;
     internal DamageType type;
@@ -31,7 +32,7 @@ public class Impact
     public int kind, team;
 }
 
-public class Battle
+public partial class Battle
 {
     public UnitStats[] stats;
     public int[,] counts = { { 3, 2, 1, 1 }, { 3, 2, 1, 1 } };
@@ -48,14 +49,12 @@ public class Battle
     const int TeamLimit = 100;
     const float Dt = 1f / 30f, Diameter = 0.72f;
     static readonly int[] SpawnOrder = { 2, 0, 1, 3 };
-    int nextId, ticks, waveTicks;
+    int nextId, ticks;
     double pending;
     Random random;
 
     public readonly Economy[] economies;
     public readonly Opening? opponent;
-    public int Wave { get; private set; }
-    public float UntilWave => interval - waveTicks / 30f;
 
     public Battle(UnitStats[] stats = null, Opening? opponent = null)
     {
@@ -80,9 +79,9 @@ public class Battle
         kills[0] = kills[1] = dealt[0] = dealt[1] = 0;
         elapsed = 0;
         pending = 0;
-        ticks = waveTicks = nextId = 0;
+        ticks = nextId = 0;
         random = new Random(17);
-        Wave = 1;
+        ResetDefense();
         if (economies != null)
             for (int t = 0; t < 2; t++)
             {
@@ -96,6 +95,7 @@ public class Battle
 
     public bool Buy(int team, Upgrade item)
     {
+        if (item == Upgrade.Barracks && gateHp[team]==0) return false;
         if (economies == null || hp[0] <= 0 || hp[1] <= 0 || !economies[team].Buy(item)) return false;
         ApplyUpgrades(team);
         return true;
@@ -117,23 +117,26 @@ public class Battle
             }
     }
 
-    public void Spawn(int team)
+    public void Spawn(int team) => Spawn(team,false);
+
+    void Spawn(int team, bool reinforcement)
     {
         if (team < 0 || team > 1 || hp[0] <= 0 || hp[1] <= 0) return;
         int free = TeamLimit;
         foreach (var u in units)
             if (u.team == team) free--;
 
+        int Count(int k) => reinforcement ? guards[k] : counts[team,k];
         int total = 0;
         for (int k = 0; k < 4; k++)
-            total += Math.Max(0, Math.Min(50, counts[team, k]));
+            total += Math.Max(0, Math.Min(50, Count(k)));
         total = Math.Min(total, free);
         int i = 0;
         // Przy przekroczeniu limitu dobieraj typy na zmianę.
         for (int round = 0; i < total; round++)
         foreach (int kind in SpawnOrder)
         {
-            if (round >= counts[team, kind] || i >= total) continue;
+            if (round >= Count(kind) || i >= total) continue;
             int columns = Math.Min(7, total - i / 7 * 7);
             units.Add(new Fighter {
                 id = ++nextId, team = team, kind = kind, stats = stats[kind],
@@ -161,13 +164,14 @@ public class Battle
     void Tick()
     {
         elapsed = ++ticks / 30f;
-        if (autoWaves && ++waveTicks / 30f >= interval)
-        {
-            waveTicks = 0;
-            Wave++;
-            Spawn(0);
-            Spawn(1);
-        }
+        if (autoWaves)
+            for(int t=0;t<2;t++)
+                if (++waveTicks[t] / 30f >= Period(t))
+                {
+                    waveTicks[t] = 0;
+                    waves[t]++;
+                    Spawn(t);
+                }
         if (economies != null && ticks % 30 == 0)
             foreach (var e in economies) e.PayIncome();
         for (int i = impacts.Count - 1; i >= 0; i--)
@@ -203,7 +207,11 @@ public class Battle
             }
             else Move(u, u.moveX, u.moveZ);
         }
-        economies?[1].FollowPlan(this, 1, opponent.Value);
+        if (economies != null)
+        {
+            if (ticks % 30 == 0) DefendAI();
+            economies[1].FollowPlan(this,1,opponent.Value);
+        }
         if (collision == 1) Separate(0.18f);
         if (collision == 2)
             for (int pass = 0; pass < 4; pass++) Separate(1f);
@@ -220,49 +228,55 @@ public class Battle
         u.cooldown = Math.Max(0, u.cooldown - Dt);
         u.moveX = u.moveZ = 0;
         Fighter target = null;
+        bool defend = economies!=null && (u.team==0 ? -u.x : u.x)>=7;
         float best = s.detection * s.detection;
+        bool guarding = false;
         foreach (var v in units)
         {
             if (v.team == u.team) continue;
             float dx = v.x - u.x, dz = v.z - u.z;
             float d = dx * dx + dz * dz;
-            if (d > best) continue;
+            bool urgent = defend && Intruder(u.team,v);
+            if (guarding && !urgent) continue;
+            if (urgent == guarding && d > best) continue;
+            guarding = urgent;
             best = d;
             target = v;
         }
 
-        float tx = target == null ? BaseX(u.team) : target.x;
-        float tz = target == null ? 0 : target.z;
+        bool gate = target==null && economies!=null && gateHp[1-u.team]>0;
+        float tx = target != null ? target.x : gate ? (u.team==0 ? GateX : -GateX) : BaseX(u.team);
+        float tz = target != null ? target.z : gate ? GateZ : 0;
         float x = tx - u.x, z = tz - u.z;
         float distance = (float)Math.Sqrt(x * x + z * z);
         float reach = s.range + (target == null ? 1.4f : 0);
         u.targetId = target == null ? -1 : target.id;
         if (distance > reach)
         {
-            u.state = target == null ? "Marsz" : "Pościg";
+            u.state = guarding ? "Obrona" : target == null ? "Marsz" : "Pościg";
             float scale = Math.Min(s.moveSpeed * Dt, distance - reach + 0.001f) / distance;
             u.moveX = x * scale;
             u.moveZ = z * scale;
             return;
         }
 
-        u.targetId = target == null ? 0 : target.id;
-        u.state = target == null ? "Atak bazy" : "Atak";
+        u.targetId = gate ? -2 : target == null ? 0 : target.id;
+        u.state = gate ? "Atak koszar" : guarding ? "Obrona" : target == null ? "Atak bazy" : "Atak";
         if (u.cooldown > 0.00001f) return;
         u.cooldown = s.attackInterval;
         u.attack = 1;
         if (s.projectileSpeed > 0)
             shots.Add(new Shot { x = u.x, z = u.z, team = u.team, kind = u.kind,
-                target = target, damage = u.Damage, type = s.damageType,
+                target = target, gate = gate, damage = u.Damage, type = s.damageType,
                 speed = s.projectileSpeed, splash = s.splash });
-        else Strike(u.team, u.kind, target, tx, tz, u.Damage, s.damageType, s.splash);
+        else Strike(u.team, u.kind, target, tx, tz, u.Damage, s.damageType, s.splash, gate);
     }
 
     bool Fly(Shot shot)
     {
         Fighter target = shot.target;
-        float tx = target == null ? BaseX(shot.team) : target.x;
-        float tz = target == null ? 0 : target.z;
+        float tx = target != null ? target.x : shot.gate ? (shot.team==0 ? GateX : -GateX) : BaseX(shot.team);
+        float tz = target != null ? target.z : shot.gate ? GateZ : 0;
         float dx = tx - shot.x, dz = tz - shot.z;
         float distance = (float)Math.Sqrt(dx * dx + dz * dz);
         float step = shot.speed * Dt;
@@ -277,18 +291,27 @@ public class Battle
         shot.progress = 1;
         shot.x = tx;
         shot.z = tz;
-        Strike(shot.team, shot.kind, target, tx, tz, shot.damage, shot.type, shot.splash);
+        Strike(shot.team, shot.kind, target, tx, tz, shot.damage, shot.type, shot.splash, shot.gate);
         return true;
     }
 
     void Strike(int team, int kind, Fighter target, float x, float z,
-                int damage, DamageType type, float splash)
+                int damage, DamageType type, float splash, bool gate)
     {
         impacts.Add(new Impact { x = x, z = z, radius = Math.Max(0.28f, splash),
             kind = kind, team = team });
         if (target == null)
         {
             int enemy = 1 - team;
+            if (gate)
+            {
+                if (gateHp[enemy]==0) return;
+                int hit = Math.Min(gateHp[enemy], damage);
+                gateHp[enemy] -= hit;
+                dealt[team] += hit;
+                if (gateHp[enemy]==0) economies[team].Capture();
+                return;
+            }
             int loss = Math.Min(hp[enemy], damage);
             dealt[team] += immortal ? damage : loss;
             if (!immortal) hp[enemy] -= loss;
