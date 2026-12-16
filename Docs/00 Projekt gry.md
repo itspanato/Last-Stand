@@ -17,6 +17,10 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[03 Rasy i rozwój armii]] | Złoto, talenty, błogosławieństwa i odblokowywanie ras |
 | [[04 Reklamy i druga szansa]] | Zasady monetyzacji i pomysł cofania bitwy |
 | [[05 Otwarte decyzje]] | Pytania do kolejnych rozmów i testów |
+| [[06 Kierunek graficzny]] | Pierwsza plansza i sylwetki czterech ras |
+| [[07 Kamera i trzy fronty]] | Widok bitwy i sterowanie na telefonie |
+| [[08 Plan rozwoju]] | Etapy produkcji i kryteria zatwierdzenia fundamentów |
+| [[09 Ekonomia i rozwój bazy 0.0.3]] | Propozycja zakupów, kosztów i testów pierwszego meczu z ekonomią |
 
 ## Najważniejsze ustalenia
 
@@ -33,8 +37,8 @@ Cztery rasy dostępne na starcie to **elfy, ludzie, orkowie i nieumarli**.
 
 ## Platforma i produkcja
 
-Pierwszą platformą jest **Android**, a planowanym miejscem publikacji **Google Play**. Grę tworzymy w Unity, kod w C#, a modele i animacje możemy przygotowywać w Blenderze. Kierunek graficzny, kamera i orientacja ekranu pozostają otwarte.
+Pierwszą platformą jest **Android**, a planowanym miejscem publikacji **Google Play**. Grę tworzymy w Unity, kod w C#, a modele i animacje możemy przygotowywać w Blenderze. W prototypie testujemy poziomy ekran i przesuwaną kamerę izometryczną. Docelowy wygląd i sterowanie ocenimy w etapie 0.1.X.
 
 ## Jak czytać i poprawiać dokument
 
-Główna treść opisuje ustalenia. Fragmenty oznaczone jako **propozycja** lub **przykład** można zmienić albo odrzucić. Pytania w ostatniej notatce pozostają otwarte. Liczby z przykładów nie wyznaczają balansu gry.
+Główna treść opisuje ustalenia. Fragmenty oznaczone jako **propozycja** lub **przykład** można zmienić albo odrzucić. [[05 Otwarte decyzje]] zbierają pytania do rozstrzygnięcia. Liczby z przykładów nie wyznaczają balansu gry.
