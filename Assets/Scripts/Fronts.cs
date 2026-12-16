@@ -109,6 +109,8 @@ public partial class Battle
         for(int t=1;t<Sides;t++)
         {
             commanders[t]=new Commander(t,four?(Opening)(t-1):opponent.Value);
+            Choose(t,commanders[t].style==Opening.Market ? Perk.Spring :
+                commanders[t].style==Opening.Army ? Perk.Guard : Perk.Marksmen);
             commanders[t].Decide(this);
         }
     }

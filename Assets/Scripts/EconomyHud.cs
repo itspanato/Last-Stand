@@ -20,7 +20,7 @@ public partial class BattleHud
                          612 * scale, 386 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.0.7", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.0.8", Gold, 28);
         if (Button(Box(r,18,70,576,58),"Last Stand   ·   4 strony, 3 linie", Gold)) start(null,true);
         Text(Box(r,0,144,612,32),"Pojedynek   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
@@ -86,6 +86,9 @@ public partial class BattleHud
         Fill(Box(r,12,187,352,1),Key);
         Text(Box(r,4,191,368,29),"Ostatni zakup  ·  "+c.LastTime+" s",Gold,16);
         Text(Box(r,4,218,368,34),c.Last,Color.white,18);
+        var m=b.magic[observer];
+        string last=m.Casts==0?"—":(m.LastSpell==Spell.Rally?"Okrzyk":"Leczenie")+" "+m.LastTime+" s";
+        Text(Box(r,4,252,368,28),$"{Perks[(int)m.Choice]}  ·  Mana {m.Mana}  ·  {last}",Blue,16);
     }
 
     public void SelectShop(int index) => shop = index;
@@ -105,7 +108,7 @@ public partial class BattleHud
                 {
                     b.lane=i;
                     b.selected=null;
-                    if(shop!=2 && shop!=3) shop=1;
+                    if(shop<2) shop=1;
                 }
             }
             if(Button(Box(strip,298,4,92,48),"Centrum",Key))
@@ -117,18 +120,21 @@ public partial class BattleHud
         }
         var dock = Dock;
         Fill(dock,Slate);
-        if (Button(Box(dock,5,4,95,48),"Zamek",shop==0?Gold:Key))
+        if (Button(Box(dock,4,4,79,48),"Zamek",shop==0?Gold:Key))
             shop = shop==0 ? -1 : 0;
-        if (Button(Box(dock,104,4,126,48),b.gateHp[b.Active]==0?"Ruiny · 10 s":"Koszary "+Levels[e.Level(b.lane)-1],shop==1?Gold:Key))
+        if (Button(Box(dock,87,4,106,48),b.gateHp[b.Active]==0?"Ruiny":"Koszary "+Levels[e.Level(b.lane)-1],shop==1?Gold:Key))
             shop = shop==1 ? -1 : 1;
-        if (Button(Box(dock,234,4,104,48),"Obrona",shop==2?Gold:Key))
+        if (Button(Box(dock,197,4,84,48),"Obrona",shop==2?Gold:Key))
             shop = shop==2 ? -1 : 2;
-        if(Button(Box(dock,342,4,127,48),"Bohater",shop==3?Gold:Key))
+        if(Button(Box(dock,285,4,86,48),"Bohater",shop==3?Gold:Key))
             shop=shop==3?-1:3;
+        if(Button(Box(dock,375,4,95,48),"Mana "+b.magic[0].Mana,shop==4?Gold:Blue))
+            shop=shop==4?-1:4;
         if (shop < 0) return;
         var r = Shop;
         Fill(r,Slate);
-        if(shop==3) HeroPanel(b,visit);
+        if(shop==4) MagicPanel(b);
+        else if(shop==3) HeroPanel(b,visit);
         else if (shop == 2)
         {
             Help(b,Aid.Castle,$"Zamek {b.hp[0]}/1200");

@@ -38,7 +38,7 @@ public sealed class Prototype : MonoBehaviour
         hud = new BattleHud();
         field = duel = new Battlefield();
         field.Sync(sim);
-        Debug.Log("Last Stand 0.0.7 ready");
+        Debug.Log("Last Stand 0.0.8 ready");
     }
 
     void StartBattle(Opening? opponent,bool four)
@@ -211,7 +211,7 @@ public sealed class Prototype : MonoBehaviour
     void Update()
     {
         if (menu) return;
-        CameraControls();
+        if (!sim.Choosing) CameraControls();
         if (!paused && !sim.Ended)
         {
             accumulator += Mathf.Min(.12f,Time.unscaledDeltaTime) * speed;

@@ -70,7 +70,7 @@ public sealed class UnitCard
         Row(3,"Obszar",v.splash>0?"Promień "+v.splash.ToString("0.#"):"Jeden cel");
         Row(4,"Stan",f.state);
         Row(5,"Cel",f.targetId==-2?"Koszary":f.targetId<0?"Brak":f.targetId==0?"Zamek":"#"+f.targetId);
-        Label(Box(14,237,294,25),"Atak bazowy "+v.damage+"   Bonus "+f.bonus.ToString("+0;-0;0"),Gold);
+        Label(Box(14,237,294,25),"Atak bazowy "+v.damage+"   Bonus "+(f.bonus+f.PerkAttack).ToString("+0;-0;0"),Gold);
         if(f.kind==Hero.Kind)
         {
             var h=b.heroes[f.team];
@@ -78,7 +78,15 @@ public sealed class UnitCard
         }
         else Label(Box(14,262,294,25),f.buff>0?"Wzmocnienie +5  ·  "+Mathf.CeilToInt(f.buff)+" s":"Brak aktywnych efektów",f.buff>0?Mint:Muted);
         if(b.economies!=null)
-            Label(Box(14,290,294,32),"Pancerz bazowy "+v.armor+"   Bonus +"+f.armorBonus,Gold);
+        {
+            Label(Box(14,286,294,26),"Pancerz "+v.armor+"  Bonus +"+(f.armorBonus+f.PerkArmor)+
+                (f.Fortified?"  Hart +2":""),Gold);
+            string skill=f.kind==3?$"Mana {f.mana}/30 · Wybuch +15":
+                f.kind==2?"Hart +2 przy HP do 50%":
+                f.kind==Hero.Kind && f.buff>0?$"Okrzyk +5  ·  {Mathf.CeilToInt(f.buff)} s":
+                f.PerkArmor>0?"Warta +1 do pancerza":f.PerkAttack>0?"Strzelcy +2 do ataku":"";
+            Label(Box(14,313,294,26),skill,Mint);
+        }
         else if(Button(Box(10,293,298,46),"Test  ·  +5 do ataku na 10 s")) f.buff=10;
     }
 }

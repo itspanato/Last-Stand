@@ -53,7 +53,7 @@ Bohater zaczyna słaby, zdobywa poziomy w trakcie meczu i po śmierci może zost
 
 Jednostki domyślnie maszerują bez formacji. Strzelcy zatrzymują się w zasięgu celu i nie wycofują się. Pociski domyślnie trafiają, chyba że cel ma zdolność uniku. Bohaterowie mogą preferować określone typy celów.
 
-Docelowo przewidujemy jednostki latające, obrażenia obszarowe, różne typy obrażeń i pancerza oraz automatyczne zdolności zużywające manę jednostki. Osobną propozycją jest mana gracza do aktywowania błogosławieństw w kampanii.
+Docelowo przewidujemy jednostki latające, obrażenia obszarowe, różne typy obrażeń i pancerza oraz automatyczne zdolności zużywające manę jednostki. W [[14 Mana i perki 0.0.8|0.0.8]] testujemy też manę dowódcy w meczu. Błogosławieństwa kampanii pozostają osobnym pomysłem.
 
 Kolizje wymagają testów. Formacja ludzkiej piechoty i krótki teleport rannego elfiego łucznika do tyłu to przykłady talentów.
 

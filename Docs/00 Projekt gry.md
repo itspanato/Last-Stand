@@ -25,6 +25,7 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[11 Cztery strony 0.0.5]] | Mapa, sterowanie, centrum i trasy po eliminacji |
 | [[12 Decyzje rywali 0.0.6]] | Priorytety zakupów, obrona frontów i podgląd AI |
 | [[13 Bohaterowie 0.0.7]] | Strażnik, awanse i ponowne przywołanie |
+| [[14 Mana i perki 0.0.8]] | Perki startowe, zaklęcia na linii i zdolności jednostek |
 
 ## Najważniejsze ustalenia
 

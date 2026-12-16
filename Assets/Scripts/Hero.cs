@@ -46,7 +46,7 @@ public partial class Battle
         var h=heroes[team];
         if(!economies[team].Spend(h.Price)) return false;
         var f=new Fighter {
-            id=++nextId,team=team,kind=Hero.Kind,stats=h.Stats,hp=h.Stats.maxHp,
+            id=++nextId,team=team,perk=magic[team].Choice,kind=Hero.Kind,stats=h.Stats,hp=h.Stats.maxHp,
             bonus=bonus[team],armorBonus=economies[team].Armor,x=team==0?-12:12
         };
         if(four) Deploy(f,line,true);

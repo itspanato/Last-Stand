@@ -1,8 +1,8 @@
 # Plan rozwoju Last Stand
 
-[[00 Projekt gry|Spis treści]] · [[01 Bitwa i Last Stand|Zasady bitwy]] · [[13 Bohaterowie 0.0.7|Wersja testowa]]
+[[00 Projekt gry|Spis treści]] · [[01 Bitwa i Last Stand|Zasady bitwy]] · [[14 Mana i perki 0.0.8|Wersja testowa]]
 
-**Ostatnia zatwierdzona wersja** — [0.0.6](https://github.com/itspanato/Last-Stand/releases/tag/v0.0.6). Wersja 0.0.7 jest w testach.
+**Ostatnia zatwierdzona wersja** — [0.0.7](https://github.com/itspanato/Last-Stand/releases/tag/v0.0.7). Wersja 0.0.8 jest w testach.
 
 ## 0.0.X — budujemy działający mecz
 
@@ -16,8 +16,8 @@ Najpierw sprawdzamy mechaniki na telefonie, korzystając z prostych modeli. Poni
 | 0.0.4 | Budynki, naprawy, utrata koszar, obrona i płatne posiłki | Zatwierdzona |
 | 0.0.5 | Cztery strony, po trzy linie, centrum i trasy po eliminacji sąsiada | Zatwierdzona |
 | 0.0.6 | Przeciwnicy komputerowi zarządzający bazą i reagujący na fronty | Zatwierdzona |
-| 0.0.7 | Bohaterowie, doświadczenie i ponowne przywołanie | W testach |
-| 0.0.8 | Mana, umiejętności aktywne i pasywne oraz perki startowe | Plan |
+| 0.0.7 | Bohaterowie, doświadczenie i ponowne przywołanie | Zatwierdzona |
+| 0.0.8 | Mana, umiejętności aktywne i pasywne oraz perki startowe | W testach |
 | 0.0.9 | Neutralne obozy, testy przebiegu całego meczu i wstępny balans | Plan |
 
 ## 0.1.0 — pierwszy pełny mecz Last Stand

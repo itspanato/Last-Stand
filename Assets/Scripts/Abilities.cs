@@ -1,0 +1,102 @@
+using System;
+
+public enum Perk { None, Spring, Guard, Marksmen }
+public enum Spell { Rally, Heal }
+
+public sealed class Magic
+{
+    public Perk Choice { get; internal set; }
+    public int Mana { get; internal set; } = 60;
+    public int Regen => Choice==Perk.Spring ? 3 : 2;
+    public int Casts { get; internal set; }
+    public int LastLane { get; internal set; }
+    public Spell LastSpell { get; internal set; }
+    public int LastTime { get; internal set; }
+    internal readonly int[] ready=new int[2];
+    public static int Cost(Spell spell) => spell==Spell.Rally ? 40 : 50;
+}
+
+public partial class Battle
+{
+    public readonly Magic[] magic = new Magic[4];
+    public bool Choosing => economies!=null && magic[0].Choice==Perk.None && ticks==0;
+
+    public bool Choose(int team,Perk perk)
+    {
+        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None ||
+           perk>Perk.Marksmen || magic[team].Choice!=Perk.None) return false;
+        magic[team].Choice=perk;
+        foreach(var f in units) if(f.team==team) f.perk=perk;
+        return true;
+    }
+
+    public int SpellWait(int team,Spell spell) =>
+        Math.Max(0,(magic[team].ready[(int)spell]-ticks+29)/30);
+
+    static bool Eligible(Fighter f,int team,int line,Spell spell) =>
+        f.team==team && f.lane==line && f.hp>0 &&
+        (spell==Spell.Heal ? f.hp<f.stats.maxHp : f.buff<=0);
+
+    public int Targets(int team,int line,Spell spell)
+    {
+        int n=0;
+        foreach(var f in units) if(Eligible(f,team,line,spell)) n++;
+        return n;
+    }
+
+    public bool Cast(int team,int line,Spell spell)
+    {
+        if(economies==null || Ended || team<0 || team>=Sides || hp[team]<=0 ||
+           line<0 || line>=Lanes || (spell!=Spell.Rally && spell!=Spell.Heal)) return false;
+        var m=magic[team];
+        int cost=Magic.Cost(spell);
+        if(m.Choice==Perk.None || m.Mana<cost || SpellWait(team,spell)>0 ||
+           Targets(team,line,spell)==0) return false;
+        m.Mana-=cost;
+        m.ready[(int)spell]=ticks+30*(spell==Spell.Heal?15:12);
+        m.Casts++;
+        m.LastLane=line;
+        m.LastSpell=spell;
+        m.LastTime=ticks/30;
+        foreach(var f in units)
+        {
+            if(!Eligible(f,team,line,spell)) continue;
+            if(spell==Spell.Rally) f.buff=8;
+            else
+            {
+                f.hp=Math.Min(f.stats.maxHp,f.hp+40);
+                f.healFlash=1;
+            }
+        }
+        return true;
+    }
+
+    void Regenerate()
+    {
+        for(int t=0;t<Sides;t++)
+            if(hp[t]>0) magic[t].Mana=Math.Min(100,magic[t].Mana+magic[t].Regen);
+        foreach(var f in units)
+            if(f.kind==3) f.mana=Math.Min(30,f.mana+3);
+    }
+
+    // Evaluate the benefit on each front independently of gold purchases.
+    void AutoCast(int t)
+    {
+        if(hp[t]<=0 || Ended) return;
+        int heal=-1,rally=-1,bestHeal=59,bestAttack=2;
+        for(int l=0;l<Lanes;l++)
+        {
+            int recover=0,attack=0;
+            foreach(var f in units)
+            {
+                if(f.team!=t || f.lane!=l) continue;
+                recover+=Math.Min(40,f.stats.maxHp-f.hp);
+                if(f.buff<=0 && f.targetId!=-1 && f.cooldown>0) attack++;
+            }
+            if(recover>bestHeal) { bestHeal=recover; heal=l; }
+            if(attack>bestAttack) { bestAttack=attack; rally=l; }
+        }
+        if(heal>=0 && Cast(t,heal,Spell.Heal)) return;
+        if(rally>=0) Cast(t,rally,Spell.Rally);
+    }
+}

@@ -5,14 +5,19 @@ public class Fighter
 {
     public int id, team, hp = 100, kind, targetId = -1, bonus;
     public float x, z, hit, attack, buff;
-    public int armorBonus;
+    public int armorBonus, mana;
+    public float healFlash;
+    public Perk perk;
+    public bool Fortified => perk!=Perk.None && kind==2 && hp*2<=stats.maxHp;
+    public int PerkArmor => perk==Perk.Guard && (kind==0 || kind==2) ? 1 : 0;
+    public int PerkAttack => perk==Perk.Marksmen && kind==1 ? 2 : 0;
     internal int lane, dest, entry, attacker;
     internal float yaw;
     internal bool viaCenter;
-    public int Armor => stats.armor + armorBonus;
+    public int Armor => stats.armor + armorBonus + PerkArmor + (Fortified?2:0);
     public UnitStats stats;
     public string state = "Marsz";
-    public int Damage { get { return Math.Max(0, stats.damage + bonus + (buff > 0 ? 5 : 0)); } }
+    public int Damage { get { return Math.Max(0, stats.damage + bonus + PerkAttack + (buff > 0 ? 5 : 0)); } }
     internal float cooldown, moveX, moveZ;
     internal int incoming;
 }
@@ -22,7 +27,7 @@ public class Shot
     public int team, kind;
     public float x, z, progress;
     internal Fighter target;
-    internal bool gate;
+    internal bool gate, empowered;
     internal int slot;
     internal float tx,tz;
     internal float speed, splash;
@@ -96,6 +101,7 @@ public partial class Battle
         ticks = nextId = 0;
         random = new Random(17);
         ResetDefense();
+        for(int t=0;t<Sides;t++) magic[t]=new Magic();
         if (economies != null)
             for (int t = 0; t < Sides; t++)
             {
@@ -160,6 +166,7 @@ public partial class Battle
                 id = ++nextId, team = team, kind = kind, stats = stats[kind], attacker=four?team:1-team,
                 hp = stats[kind].maxHp, bonus = bonus[team],
                 armorBonus = economies?[team].Armor ?? 0,
+                perk=magic[team].Choice, mana=economies!=null && kind==3 ? 30 : 0,
                 x = (team == 0 ? -1 : 1) * (12f - i / 7 * 0.74f),
                 z = (i % 7 - (columns - 1) * 0.5f) * 0.79f
                     + (float)random.NextDouble() * 0.16f - 0.08f
@@ -192,7 +199,10 @@ public partial class Battle
                     Spawn(t%Sides,false,t/Sides);
                 }
         if (economies != null && ticks % 30 == 0)
+        {
             for(int t=0;t<Sides;t++) if(hp[t]>0) economies[t].PayIncome();
+            Regenerate();
+        }
         for (int i = impacts.Count - 1; i >= 0; i--)
         {
             var e = impacts[i];
@@ -230,7 +240,11 @@ public partial class Battle
         }
         if(four) RemoveFallen();
         if(economies!=null && ticks%30==0)
-            for(int t=1;t<Sides;t++) commanders[t].Decide(this);
+            for(int t=1;t<Sides;t++)
+            {
+                AutoCast(t);
+                commanders[t].Decide(this);
+            }
         if (collision == 1) Separate(0.18f);
         if (collision == 2)
             for (int pass = 0; pass < 4; pass++) Separate(1f);
@@ -242,6 +256,7 @@ public partial class Battle
     {
         var s = u.stats;
         u.bonus = bonus[u.team];
+        u.healFlash=Math.Max(0,u.healFlash-Dt*1.5f);
         u.hit = Math.Max(0, u.hit - Dt * 5);
         u.attack = Math.Max(0, u.attack - Dt * 4);
         u.cooldown = Math.Max(0, u.cooldown - Dt);
@@ -293,9 +308,11 @@ public partial class Battle
         if (u.cooldown > 0.00001f) return;
         u.cooldown = s.attackInterval;
         u.attack = 1;
+        bool empowered = u.kind==3 && u.mana>=30 && target!=null;
+        if(empowered) u.mana-=30;
         if (s.projectileSpeed > 0)
             shots.Add(new Shot { x = u.x, z = u.z, team = u.team, kind = u.kind,
-                target = target, gate = gate, slot=slot, tx=tx, tz=tz, damage = u.Damage, type = s.damageType,
+                target = target, gate = gate, slot=slot, tx=tx, tz=tz, damage = u.Damage+(empowered?15:0), type = s.damageType, empowered=empowered,
                 speed = s.projectileSpeed, splash = s.splash });
         else Strike(u.team, u.kind, target, tx, tz, u.Damage, s.damageType, s.splash, gate,slot);
     }

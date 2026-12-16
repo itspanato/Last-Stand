@@ -10,7 +10,7 @@ public partial class BattleHud
     static readonly string[] CollisionNames = { "Brak", "Miękka", "Twarda" };
     bool expanded, four;
     int observer;
-    Rect Report => Box(bar,0,108,376,258);
+    Rect Report => Box(bar,0,108,376,284);
     public bool Expanded => expanded;
     int tab, frame = -1, samples, fps;
     float sampleTime, savedUntil;
@@ -195,6 +195,7 @@ public partial class BattleHud
         if (label == null)
             label = new GUIStyle { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
 
+        if(b.Choosing) { ChoosePerk(b,menu); return; }
         bool ended = b.Ended;
         four=b.four;
         Fill(bar, Slate);

@@ -9,6 +9,7 @@ public static class BattleChecks
         CheckFronts();
         CheckCommanders();
         CheckHeroes();
+        CheckMagic();
         CheckWavesAndReset();
         CheckCollisions();
         CheckBuff();
@@ -28,6 +29,61 @@ public static class BattleChecks
             restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
             restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
             restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
+    }
+
+    static void CheckMagic()
+    {
+        var b=new Battle(four:true);
+        Require(b,b.Choosing && b.Choose(0,Perk.Spring) && !b.Choose(0,Perk.Guard) &&
+            !b.Choosing && b.magic[1].Choice==Perk.Spring,"Jeden perk na stronę");
+        var m=b.magic[0];
+        Require(b,!b.Cast(0,1,Spell.Heal) && m.Mana==60,"Leczenie bez rannych");
+        var f=b.units.Find(u=>u.team==0 && u.lane==1);
+        var other=b.units.Find(u=>u.team==0 && u.lane==2);
+        f.hp-=10; other.hp-=20;
+        Require(b,b.Cast(0,1,Spell.Heal) && f.hp==f.stats.maxHp && other.hp==other.stats.maxHp-20 &&
+            m.Mana==10 && !b.Cast(0,2,Spell.Heal) && !b.Cast(0,0,Spell.Rally),"Leczenie jednej linii");
+        b.Step(0);
+        Require(b,m.Mana==10 && b.SpellWait(0,Spell.Heal)==15,"Pauza many");
+        b.ClearUnits();
+        b.autoWaves=false;
+        b.Step(10);
+        Require(b,m.Mana==40 && b.SpellWait(0,Spell.Heal)==5 && !b.Cast(0,0,Spell.Rally),"Regeneracja");
+        b.Summon(0,1);
+        var h=b.heroes[0].Body;
+        Require(b,b.Cast(0,1,Spell.Rally) && h.Damage==18 && m.Mana==0,"Okrzyk bohatera");
+        b.Spawn(0);
+        Require(b,b.units.TrueForAll(u=>u==h || u.buff==0),"Okrzyk nie przechodzi na nową falę");
+        b.Step(8);
+        Require(b,h.buff==0 && h.Damage==13 && m.Mana==24,"Wygaśnięcie okrzyku");
+        b.Reset();
+        Require(b,b.Choosing && b.magic[0].Mana==60 && b.SpellWait(0,Spell.Rally)==0 &&
+            b.Choose(0,Perk.Marksmen) && b.units.Exists(u=>u.team==0 && u.kind==1 &&
+            u.Damage==u.stats.damage+2),"Reset i perk strzelców");
+
+        b=new Battle(opponent:Opening.Army);
+        b.Choose(0,Perk.Guard);
+        b.ClearUnits();
+        b.autoWaves=false;
+        System.Array.Clear(b.counts,0,b.counts.Length);
+        var heavy=Add(b,0,2,-4);
+        heavy.hp=heavy.stats.maxHp/2;
+        Require(b,heavy.Armor==heavy.stats.armor+3,"Hart i Warta");
+        heavy.hp++;
+        Require(b,heavy.Armor==heavy.stats.armor+1,"Próg hartu");
+        var mage=Add(b,0,3,-3);
+        Add(b,1,0,0);
+        b.Step(Dt);
+        Require(b,mage.mana==0 && b.shots.Exists(s=>s.empowered && s.damage==mage.Damage+15) &&
+            b.magic[0].Mana==60,"Własna mana maga");
+        b.units.RemoveAll(u=>u.team==1);
+        b.Step(21);
+        Require(b,mage.mana==30 && b.magic[0].Mana==100,"Limity many");
+        b=new Battle(opponent:Opening.Research);
+        foreach(var u in b.units) if(u.team==1) u.hp-=35;
+        b.Step(1);
+        Require(b,b.magic[1].Casts==1 && b.magic[1].LastSpell==Spell.Heal &&
+            b.magic[1].Mana==12,"AI płaci za leczenie");
     }
 
     static void CheckHeroes()

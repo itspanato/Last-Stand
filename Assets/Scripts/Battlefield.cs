@@ -350,6 +350,13 @@ public partial class Battlefield
                 Ring(pos+Vector3.up*.06f,radius+.05f,.24f,Ink,1);
                 Ring(pos+Vector3.up*.08f,radius,.14f,Mint,1);
             }
+            if(f.Fortified) Ring(pos+Vector3.up*.12f,.62f,.095f,Blue,1);
+            if(f.healFlash>0)
+            {
+                var cross=pos+up*(1.3f+1-f.healFlash);
+                Face(bars,cross,right*.26f,up*.07f,Mint);
+                Face(bars,cross,right*.07f,up*.26f,Mint);
+            }
             if(f.buff>0)
             {
                 Ring(pos+Vector3.up*.045f,.6f,.085f,Gold);
@@ -372,7 +379,8 @@ public partial class Battlefield
             if(magic)
             {
                 Face(bars,pos-trail,right*.13f,up*.1f,Violet);
-                Face(bars,pos,right*.18f,up*.18f,Team(shot.team));
+                if(shot.empowered) Face(bars,pos,right*.3f,up*.3f,Violet);
+                else Face(bars,pos,right*.18f,up*.18f,Team(shot.team));
                 Face(bars,pos+Vector3.Cross(up,right)*.02f,right*.095f,up*.095f,White);
             }
             else
