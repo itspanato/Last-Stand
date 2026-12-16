@@ -20,7 +20,7 @@ public partial class BattleHud
                          612 * scale, 386 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.0.9", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.0", Gold, 28);
         if (Button(Box(r,18,70,576,58),"Last Stand   ·   4 strony, 3 linie", Gold)) start(null,true);
         Text(Box(r,0,144,612,32),"Pojedynek   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
@@ -35,15 +35,16 @@ public partial class BattleHud
         var e = b.economies[0];
         Fill(Box(bar,10,66,852,1),Key);
         Text(Box(bar,8,66,222,34),$"Złoto {e.Gold}   +{e.Income}/s",Gold,18);
-        string status = ended ? (!b.four && b.hp[0] == b.hp[1] ? "Remis" : b.hp[0] > 0 ? "Zwycięstwo" : "Porażka")
+        string status = ended ? b.Outcome
                               : $"Fala {b.Wave+1} za {b.UntilWave:0.0} s";
         Text(Box(bar,230,66,216,34),status,Color.white,18);
         if (!ended && b.Threat(0))
         {
-            if (Button(Box(bar,446,66,180,34),"!   Do obrony",Red))
+            if (Button(Box(bar,446,66,180,34),b.four?"!  "+FrontNames[b.Danger(0)]:"!   Do obrony",Red))
             {
                 b.selected = null;
                 if(b.four) b.lane=b.Danger(0);
+                observer=0;
                 shop = 2;
                 campList=false;
                 focusBase();

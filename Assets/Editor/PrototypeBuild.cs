@@ -18,8 +18,8 @@ public static class PrototypeBuild
         PlayerSettings.SetApplicationIdentifier(android,"com.laststand.laneprototype");
         PlayerSettings.productName = "Last Stand Lab";
         PlayerSettings.companyName = "Last Stand";
-        PlayerSettings.bundleVersion = "0.0.9";
-        PlayerSettings.Android.bundleVersionCode = 9;
+        PlayerSettings.bundleVersion = "0.1.0";
+        PlayerSettings.Android.bundleVersionCode = 10;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
@@ -62,7 +62,7 @@ public static class PrototypeBuild
         AssetDatabase.SaveAssets();
         if (Application.isBatchMode) CheckScene();
         Directory.CreateDirectory("../Builds");
-        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.0.9.apk"),BuildTarget.Android, BuildOptions.None);
+        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.1.0.apk"),BuildTarget.Android, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
     }
 
@@ -95,6 +95,7 @@ public static class PrototypeBuild
                 match.Step(.25f);
                 board.Sync(match);
             }
+            Battle.CheckFullMatches(UnitProfile.Read());
             Debug.Log("Scene checks passed");
         }
         finally

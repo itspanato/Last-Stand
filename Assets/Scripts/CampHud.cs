@@ -6,7 +6,7 @@ public partial class BattleHud
     static readonly string[] Teams={"Niebiescy","Czerwoni","Złoci","Zieloni"};
     bool campList, results, finished;
     Rect CampPanel => Box(bar,0,108,392,288);
-    Rect Score => Box(bar,125,124,622,277);
+    Rect Score => Box(bar,125,107,622,349);
 
     public void OpenCamps()
     {
@@ -37,13 +37,16 @@ public partial class BattleHud
         Text(Box(r,4,258,384,24),$"+{Camp.Reward} złota co 5 s · spór wstrzymuje wypłatę",Gold,15);
     }
 
-    void ShowResults(Battle b)
+    void ShowResults(Battle b,System.Action restart,System.Action menu)
     {
         var r=Score;
         Fill(r,Slate);
         Fill(Box(r,0,0,622,3),Gold);
-        Text(Box(r,8,7,550,43),$"Koniec meczu   ·   {(int)b.elapsed/60}:{(int)b.elapsed%60:00}",Gold,22);
+        Text(Box(r,8,7,550,43),$"{b.Outcome}   ·   {(int)b.elapsed/60}:{(int)b.elapsed%60:00}",Gold,22);
         if(Button(Box(r,564,6,50,43),"×",Key)) results=false;
+        Text(Box(r,4,269,614,28),$"Szczyt: {b.PeakUnits} jednostek    ·    Średnio {AverageFps} FPS    ·    Straty: {b.playerLosses}",Gold,16);
+        if(Button(Box(r,8,300,300,43),"Zagraj ponownie",Blue)) { restart(); return; }
+        if(Button(Box(r,314,300,300,43),"Menu główne",Key)) { menu(); return; }
         Text(Box(r,6,51,140,34),"Strona",Color.white,16);
         Text(Box(r,146,51,95,34),"Zamek",Color.white,16);
         Text(Box(r,241,51,118,34),"Eliminacje",Color.white,16);

@@ -61,6 +61,10 @@ public partial class Battle
     const float Dt = 1f / 30f, Diameter = 0.72f;
     static readonly int[] SpawnOrder = { 2, 0, 1, 3 };
     int nextId, ticks;
+    readonly TargetGrid grid;
+    public int PeakUnits { get; private set; }
+    public string Outcome => !Ended ? "" : hp[0]>0 ? "Zwycięstwo" :
+        hp[1]==0 && (!four || (hp[2]==0 && hp[3]==0)) ? "Remis" : "Porażka";
     double pending;
     Random random;
 
@@ -71,6 +75,7 @@ public partial class Battle
     {
         this.stats = stats ?? UnitStats.Defaults();
         this.four=four;
+        if(four) grid=new TargetGrid();
         this.opponent = opponent;
         if (four || opponent.HasValue)
         {
@@ -112,6 +117,7 @@ public partial class Battle
         for(int t=0;t<Sides;t++)
             for(int l=0;l<Lanes;l++) Spawn(t,false,l);
         if(economies!=null) StartCommanders();
+        PeakUnits=units.Count;
     }
 
     public bool Buy(int team, Upgrade item,int l=0)
@@ -216,6 +222,7 @@ public partial class Battle
             if (Fly(shots[i])) shots.RemoveAt(i);
 
         // Jednoczesne ataki: najpierw decyzje, potem straty i ruch.
+        grid?.Rebuild(units);
         foreach (var u in units) Plan(u);
         if(economies!=null) HeroRewards();
         for (int i = units.Count - 1; i >= 0; i--)
@@ -246,6 +253,7 @@ public partial class Battle
                 AutoCast(t);
                 commanders[t].Decide(this);
             }
+        PeakUnits=Math.Max(PeakUnits,units.Count);
         if (collision == 1) Separate(0.18f);
         if (collision == 2)
             for (int pass = 0; pass < 4; pass++) Separate(1f);
@@ -266,7 +274,9 @@ public partial class Battle
         bool defend = four ? AtHome(u) : economies!=null && (u.team==0 ? -u.x : u.x)>=7;
         float best = s.detection * s.detection;
         bool guarding = false, preferred = false;
-        foreach (var v in units)
+        // A defending unit may react to intruders beyond its normal sight radius.
+        var candidates=four && !defend ? grid.Candidates(u,units) : units;
+        foreach (var v in candidates)
         {
             if (v.team == u.team) continue;
             float dx = v.x - u.x, dz = v.z - u.z;

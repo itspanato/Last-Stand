@@ -12,6 +12,7 @@ public static class BattleChecks
         CheckMagic();
         CheckCamps();
         CheckLastStandFinish();
+        CheckGrid();
         CheckWavesAndReset();
         CheckCollisions();
         CheckBuff();
@@ -31,6 +32,25 @@ public static class BattleChecks
             restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
             restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
             restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
+    }
+
+    static void CheckGrid()
+    {
+        var b=new Battle(four:true);
+        var grid=new TargetGrid();
+        var sample=new Fighter { stats=b.stats[1],x=-.1f,z=-8.1f };
+        var first=new Fighter { x=1,z=-7 };
+        var far=new Fighter { x=19,z=19 };
+        var last=new Fighter { x=-1.2f,z=-9.2f };
+        b.ClearUnits();
+        b.units.AddRange(new[]{first,far,last});
+        grid.Rebuild(b.units);
+        var local=grid.Candidates(sample,b.units);
+        Require(b,local.Count==2 && local[0]==first && local[1]==last,"Kolejność celów na granicy pól");
+        sample.stats.detection=40;
+        Require(b,grid.Candidates(sample,b.units).Count==3,"Długi zasięg poza siatką");
+        b.hp[0]=b.hp[1]=b.hp[2]=b.hp[3]=0;
+        Require(b,b.Outcome=="Remis","Jednoczesna eliminacja");
     }
 
     static void CheckCamps()

@@ -27,6 +27,7 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[13 Bohaterowie 0.0.7]] | Strażnik, awanse i ponowne przywołanie |
 | [[14 Mana i perki 0.0.8]] | Perki startowe, zaklęcia na linii i zdolności jednostek |
 | [[15 Obozy i balans 0.0.9]] | Przejmowanie obozów, wyniki i testy całego meczu |
+| [[16 Pełny mecz 0.1.0]] | Minimapa, przerwy w grze, rewanż i pomiary wydajności |
 
 ## Najważniejsze ustalenia
 

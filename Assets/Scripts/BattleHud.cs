@@ -8,7 +8,30 @@ public partial class BattleHud
     static readonly Color Blue = new Color32(96, 191, 255, 255);
     static readonly Color Red = new Color32(255, 125, 108, 255);
     static readonly string[] CollisionNames = { "Brak", "Miękka", "Twarda" };
-    bool expanded, four;
+    bool expanded, four, showMap;
+    Rect Mini => Box(bar,0,108,136,136);
+    int activeFrames;
+    float activeSeconds;
+    int AverageFps => activeSeconds>0 ? Mathf.RoundToInt(activeFrames/activeSeconds) : 0;
+
+    public void Overview(Battle b,TacticalMap map,Camera camera,System.Action<Vector2> jump)
+    {
+        showMap=b.four && !b.Ended && !b.Choosing && b.selected==null && !campList && observer==0;
+        if(showMap) map.Draw(Mini,b,camera,jump);
+    }
+
+    public void ConfirmExit(System.Action cancel,System.Action restart,System.Action leave)
+    {
+        Layout();
+        var r=Box(bar,176,120,520,210);
+        Fill(r,Slate);
+        Fill(Box(r,0,0,520,3),Gold);
+        Text(Box(r,0,13,520,44),"Mecz wstrzymany",Gold,23);
+        Text(Box(r,0,60,520,34),"Wyjście lub restart usunie postęp tej bitwy.",Color.white,18);
+        if(Button(Box(r,12,105,496,45),"Wróć do meczu",Blue)) cancel();
+        if(Button(Box(r,12,155,245,44),"Zacznij od nowa",Key)) restart();
+        if(Button(Box(r,263,155,245,44),"Wyjdź do menu",Key)) leave();
+    }
     int observer;
     Rect Report => Box(bar,0,108,376,284);
     public bool Expanded => expanded;
@@ -32,7 +55,7 @@ public partial class BattleHud
     {
         Layout();
         screenPosition.y = Screen.height - screenPosition.y;
-        return (campList && CampPanel.Contains(screenPosition)) || (results && Score.Contains(screenPosition))
+        return (showMap && Mini.Contains(screenPosition)) || (campList && CampPanel.Contains(screenPosition)) || (results && Score.Contains(screenPosition))
             || bar.Contains(screenPosition) || (observer>0 && Report.Contains(screenPosition))
             || (four && LaneBar.Contains(screenPosition)) || (expanded && panel.Contains(screenPosition))
             || (match && (Dock.Contains(screenPosition) || (shop >= 0 && Shop.Contains(screenPosition))));
@@ -79,11 +102,16 @@ public partial class BattleHud
         Fill(Box(bar, x, 45, 164 * Mathf.Clamp01(hp / 1200f), 10), color);
     }
 
-    void SampleFrames()
+    void SampleFrames(bool playing)
     {
         if (frame != Time.frameCount)
         {
             frame = Time.frameCount;
+            if(playing)
+            {
+                activeFrames++;
+                activeSeconds+=Time.unscaledDeltaTime;
+            }
             samples++;
             sampleTime += Time.unscaledDeltaTime;
             if (sampleTime >= 0.5f)
@@ -191,7 +219,7 @@ public partial class BattleHud
              exists ? "" : "Brak zapisu", Gold, 18);
     }
 
-    public void Draw(Battle b, ref float speed, ref bool paused, System.Action home, System.Action focusBase, System.Action<int> visit, System.Action menu)
+    public void Draw(Battle b, ref float speed, ref bool paused, System.Action home, System.Action focusBase, System.Action<int> visit, System.Action menu, System.Action restart, bool returnView)
     {
         Layout();
         if (label == null)
@@ -209,7 +237,7 @@ public partial class BattleHud
             observer=0;
         }
         Fill(bar, Slate);
-        if (Button(Box(bar, 10, 9, 88, 54), "Widok", Key))
+        if (Button(Box(bar, 10, 9, 88, 54), returnView?"Powrót":"Widok", returnView?Gold:Key))
         {
             expanded = false;
             home?.Invoke();
@@ -229,7 +257,7 @@ public partial class BattleHud
         int seconds = Mathf.FloorToInt(b.elapsed);
         Text(Box(bar, 454, 4, 100, 34), (seconds / 60).ToString("00") + ":" +
              (seconds % 60).ToString("00"), Color.white, 22);
-        SampleFrames();
+        SampleFrames(!paused && !ended);
         match = b.economies != null;
         if (match) Wallet(b, ended, focusBase);
         else Metrics(b);
@@ -237,7 +265,12 @@ public partial class BattleHud
         if (Button(Box(bar, 558, 9, 104, 54), ended ? "Od nowa" : paused ? "Wznów" : "Pauza",
                    ended || paused ? Gold : Key))
         {
-            if (ended) { b.Reset(); paused = match; shop = -1; observer=0; results=finished=campList=false; home(); return; }
+            if (ended)
+            {
+                if(match) restart();
+                else { b.Reset(); paused=false; home(); }
+                return;
+            }
             else paused = !paused;
         }
         if (Button(Box(bar, 670, 9, 78, 54), speed.ToString("0.#").Replace('.', ',') + "×", Key))
@@ -250,7 +283,7 @@ public partial class BattleHud
                 if (!ended) DrawShop(b,visit);
                 if (b.selected!=null) { observer=0; campList=results=false; }
                 if (campList) ListCamps(b,visit);
-                if (results) ShowResults(b);
+                if (results) ShowResults(b,restart,menu);
                 if (observer>0) DrawReport(b);
             }
             return;

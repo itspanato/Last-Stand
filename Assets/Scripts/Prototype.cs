@@ -7,6 +7,11 @@ public sealed class Prototype : MonoBehaviour
     Battlefield field, duel, board;
     BattleHud hud;
     readonly UnitCard card = new UnitCard();
+    readonly TacticalMap map = new TacticalMap();
+    bool confirmExit, wasPaused;
+    Vector3 savedFocus;
+    float savedZoom;
+    bool returnView;
     Vector2 start;
     bool tap, menu = true;
     Camera cam;
@@ -38,7 +43,7 @@ public sealed class Prototype : MonoBehaviour
         hud = new BattleHud();
         field = duel = new Battlefield();
         field.Sync(sim);
-        Debug.Log("Last Stand 0.0.9 ready");
+        Debug.Log("Last Stand 0.1.0 ready");
     }
 
     void StartBattle(Opening? opponent,bool four)
@@ -48,7 +53,9 @@ public sealed class Prototype : MonoBehaviour
         field = four ? (board ??= new Battlefield(true)) : duel;
         field.ShowMap(true);
         hud = new BattleHud();
-        menu = tap = dragging = false;
+        menu = tap = dragging = confirmExit = returnView = false;
+        previousTouches=0;
+        blocked=false;
         paused = four || opponent.HasValue;
         speed = 1;
         accumulator = 0;
@@ -56,8 +63,56 @@ public sealed class Prototype : MonoBehaviour
         field.Sync(sim);
     }
 
+    void OnDestroy() => map.Dispose();
+
+    void Restart() => StartBattle(sim.opponent,sim.four);
+
+    void RequestMenu()
+    {
+        if(sim.Choosing || sim.Ended || sim.economies==null)
+        {
+            menu=true;
+            return;
+        }
+        wasPaused=paused;
+        paused=true;
+        confirmExit=true;
+        tap=dragging=false;
+    }
+
+    void CancelExit()
+    {
+        confirmExit=false;
+        paused=wasPaused;
+    }
+
+    void OnApplicationPause(bool suspended)
+    {
+        if(!suspended || menu) return;
+        paused=wasPaused=true;
+        tap=dragging=false;
+        previousTouches=0;
+        accumulator=0;
+    }
+
+    void Jump(Vector2 point)
+    {
+        returnView=false;
+        focus=new Vector3(point.x,0,point.y);
+        cam.orthographicSize=Mathf.Min(12,cam.orthographicSize);
+        Move(Vector3.zero);
+    }
+
     void Home()
     {
+        if(returnView)
+        {
+            returnView=false;
+            focus=savedFocus;
+            cam.orthographicSize=savedZoom;
+            Move(Vector3.zero);
+            return;
+        }
         if(sim?.four==true) { Visit(-1); return; }
         focus = new Vector3(0,0,sim?.economies == null ? 3.3f : 0);
         cam.orthographicSize = Mathf.Clamp(21 / cam.aspect,10,16);
@@ -67,6 +122,7 @@ public sealed class Prototype : MonoBehaviour
 
     void Visit(int t)
     {
+        returnView=false;
         if(t>=6 && t<10 && sim.four)
         {
             var c=sim.camps[t-6];
@@ -92,7 +148,13 @@ public sealed class Prototype : MonoBehaviour
 
     void FocusBase()
     {
-        if(sim.four) { Visit(0); return; }
+        if(sim.four)
+        {
+            if(!returnView) { savedFocus=focus; savedZoom=cam.orthographicSize; }
+            Visit(0);
+            returnView=true;
+            return;
+        }
         focus = new Vector3(-10,0,1);
         cam.orthographicSize = 8;
         Move(Vector3.zero);
@@ -230,6 +292,13 @@ public sealed class Prototype : MonoBehaviour
     void Update()
     {
         if (menu) return;
+        if(Input.GetKeyDown(KeyCode.Escape))
+        {
+            if(confirmExit) CancelExit();
+            else RequestMenu();
+            return;
+        }
+        if(confirmExit) return;
         if (!sim.Choosing) CameraControls();
         if (!paused && !sim.Ended)
         {
@@ -246,7 +315,9 @@ public sealed class Prototype : MonoBehaviour
     void OnGUI()
     {
         if (menu) { hud.Menu(StartBattle); return; }
-        hud.Draw(sim, ref speed, ref paused, Home, FocusBase, Visit, () => menu = true);
+        if(confirmExit) { hud.ConfirmExit(CancelExit,Restart,()=>menu=true); return; }
+        hud.Draw(sim, ref speed, ref paused, Home, FocusBase, Visit, RequestMenu, Restart, returnView);
+        if (!menu && !confirmExit) hud.Overview(sim,map,cam,Jump);
         if (!hud.Expanded) card.Draw(sim);
     }
 }
