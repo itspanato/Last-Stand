@@ -3,9 +3,9 @@
 [[00 Projekt gry|Spis treści]] · [[18 Ludzie]] · [[14 Mana i perki 0.0.8]] · [[15 Obozy i balans 0.0.9]]
 
 > [!note] Wersja robocza · 23 grudnia 2026
-> Na gałęzi `feature/perki-ludzi` są już **Wojenne Obozy**, **Sztandar Króla** i **Gwardia Królewska** oraz ekran wyboru 6 perków. Pozostałe trzy czekają na ulepszenia. Wszystkie liczby są startowe, do testów. Opis stanu gry i braków dotyczy wersji 0.1.0, sprzed tych zmian.
+> W wersji 0.1.5 na gałęzi `feature/perki-ludzi` działa wszystkie **sześć perków**. Wszystkie liczby są startowe, do testów. Opis stanu gry i braków dotyczy wersji 0.1.0, sprzed tych zmian.
 >
-> Wojenne Obozy działają tylko w Last Stand, bo w pojedynku nie ma obozów. Na próbę czerwoni grają Obozami, złoci Gwardią, a zieloni Sztandarem.
+> Wojenne Obozy działają tylko w Last Stand, bo w pojedynku nie ma obozów. Rywale grają na zmianę dwoma zestawami: Zakon (czerwoni), Kusznicy (złoci) i Kapłani (zieloni) oraz Obozy, Gwardia i Sztandar w tej samej kolejności stron. Pierwszy mecz po uruchomieniu gry to zestaw z Zakonem.
 
 ## Zasady wspólne
 
@@ -18,7 +18,7 @@
 | --- | --- | --- | --- |
 | 1. Zakon Rycerski | Ciężka piechota → rycerz | Szybkie natarcie i zajmowanie obozów | Mniej życia w długiej walce |
 | 2. Kusznicy | Łucznik → kusznik | Tłum wrogów na linii | Pojedyncze cele i budynki |
-| 3. Kapłani | Mag → kapłan | Długie, wyrównane starcia | Brak obrażeń obszarowych |
+| 3. Kapłani | Mag → kapłan | Długie, wyrównane starcia | Słabszy atak obszarowy niż mag |
 | 4. Gwardia Królewska | Piechur → włócznik | Ciężka piechota i bohaterowie | Mniej ciał na linii |
 | 5. Wojenne Obozy | Posiłki zależą od obozów | Kontrola boków mapy | Bez obozów nic nie daje |
 | 6. Sztandar Króla | Premia wokół bohatera | Jedna mocna linia | Działa tylko, gdy bohater żyje |
@@ -32,7 +32,8 @@
 | Szybkość marszu | 1,6 | 2,6 |
 
 - **Szarża.** Po przejściu co najmniej 3 jednostek mapy bez walki pierwszy cios zadaje podwójne obrażenia (50) i ogłusza cel na 1 s. Kolejna szarża jest możliwa po 8 s.
-- Ogłuszenie nie działa na bohaterów i budynki.
+- Podwójny cios działa też na budynki i bohaterów, ale ogłuszenie nie.
+- Rycerz jest na razie konny.
 - Rycerz **przejmuje obozy** tak jak ciężka piechota, ale traci jej zdolność Hart (+2 pancerza przy połowie życia).
 
 ## 2. Kusznicy
@@ -40,25 +41,29 @@
 | | Łucznik (jest) | Kusznik |
 | --- | ---: | ---: |
 | Życie / zasięg | 75 / 6 | 75 / 6 |
-| Obrażenia / odstęp ataku | 12 / 1,1 s | 18 / 2,1 s |
-| Obrażenia na sekundę, 1 cel | 10,9 | 8,6 |
-| Obrażenia na sekundę, 2 cele | 10,9 | 14,8 |
-| Obrażenia na sekundę, 3 cele | 10,9 | 19,0 |
+| Obrażenia / odstęp ataku | 12 / 1,1 s | 16 / 2,1 s |
+| Obrażenia na sekundę, 1 cel | 10,9 | 7,6 |
+| Obrażenia na sekundę, 2 cele | 10,9 | 12,4 |
+| Obrażenia na sekundę, 3 cele | 10,9 | 14,8 |
 
-- **Przebicie.** Bełt trafia do 3 wrogów w linii: 100%, 70% i 50% obrażeń (18, 13 i 9).
+- **Przebicie.** Bełt trafia do 3 wrogów w linii: 100%, 60% i 30% obrażeń (16, 10 i 5). Sięga 3 jednostki za pierwszy cel.
 - Budynek zatrzymuje bełt.
+
+Pierwsze liczby (18 obrażeń i przebicie 100%, 70% i 50%) dawały za dużą przewagę: kusznicy przeżywali rywali w 84% porównań.
 
 ## 3. Kapłani
 
 | | Mag (jest) | Kapłan |
 | --- | ---: | ---: |
-| Życie / zasięg | 60 / 5 | 60 / 5 |
-| Działanie co 2,2 s | 30 obrażeń w promieniu 1,6 | Leczy 25 HP najciężej rannemu |
-| Pełna mana (30, +3/s) | +15 obrażeń wybuchu | Leczy 15 HP wszystkim w promieniu 1,6 od celu |
+| Życie / zasięg | 60 / 5 | 80 / 5 |
+| Atak co 2,2 s | 30 obrażeń w promieniu 1,6 | 18 obrażeń w promieniu 1,6 |
+| Na co idzie mana (30, +3/s) | +15 obrażeń wybuchu za 30 many | Leczenie za 10 many |
 
-- Gdy nikt w zasięgu nie jest ranny, kapłan atakuje za 8 obrażeń. Dzięki temu nie stoi bezczynnie pod budynkiem.
-- Nie leczy budynków ani innych kapłanów.
-- **Do sprawdzenia:** dwie armie z kapłanami mogą utknąć na środku linii i wydłużyć mecz. Leczenie nakłada się też z zaklęciem Leczenie.
+- **Leczenie.** Przywraca 30 HP najciężej rannemu i wszystkim rannym w promieniu 2 od niego.
+- Ulepszenie Magia daje +3 do ataku i leczenia za poziom.
+- Nie leczy kapłanów ani budynków. Leczenie nie cofa śmiertelnego ciosu.
+
+Pierwsza wersja, bez obrażeń obszarowych, przeżywała rywali tylko w 20% porównań.
 
 ## 4. Gwardia Królewska
 
@@ -130,12 +135,21 @@ W czacie padło +15% ataku i pancerza. Podstawowy pancerz każdej jednostki wyno
 ## Czego brakuje do wdrożenia
 
 - **Wspólne dla wszystkich perków:** nowa lista perków, ekran wyboru na 6 kart (dziś mieści 3 wiersze) i wybór perków dla trzech rywali.
-- **Perk 1:** szarża i ogłuszenie. Obu mechanik nie ma.
-- **Perk 2:** trafianie kilku celów w linii. Dziś pocisk zawsze leci do jednego celu.
-- **Perk 3:** jednostka, która szuka rannych sojuszników zamiast wrogów.
-- **Perk 4:** oznaczenie dużych celów i liczba piechurów zależna od perka.
-- **Perk 5:** własne maksymalne życie pojedynczej jednostki (dziś wspólne dla całego typu) i licznik posiłków, który da się skrócić w trakcie. Komputer kupuje posiłki głównie w obronie, więc musiałby nauczyć się korzystać z tego perka.
-- **Perk 6:** sprawdzanie odległości od bohatera i krótszy powrót.
+
+## Siła perków w symulacji 0.1.5
+
+180 meczów, w każdym 4 losowe perki. Wszystkimi stronami grał komputer. Wynik to udział porównań, w których strona z danym perkiem przeżyła inną.
+
+| Perk | Wynik |
+| --- | ---: |
+| Kusznicy | 57% |
+| Gwardia Królewska | 53% |
+| Sztandar Króla | 51% |
+| Kapłani | 50% |
+| Zakon Rycerski | 45% |
+| Wojenne Obozy | 45% |
+
+Z docelowymi zestawami rywali mediana meczu to **12,8 min** (168 meczów, 32 krótsze niż 8 min, 16 dłuższych niż 20 min).
 
 ## Kolejność wdrażania
 

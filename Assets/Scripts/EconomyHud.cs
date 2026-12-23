@@ -20,7 +20,7 @@ public partial class BattleHud
                          612 * scale, 386 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.4", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.5", Gold, 28);
         if (Button(Box(r,18,70,576,58),"Last Stand   ·   4 strony, 3 linie", Gold)) start(null,true);
         Text(Box(r,0,144,612,32),"Pojedynek   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
@@ -154,7 +154,7 @@ public partial class BattleHud
         {
             Help(b,Aid.Castle,$"Zamek {b.hp[0]}/{b.CastleMax(0)}");
             Help(b,Aid.Barracks,$"Koszary {b.gateHp[b.Active]}/{b.BarracksMax(0)}");
-            Help(b,Aid.Guards,Guard(b)+" + łucznik"+(b.magic[0].Choice==Perk.Camps?"\n"+GuardBoost(b):""));
+            Help(b,Aid.Guards,Guard(b)+(Crossbows(b)?" + kusznik":" + łucznik")+(b.magic[0].Choice==Perk.Camps?"\n"+GuardBoost(b):""));
         }
         else if (shop == 0)
         {
@@ -162,24 +162,29 @@ public partial class BattleHud
                 e.Market<Economy.MaxMarket?$"{e.Income} → {Economy.IncomeAt(e.Market+1)}/s":"");
             Tile(b,1,Upgrade.Melee,"Wręcz",e.Tech(Upgrade.Melee),Economy.MaxTech,"+2 ataku");
             Tile(b,2,Upgrade.Ranged,"Dystans",e.Tech(Upgrade.Ranged),Economy.MaxTech,"+2, wieża +4");
-            Tile(b,3,Upgrade.Magic,"Magia",e.Tech(Upgrade.Magic),Economy.MaxTech,"+5 magowie");
+            Tile(b,3,Upgrade.Magic,"Magia",e.Tech(Upgrade.Magic),Economy.MaxTech,b.magic[0].Choice==Perk.Priests?"+3 kapłani":"+5 magowie");
             Tile(b,4,Upgrade.Armor,"Pancerz",e.Armor,Economy.MaxTech,"+1 armia");
             Tile(b,5,Upgrade.Walls,"Mury",e.Walls,Economy.MaxTech,"+10% HP, −10% obr.");
         }
         else
         {
             Text(Box(r,0,4,474,36),$"Fala {b.Wave+1}   ·   Koszary {Levels[e.Level(b.lane)-1]}",Blue);
-            Text(Box(r,0,41,474,34),(b.magic[0].Choice==Perk.Halberds?"2 włóczników":"3 piechurów")+"   ·   2 łuczników",Color.white,18);
-            Text(Box(r,0,74,474,34),Support[e.Level(b.lane)-1],Color.white,18);
+            Text(Box(r,0,41,474,34),(b.magic[0].Choice==Perk.Halberds?"2 włóczników":"3 piechurów")+(Crossbows(b)?"   ·   2 kuszników":"   ·   2 łuczników"),Color.white,18);
+            Text(Box(r,0,74,474,34),Support(b,e.Level(b.lane)),Color.white,18);
             if (b.gateHp[b.Active]==0)
                 Text(Box(r,0,114,474,52),"Koszary utracone  ·  fale co 17 s",Red,18);
-            else Offer(b,2,Upgrade.Barracks,Next[e.Level(b.lane)-1]);
+            else Offer(b,2,Upgrade.Barracks,Next(b,e.Level(b.lane)));
         }
     }
 
     static string Guard(Battle b) => b.magic[0].Choice==Perk.Halberds ? "2 włóczników" : "2 piechurów";
-    static readonly string[] Support={"Bez wsparcia","1 ciężki piechur","1 ciężki piechur   ·   1 mag","1 ciężki piechur   ·   1 mag   ·   1 gryf"};
-    static readonly string[] Next={"II   +1 ciężki piechur","III   +1 mag","IV   +1 jeździec gryfa","Najwyższy poziom"};
+    static bool Crossbows(Battle b) => b.magic[0].Choice==Perk.Crossbows;
+    static string Heavy(Battle b) => b.magic[0].Choice==Perk.Order ? "1 rycerz" : "1 ciężki piechur";
+    static string Caster(Battle b) => b.magic[0].Choice==Perk.Priests ? "1 kapłan" : "1 mag";
+    static string Support(Battle b,int level) => level==1 ? "Bez wsparcia" :
+        Heavy(b)+(level>2?"   ·   "+Caster(b):"")+(level>3?"   ·   1 gryf":"");
+    static string Next(Battle b,int level) => level==1 ? "II   +"+Heavy(b) : level==2 ? "III   +"+Caster(b) :
+        level==3 ? "IV   +1 jeździec gryfa" : "Najwyższy poziom";
 
     // Six upgrades share one panel, so the whole tile is the button.
     void Tile(Battle b,int index,Upgrade item,string name,int level,int max,string effect)

@@ -7,12 +7,16 @@ public partial class Battle
     // Use real unit profiles, normal purchases and the same spell rules for the fourth commander.
     public static void CheckFullMatches(UnitStats[] profiles)
     {
-        var b=new Battle(profiles,four:true);
-        foreach(var perk in new[]{ Perk.Camps, Perk.Banner, Perk.Halberds })
+        Battle b=null;
+        foreach(var perk in new[]{ Perk.Camps, Perk.Banner, Perk.Halberds, Perk.Order, Perk.Crossbows, Perk.Priests })
         {
-            if(!b.Choosing || b.units.Count!=57 || b.elapsed!=0 || b.economies[0].Gold!=Economy.StartGold ||
+            // Both casts of rivals play three matches.
+            bool other=perk<Perk.Halberds;
+            if(b==null || b.alternate!=other) b=new Battle(profiles,four:true,alternate:other);
+            int start=other?66:57;
+            if(!b.Choosing || b.units.Count!=start || b.elapsed!=0 || b.economies[0].Gold!=Economy.StartGold ||
                 b.magic[0].Mana!=60 || b.heroes[0].Recruited || b.Owned(0)!=0 ||
-                b.PeakUnits!=57 || b.selected!=null || b.shots.Count!=0 || !b.Choose(0,perk))
+                b.PeakUnits!=start || b.selected!=null || b.shots.Count!=0 || !b.Choose(0,perk))
                 throw new InvalidOperationException("Niepełny reset meczu");
             var player=new Commander(0,Opening.Army);
             for(int second=0;second<2400 && !b.Ended;second++)

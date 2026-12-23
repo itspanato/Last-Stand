@@ -15,7 +15,7 @@ public partial class Battlefield
     };
     readonly Transform root = new GameObject("Battlefield").transform;
     readonly Material material;
-    readonly Mesh[,,] soldiers = new Mesh[4,Hero.Kind+2,3];
+    readonly Mesh[,,] soldiers = new Mesh[4,Hero.Kind+5,3];
     sealed class View
     {
         public MeshFilter filter;
@@ -76,7 +76,7 @@ public partial class Battlefield
                 castles[t].transform.position=new Vector3(Battle.X(t)+(t==0?14:-14),0,Battle.Z(t));
             }
             else Tower(land,t);
-            for(int k=0;k<=Hero.Kind+1;k++)
+            for(int k=0;k<=Hero.Kind+4;k++)
                 for(int flash=0;flash<3;flash++)
                     soldiers[t,k,flash]=Soldier(t,k,flash);
         }
@@ -228,13 +228,44 @@ public partial class Battlefield
             g.Round(-dir*.08f,1,0,.2f,.24f,.6f,8,flash==2?White:Steel);
             return g.Finish();
         }
+        if(kind==Hero.Kind+2)
+        {
+            // The mounted knight: a long body and a lance, unlike the square heavy infantry.
+            g.Box(0,.52f,0,1.02f,.38f,.4f,flash>0?cloth:Bark);
+            g.Box(0,.56f,0,.6f,.42f,.46f,Team(t));
+            g.Box(dir*.56f,.84f,0,.22f,.5f,.24f,flash>0?cloth:Bark);
+            g.Box(dir*.74f,1,0,.36f,.2f,.22f,Steel);
+            for(int side=-1;side<=1;side+=2)
+            {
+                g.Box(dir*.38f,.17f,side*.13f,.12f,.34f,.12f,Ink);
+                g.Box(-dir*.38f,.17f,side*.13f,.12f,.34f,.12f,Ink);
+            }
+            g.Round(-dir*.08f,.74f,0,.25f,.48f,.9f,8,flash>0?cloth:Steel);
+            g.Round(-dir*.08f,1.22f,0,.2f,.26f,.7f,8,flash==2?White:Steel);
+            g.Box(-dir*.14f,1.52f,0,.32f,.16f,.1f,cloth);
+            g.Box(dir*.62f,.98f,.3f,1.9f,.07f,.07f,Gold);
+            g.Box(-dir*.02f,.95f,-.3f,.4f,.44f,.1f,Team(t));
+            return g.Finish();
+        }
+        // The remaining perk troops start from the body of the unit they replace.
+        int unit=kind;
+        if(unit>Hero.Kind) kind=unit==Hero.Kind+1?0:unit==Hero.Kind+3?1:3;
         bool heavy=kind==2;
         float r=heavy?.46f:kind==1?.24f:.31f;
         g.Box(0,.17f,0,r,.32f,r*1.35f,Ink);
         g.Round(0,.25f,0,r,.5f,1,8,cloth);
         g.Box(-dir*r,.49f,0,.13f,.64f,r*1.8f,Team(t));
         g.Round(0,.72f,0,.24f,.22f,1,8,Ink);
-        if(kind==3)
+        if(unit==Hero.Kind+4)
+        {
+            // A white robe, a bare head with a halo and a cross instead of the pointed hat.
+            g.Round(0,.04f,0,.44f,.66f,.5f,8,flash>0?cloth:White);
+            g.Box(dir*.27f,.5f,0,.08f,.52f,.2f,Team(t));
+            g.Round(0,1.02f,0,.3f,.07f,1,8,Gold);
+            g.Box(dir*.42f,.78f,-.24f,.08f,1.5f,.08f,Gold);
+            g.Box(dir*.42f,1.3f,-.24f,.1f,.1f,.52f,Gold);
+        }
+        else if(kind==3)
         {
             g.Round(0,.04f,0,.42f,.55f,.52f,8,trim);
             g.Round(0,.89f,0,.49f,.09f,.95f,8,Gold);
@@ -244,6 +275,17 @@ public partial class Battlefield
         }
         else if(kind==1 || kind==Hero.Kind)
         {
+            if(unit==Hero.Kind+3)
+            {
+                // A steel hat, a wide crossbow and a shield carried on the back.
+                g.Round(0,.94f,0,.38f,.08f,1,8,flash==2?White:Steel);
+                g.Round(0,1,0,.24f,.17f,.6f,8,flash==2?White:Steel);
+                g.Box(dir*.42f,.64f,0,.72f,.12f,.12f,Bark);
+                g.Box(dir*.68f,.66f,0,.12f,.1f,1.05f,Steel);
+                g.Box(-dir*.34f,.6f,0,.1f,.78f,.62f,Team(t));
+                g.Box(-dir*.4f,.6f,0,.06f,.5f,.12f,Gold);
+                return g.Finish();
+            }
             g.Round(-dir*.06f,.76f,0,.29f,.5f,.28f,6,cloth);
             g.Box(dir*.19f,.89f,0,.11f,.17f,.31f,Ink);
             g.Box(dir*.36f,.68f,0,.08f,.1f,.77f,Gold);
@@ -268,7 +310,7 @@ public partial class Battlefield
                 g.Box(0,.79f,0,.48f,.26f,1.04f,trim);
                 g.Box(0,.93f,0,.49f,.06f,1.05f,Gold);
             }
-            if(kind==Hero.Kind+1)
+            if(unit==Hero.Kind+1)
             {
                 // A long halberd and tall plume separate the guard from the regular footman.
                 g.Box(dir*.62f,.78f,.3f,1.7f,.08f,.08f,Bark);
@@ -378,6 +420,7 @@ public partial class Battlefield
                 Ring(pos+Vector3.up*.08f,radius,.14f,Mint,1);
             }
             if(f.Fortified) Ring(pos+Vector3.up*.12f,.62f,.095f,Blue,1);
+            if(f.stun>0) Ring(pos+Vector3.up*(1.75f+.06f*Mathf.Sin(12*b.elapsed)),.34f,.1f,Gold,4);
             if(f.healFlash>0)
             {
                 var cross=pos+up*(1.3f+1-f.healFlash);
@@ -390,7 +433,7 @@ public partial class Battlefield
                 float y=Mathf.Repeat(b.elapsed*1.6f,1);
                 Face(bars,pos+right*.49f+Vector3.up*(.45f+y),right*.06f,up*.14f,Gold);
             }
-            float height=hero?2.36f:f.kind==3?1.92f:f.kind==2?1.68f:f.stats.flying?Altitude+1.4f:1.53f;
+            float height=hero?2.36f:f.kind==3?1.92f:f.Knight?1.95f:f.kind==2?1.68f:f.stats.flying?Altitude+1.4f:1.53f;
             var anchor=pos+Vector3.up*height;
             if(selected) Face(bars,anchor+up*(.29f*zoom),right*.13f*zoom,up*.1f*zoom,Mint);
             Bar(anchor,right*(hero?1.65f:.87f),up*(.15f*zoom),f.hp/(float)Mathf.Max(1,f.stats.maxHp),f.team);

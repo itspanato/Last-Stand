@@ -104,13 +104,18 @@ public partial class Battle
 
     public readonly Commander[] commanders=new Commander[4];
 
+    // Two casts of rivals cover all six perks between them.
+    Perk RivalPerk(Opening style) =>
+        style==Opening.Market ? alternate ? Perk.Order : four ? Perk.Camps : Perk.Banner :
+        style==Opening.Army ? alternate ? Perk.Crossbows : four ? Perk.Halberds : Perk.Banner :
+        alternate ? Perk.Priests : Perk.Banner;
+
     void StartCommanders()
     {
         for(int t=1;t<Sides;t++)
         {
             commanders[t]=new Commander(t,four?(Opening)(t-1):opponent.Value);
-            Choose(t,!four ? Perk.Banner : commanders[t].style==Opening.Market ? Perk.Camps :
-                commanders[t].style==Opening.Army ? Perk.Halberds : Perk.Banner);
+            Choose(t,RivalPerk(commanders[t].style));
             commanders[t].Decide(this);
         }
     }

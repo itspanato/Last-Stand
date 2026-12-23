@@ -23,24 +23,52 @@ public partial class Battle
     public bool Choosing => economies!=null && magic[0].Choice==Perk.None && ticks==0;
 
     public const float BannerRadius=6;
-    // The remaining perks need new units. Camps exist only on the four-sided map.
-    public bool Available(Perk perk) => perk==Perk.Banner || perk==Perk.Halberds || (perk==Perk.Camps && four);
+    // Camps exist only on the four-sided map.
+    public bool Available(Perk perk) => perk!=Perk.Camps || four;
 
     public bool Choose(int team,Perk perk)
     {
-        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None ||
+        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Banner ||
            !Available(perk) || magic[team].Choice!=Perk.None) return false;
         magic[team].Choice=perk;
         foreach(var f in units) if(f.team==team) f.perk=perk;
-        if(perk==Perk.Halberds)
+        if(perk<Perk.Camps)
         {
             // The opening wave is already on the board, so send it again with the new troops.
             units.RemoveAll(f => f.team==team);
             ApplyUpgrades(team);
-            for(int l=0;l<Lanes;l++) Spawn(team,false,l);
+            for(int l=0;l<Lanes;l++) Spawn(team,false,l,true);
         }
         return true;
     }
+
+    // A priest picks the most wounded ally in reach and heals everyone around that spot.
+    // Mana limits healing, while attacks keep their own rhythm.
+    public const int Mending=30, MendCost=10;
+    public const float MendRadius=2;
+    void Mend(Fighter priest)
+    {
+        Fighter target=null;
+        int worst=9;
+        float reach=priest.stats.range*priest.stats.range;
+        foreach(var f in units)
+        {
+            int missing=Wound(priest,f);
+            if(missing<=worst || Distance2(f,priest.x,priest.z)>reach) continue;
+            worst=missing;
+            target=f;
+        }
+        if(target==null) return;
+        priest.mana-=MendCost;
+        priest.attack=1;
+        int heal=Mending+priest.bonus;
+        foreach(var f in units)
+            if(Wound(priest,f)>0 && Distance2(f,target.x,target.z)<=MendRadius*MendRadius) f.mending+=heal;
+    }
+
+    // Healing already on its way counts, so two priests do not waste it on one soldier.
+    static int Wound(Fighter priest,Fighter f) =>
+        f.team!=priest.team || f.hp<=0 || f.Priest ? 0 : f.stats.maxHp-f.hp-f.mending;
 
     // Fixed for a whole tick, so attack order cannot change who is covered.
     void RaiseBanners()

@@ -18,7 +18,7 @@ public sealed class Prototype : MonoBehaviour
     Vector3 focus, last;
     float speed = 1, accumulator;
     bool paused, dragging, blocked;
-    int previousTouches;
+    int previousTouches, matches;
     const float Tick = 1f / 30f;
 
     void Awake()
@@ -43,12 +43,13 @@ public sealed class Prototype : MonoBehaviour
         hud = new BattleHud();
         field = duel = new Battlefield();
         field.Sync(sim);
-        Debug.Log("Last Stand 0.1.4 ready");
+        Debug.Log("Last Stand 0.1.5 ready");
     }
 
     void StartBattle(Opening? opponent,bool four)
     {
-        sim = new Battle(sim.stats, opponent,four);
+        // Rivals switch between two sets of perks, starting with the newest one.
+        sim = new Battle(sim.stats,opponent,four,matches++%2==0);
         field.ShowMap(false);
         field = four ? (board ??= new Battlefield(true)) : duel;
         field.ShowMap(true);

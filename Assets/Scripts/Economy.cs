@@ -29,9 +29,20 @@ public sealed class Economy
     public int Income => IncomeAt(Market);
     public static int IncomeAt(int level) => incomes[level];
 
-    // Heroes grow through levels only.
-    public int Bonus(int kind) => kind==0 || kind==2 || kind==Battle.Griffin ? 2*Tech(Upgrade.Melee) :
-        kind==1 ? 2*Tech(Upgrade.Ranged) : kind==3 ? 5*Tech(Upgrade.Magic) : 0;
+    // Expects Fighter.Model. Heroes grow through levels only. The priest's bonus
+    // also raises healing.
+    public int Bonus(int model)
+    {
+        switch(model)
+        {
+            case 1:
+            case Hero.Kind+3: return 2*Tech(Upgrade.Ranged);
+            case 3: return 5*Tech(Upgrade.Magic);
+            case Hero.Kind+4: return 3*Tech(Upgrade.Magic);
+            case Hero.Kind: return 0;
+            default: return 2*Tech(Upgrade.Melee);
+        }
+    }
 
     internal void Reset()
     {

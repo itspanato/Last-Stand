@@ -67,7 +67,7 @@ public sealed class UnitCard
         Row(0,"Obrażenia",f.Damage+"  ·  "+v.damageType.Label);
         Row(1,"Pancerz",f.Armor+"  ·  "+v.armorType.Label);
         Row(2,"Zasięg",v.range.ToString("0.#")+"  ·  co "+v.attackInterval.ToString("0.##")+" s");
-        Row(3,"Obszar",v.splash>0?"Promień "+v.splash.ToString("0.#"):"Jeden cel");
+        Row(3,"Obszar",v.splash>0?"Promień "+v.splash.ToString("0.#"):f.Crossbowman?"Do 3 wrogów w linii":"Jeden cel");
         Row(4,"Stan",f.state);
         Row(5,"Cel",f.targetId==-2?"Koszary":f.targetId<0?"Brak":f.targetId==0?"Zamek":"#"+f.targetId);
         Label(Box(14,237,294,25),"Atak bazowy "+v.damage+"   Bonus "+(f.bonus+f.PerkAttack).ToString("+0;-0;0")+(f.mastery>0?$"   Ludzie +{4*f.mastery}%":""),Gold);
@@ -83,8 +83,12 @@ public sealed class UnitCard
         {
             Label(Box(14,286,294,26),"Pancerz "+v.armor+"  Bonus +"+(f.armorBonus+f.PerkArmor)+
                 (f.Fortified?"  Hart +2":""),Gold);
-            string skill=f.kind==3?$"Mana {f.mana}/30 · Wybuch +15":
-                f.Halberdier?"+50% na ciężkich i bohaterów":f.kind==2?"Hart +2 przy HP do 50%":
+            string skill=f.Priest?$"Mana {f.mana}/30 · Leczy {Battle.Mending+f.bonus} HP":
+                f.Knight?(f.chargeWait>0?$"Szarża za {Mathf.CeilToInt(f.chargeWait)} s":"Szarża: 2× cios i ogłuszenie"):
+                f.Crossbowman?"Bełt: 100%, 60% i 30% obrażeń":
+                f.kind==3?$"Mana {f.mana}/30 · Wybuch +15":
+                f.Halberdier?"+50% na ciężkich i bohaterów":
+                f.kind==2?"Hart +2 przy HP do 50%":
                 v.flying?"Lata: piechota go nie dosięga":
                 f.kind==Hero.Kind && f.buff>0?$"Okrzyk +5  ·  {Mathf.CeilToInt(f.buff)} s":
                 "";

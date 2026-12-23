@@ -5,15 +5,15 @@ public partial class BattleHud
     static readonly string[] Perks={"—","Zakon Rycerski","Kusznicy","Kapłani","Gwardia Królewska","Wojenne Obozy","Sztandar Króla"};
     static readonly Color Muted=new Color32(190,202,214,255);
     static readonly string[] Effects={
-        "Rycerze zamiast ciężkiej piechoty.\nSzarżują i ogłuszają.",
+        "Rycerze zamiast ciężkiej piechoty.\nSzarża: podwójny cios i ogłuszenie.",
         "Kusznicy zamiast łuczników.\nBełt przebija do 3 wrogów.",
-        "Kapłani zamiast magów.\nLeczą rannych.",
+        "Kapłani zamiast magów.\nSłabszy atak, leczą rannych.",
         "2 włóczników zamiast 3 piechurów.\n+50% na ciężkich i bohaterów.",
         "Każdy obóz: posiłki +10% siły\ni o 10% częściej. Najwyżej 3 obozy.",
         "Wokół bohatera +2 ataku, +1 pancerza.\nBohater wraca po 10 s."
     };
 
-    // Three rows of two cards. Only finished perks react to a tap.
+    // Three rows of two cards. Duels have no camps, so that card stays closed there.
     void ChoosePerk(Battle b,System.Action menu)
     {
         var r=new Rect(bar.center.x-420*scale,Screen.height-Screen.safeArea.center.y-224*scale,
@@ -29,7 +29,7 @@ public partial class BattleHud
             bool open=b.Available(perk);
             if(Button(Box(r,x,y,404,98),"",Key,open)) b.Choose(0,perk);
             Fill(Box(r,x,y,open?5:404,98),open?Gold:Slate);
-            string state=open?"":perk==Perk.Camps?"  ·  tylko Last Stand":"  ·  wkrótce";
+            string state=open?"":"  ·  tylko Last Stand";
             Text(Box(r,x+8,y+6,390,34),Perks[i+1]+state,open?Gold:Muted,20);
             Text(Box(r,x+8,y+40,390,52),Effects[i],open?Color.white:Muted,16);
         }

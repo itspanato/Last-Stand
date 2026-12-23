@@ -2,7 +2,7 @@
 
 [[00 Projekt gry|Spis treści]] · [[18 Ludzie]] · [[19 Perki ludzi]] · [[09 Ekonomia i rozwój bazy 0.0.3]]
 
-> [!note] Wersja 0.1.3 · 23 grudnia 2026
+> [!note] Wersja 0.1.5 · 23 grudnia 2026
 > Zasady z tej notatki są na gałęzi `feature/perki-ludzi`. Liczby są startowe, do prób na telefonie.
 
 ## Cel
@@ -27,8 +27,8 @@ Każde ma 5 poziomów. Kolejne poziomy kosztują **100, 175, 275, 400 i 550** z�
 | Ulepszenie | Za poziom | Kogo dotyczy |
 | --- | --- | --- |
 | Walka wręcz | +2 obrażeń | Piechur, ciężka piechota, gryf |
-| Walka dystansowa | +2 obrażeń | Łucznik. Wieża dostaje +4 |
-| Magia | +5 obrażeń | Mag |
+| Walka dystansowa | +2 obrażeń | Łucznik i kusznik. Wieża dostaje +4 |
+| Magia | +5 obrażeń | Mag. Kapłan dostaje +3 do ataku i leczenia |
 | Pancerz jednostek | +1 pancerza | Wszystkie jednostki |
 | Pancerz budynków | −10% otrzymywanych obrażeń i **+10% zdrowia** | Zamek (+240 HP) i koszary (+120 HP) |
 
@@ -76,4 +76,4 @@ Wcześniejsza próba na innych liczbach pokazała, że same rzadsze fale (10 zam
 
 - Kusznicy są słabsi przeciw pojedynczym gryfom, bo ich atak jest wolniejszy.
 - Zakon i Kapłani zmieniają jednostki z koszar II i III, więc droższe koszary opóźniają ich pełną siłę.
-- Leczenie Kapłanów powinno rosnąć z ulepszeniem Magia. Liczby do ustalenia.
+- Ulepszenie Magia wzmacnia też Kapłanów: +3 do ataku i leczenia za poziom.

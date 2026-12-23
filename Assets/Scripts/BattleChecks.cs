@@ -14,6 +14,9 @@ public static class BattleChecks
         CheckWarCamps();
         CheckBanner();
         CheckHalberds();
+        CheckOrder();
+        CheckCrossbows();
+        CheckPriests();
         CheckTechnologies();
         CheckTowers();
         CheckGriffins();
@@ -102,8 +105,10 @@ public static class BattleChecks
     static void CheckWarCamps()
     {
         var b=new Battle(four:true);
-        Require(b,!b.Choose(0,Perk.Order) && !b.Choose(0,Perk.Crossbows) && !b.Choose(0,Perk.Priests) &&
-            b.Choosing && b.Choose(0,Perk.Camps),"Tylko gotowe perki");
+        for(var perk=Perk.Order;perk<=Perk.Banner;perk++)
+            Require(b,b.Available(perk) && new Battle(four:true).Choose(0,perk),"Sześć perków do wyboru");
+        Require(b,!b.Choose(0,Perk.None) && !b.Choose(0,Perk.Banner+1) && b.Choosing && b.Choose(0,Perk.Camps),
+            "Tylko istniejące perki");
         b.autoWaves=false;
         b.ClearUnits();
         for(int i=0;i<60;i++) b.economies[0].PayIncome();
@@ -204,6 +209,105 @@ public static class BattleChecks
             b.Step(Dt);
             Require(b,before-target.hp==(kind==2?30:20),"Premia przeciw dużym celom");
         }
+    }
+
+    // An empty duel in which the player already holds the given perk.
+    static Battle Duel(Perk perk)
+    {
+        var b=new Battle(opponent:Opening.Army) { autoWaves=false };
+        Require(b,b.Choose(0,perk),"Perk w pojedynku");
+        System.Array.Clear(b.counts,0,b.counts.Length);
+        b.ClearUnits();
+        return b;
+    }
+
+    static void CheckOrder()
+    {
+        var b=new Battle(four:true,alternate:true);
+        Require(b,b.magic[1].Choice==Perk.Order && b.magic[2].Choice==Perk.Crossbows && b.magic[3].Choice==Perk.Priests &&
+            b.Choose(0,Perk.Order) && b.units.Count==69,"Drugi zestaw rywali");
+        for(int l=0;l<3;l++)
+            Require(b,b.units.FindAll(u=>u.team==0 && u.lane==l && u.Knight && u.hp==260).Count==1,"Rycerz w pierwszej fali");
+        b.ClearUnits();
+        b.Step(10);
+        Require(b,!b.units.Exists(u=>u.team==0 && u.kind==2),"Kolejny rycerz dopiero z koszar II");
+
+        b=Duel(Perk.Order);
+        var knight=Add(b,0,2,-4.5f);
+        var target=Add(b,1,2,0);
+        target.stats=new UnitStats { label="Cel",maxHp=350,damage=0,attackInterval=1,range=1,detection=5 };
+        b.Step(1);
+        Require(b,target.hp==350 && !knight.Charging,"Rozbieg do szarży");
+        for(int i=0;i<30 && target.hp==350;i++) b.Step(Dt);
+        Require(b,target.hp==300 && target.stun>.9f && knight.chargeWait>7.9f,"Podwójny cios i ogłuszenie");
+        b.Step(.5f);
+        Require(b,target.state=="Ogłuszenie","Ogłuszony nie walczy");
+        b.Step(1);
+        Require(b,target.hp==275 && target.stun==0 && target.state!="Ogłuszenie","Drugi cios bez szarży");
+        knight.hp=100;
+        Require(b,!knight.Fortified && knight.Armor==0,"Rycerz bez Hartu");
+        b.ClearUnits();
+        knight=Add(b,0,2,0);
+        knight.run=5;
+        while(b.economies[1].Gold<120) b.economies[1].PayIncome();
+        Require(b,b.Summon(1,0),"Bohater celem szarży");
+        var hero=b.heroes[1].Body;
+        hero.x=1; hero.z=0;
+        int before=hero.hp;
+        b.Step(Dt);
+        Require(b,before-hero.hp==50 && hero.stun==0,"Bohater odporny na ogłuszenie");
+    }
+
+    static void CheckCrossbows()
+    {
+        var b=Duel(Perk.Crossbows);
+        var bow=Add(b,0,1,-4);
+        var row=new Fighter[5];
+        for(int i=0;i<5;i++)
+        {
+            row[i]=Add(b,1,0,i<4?.7f*i:.7f,i<4?0:1.5f);
+            row[i].stats=new UnitStats { label="Cel",maxHp=150,attackInterval=1,range=1,detection=5 };
+        }
+        b.collision=0;
+        for(int i=0;i<45;i++) b.Step(Dt);
+        Require(b,bow.Crossbowman && row[0].hp==134 && row[1].hp==140 && row[2].hp==145 && row[3].hp==150 && row[4].hp==150,
+            "Bełt przebija trzech wrogów w linii");
+        while(b.economies[0].Gold<100) b.economies[0].PayIncome();
+        Require(b,b.Buy(0,Upgrade.Ranged) && bow.Damage==18,"Walka dystansowa u kusznika");
+    }
+
+    static void CheckPriests()
+    {
+        var b=Duel(Perk.Priests);
+        b.collision=0;
+        var priest=Add(b,0,3,-4);
+        var worst=Add(b,0,0,-3);
+        var near=Add(b,0,1,-2);
+        var far=Add(b,0,0,4);
+        var other=Add(b,0,3,-3.5f);
+        other.mana=-100;
+        worst.hp=50; near.hp=50; far.hp=10; other.hp=30;
+        b.Step(.6f);
+        Require(b,priest.Priest && worst.hp==80 && near.hp==75 && far.hp==10 && other.hp==30 && priest.mana==20,
+            "Leczenie najciężej rannego i sąsiadów");
+        priest.mana=9;
+        b.Step(.3f);
+        Require(b,worst.hp==80,"Leczenie wymaga many");
+        while(b.economies[0].Gold<100) b.economies[0].PayIncome();
+        Require(b,b.Buy(0,Upgrade.Magic) && priest.bonus==3 && priest.Damage==21,"Magia wzmacnia kapłana");
+
+        b.ClearUnits();
+        System.Array.Clear(b.counts,0,b.counts.Length);
+        priest=Add(b,0,3,-4);
+        Add(b,1,0,0);
+        b.Step(Dt);
+        Require(b,b.shots.Exists(s=>s.damage==21 && !s.empowered) && priest.mana==30,"Zwykły atak nie zużywa many");
+        worst=Add(b,0,0,-4);
+        worst.hp=1;
+        worst.incoming=10;
+        worst.mending=30;
+        b.Step(Dt);
+        Require(b,!b.units.Contains(worst),"Leczenie nie cofa śmiertelnego ciosu");
     }
 
     static void CheckTechnologies()
