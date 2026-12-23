@@ -1,7 +1,7 @@
 // The camp is beside the road. Its capture area spans the path, so troops keep their route.
 public sealed class Camp
 {
-    public const int CaptureTicks=60, PayTicks=150, Reward=3;
+    public const int CaptureTicks=60, PayTicks=30, Reward=2;
     public const float Radius=4;
     public readonly float x,z;
     public float TentX => x*1.25f;
@@ -11,7 +11,6 @@ public sealed class Camp
     public bool Contested { get; private set; }
     public int Progress { get; private set; }
     public int Payment { get; private set; }
-    public int SecondsToPay => (PayTicks-Payment+29)/30;
 
     public Camp(int i)
     {

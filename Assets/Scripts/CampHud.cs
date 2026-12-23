@@ -33,12 +33,12 @@ public partial class BattleHud
             string owner=c.Owner<0?"Neutralny":Teams[c.Owner];
             Text(Box(r,121,y,117,41),owner,c.Owner<0?Color.white:SideColor(c.Owner),16);
             string state=c.Contested?"Spór":c.Challenger>=0?$"{100*c.Progress/Camp.CaptureTicks}%":
-                c.Owner<0?"Wolny":$"+{Camp.Reward} za {c.SecondsToPay} s";
+                c.Owner<0?"Wolny":$"+{Camp.Reward} złota/s";
             Text(Box(r,238,y,148,41),state,c.Challenger>=0?SideColor(c.Challenger):Gold,17);
         }
         Text(Box(r,4,234,384,24),"Ciężka piechota lub Strażnik · 2 s w kręgu",Color.white,16);
         Text(Box(r,4,258,384,24),b.magic[0].Choice==Perk.Camps?
-            $"Posiłki {GuardBoost(b)}":$"+{Camp.Reward} złota co 5 s · spór wstrzymuje wypłatę",Gold,15);
+            $"Posiłki {GuardBoost(b)}":$"+{Camp.Reward} złota/s · spór wstrzymuje wypłatę",Gold,15);
     }
 
     void ShowResults(Battle b,System.Action restart,System.Action menu)

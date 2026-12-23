@@ -385,12 +385,16 @@ public partial class Battle
                 int hit = Math.Min(gateHp[slot], damage);
                 gateHp[slot] -= hit;
                 dealt[team] += hit;
-                if (gateHp[slot]==0) economies[team].Capture();
+                if (gateHp[slot]==0) economies[team].Capture(Salvage,elapsed);
                 return;
             }
             int loss = Math.Min(hp[enemy], damage);
             dealt[team] += immortal ? damage : loss;
-            if (!immortal) hp[enemy] -= loss;
+            if (!immortal)
+            {
+                hp[enemy] -= loss;
+                if (loss > 0 && hp[enemy] == 0) economies?[team].Capture(CastleSalvage,elapsed);
+            }
         }
         if (target != null && target.hp > 0) Hurt(target, damage, type,team);
         if (splash <= 0) return;

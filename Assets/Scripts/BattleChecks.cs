@@ -82,11 +82,11 @@ public static class BattleChecks
         Require(b,c.Owner==0 && b.Owned(0)==1 && b.captures[0]==1,"Przejęcie przez ciężką piechotę");
         b.ClearUnits();
         b.Step(5);
-        Require(b,b.campGold[0]==Camp.Reward && b.economies[0].Gold==175+Camp.Reward,"Dochód z obozu");
+        Require(b,b.campGold[0]==10 && b.economies[0].Gold==185,"Dwa złota na sekundę z obozu");
         b.units.Add(unit);
         b.units.Add(rival);
         for(int i=0;i<150;i++) c.Update(b);
-        Require(b,c.Owner==0 && b.campGold[0]==Camp.Reward,"Spór wstrzymuje wypłatę");
+        Require(b,c.Owner==0 && b.campGold[0]==10,"Spór wstrzymuje wypłatę");
         b.units.Remove(unit);
         for(int i=0;i<60;i++) c.Update(b);
         Require(b,c.Owner==2 && b.Owned(0)==0 && b.captures[2]==1,"Odbicie przez Strażnika");
@@ -287,6 +287,7 @@ public static class BattleChecks
                 lane=t-1,dest=t,entry=3-t,x=Battle.X(t),z=Battle.Z(t)});
             b.Step(Dt);
             Require(b,b.hp[t]==0 && b.Ended==(t==3),"Koniec dopiero po trzecim zamku");
+            Require(b,b.economies[0].Gold==150+Battle.CastleSalvage*t && b.economies[0].Loot==Battle.CastleSalvage,"Nagroda za zamek");
         }
         float end=b.elapsed;
         b.Step(10);

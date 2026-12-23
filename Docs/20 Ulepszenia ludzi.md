@@ -2,7 +2,7 @@
 
 [[00 Projekt gry|Spis treści]] · [[18 Ludzie]] · [[19 Perki ludzi]] · [[09 Ekonomia i rozwój bazy 0.0.3]]
 
-> [!note] Wersja 0.1.2 · 23 grudnia 2026
+> [!note] Wersja 0.1.3 · 23 grudnia 2026
 > Zasady z tej notatki są na gałęzi `feature/perki-ludzi`. Liczby są startowe, do prób na telefonie.
 
 ## Cel
@@ -47,7 +47,8 @@ Targ dostaje trzeci poziom: 120, 210 i 350 złota za dochód 7, 10 i 14 na sekun
 | Odstęp fal | 6 s | **10 s** |
 | Odstęp po utracie koszar | 10 s | około 17 s |
 | Życie zamku / koszar | 1200 / 600 | **2400 / 1200** |
-| Złoto za zburzenie koszar | 60 | 30 |
+| Złoto za zburzenie koszar / zamku | 60 / 0 | **75 / 200** dla strony, która zada ostatni cios |
+| Obóz | 3 złota co 5 s | **2 złota co sekundę** |
 | Złoto za zabicie wroga przy własnej bazie | zwykłe | **podwójne** |
 | Wieża przy zamku | brak | **3 najbliższe cele, po 40 obrażeń co sekundę** |
 
@@ -57,13 +58,13 @@ Naprawa za 40 złota przywraca 400 HP zamiast 200. Od 12. minuty wieże słabną
 
 Wszystkimi stronami grał komputer. Czas liczy się do wygranej lub utraty zamku gracza.
 
-| Wersja 0.1.2, 48 meczów | Wynik |
+| Wersja 0.1.3, 48 meczów | Wynik |
 | --- | ---: |
 | Mediana | **13 min** |
-| Między 8. a 18. minutą | 37 z 48 |
-| Krócej niż 8 minut | 5 z 48 |
-| 20 minut lub dłużej | 3 z 48, najdłuższy 26 min |
-| Wygrane niebieskich | 11 z 48 |
+| Między 8. a 18. minutą | 31 z 48 |
+| Krócej niż 8 minut | 7 z 48 |
+| 20 minut lub dłużej | 8 z 48, jeden doszedł do limitu 40 min |
+| Wygrane niebieskich | 13 z 48 |
 
 Wcześniejsza próba na innych liczbach pokazała, że same rzadsze fale (10 zamiast 6 s) wydłużają mecz z 5,5 do 10,8 minuty. Bez wieży mecz trwał poniżej 7 minut.
 

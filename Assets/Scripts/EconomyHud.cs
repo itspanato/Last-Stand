@@ -20,7 +20,7 @@ public partial class BattleHud
                          612 * scale, 386 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.2", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.3", Gold, 28);
         if (Button(Box(r,18,70,576,58),"Last Stand   ·   4 strony, 3 linie", Gold)) start(null,true);
         Text(Box(r,0,144,612,32),"Pojedynek   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
@@ -34,10 +34,12 @@ public partial class BattleHud
     {
         var e = b.economies[0];
         Fill(Box(bar,10,66,852,1),Key);
-        Text(Box(bar,8,66,222,34),$"Złoto {e.Gold}   +{e.Income}/s",Gold,18);
+        Text(Box(bar,8,66,222,34),$"Złoto {e.Gold}   +{e.Income+Camp.Reward*b.Owned(0)}/s",Gold,18);
         string status = ended ? b.Outcome
                               : $"Fala {b.Wave+1} za {b.UntilWave:0.0} s";
-        Text(Box(bar,230,66,216,34),status,Color.white,18);
+        bool loot = !ended && b.elapsed-e.LootTime < 4;
+        if(loot) status = $"+{e.Loot} za {(e.Loot==Battle.CastleSalvage?"zamek":"koszary")}";
+        Text(Box(bar,230,66,216,34),status,loot?Gold:Color.white,18);
         if (!ended && b.Threat(0))
         {
             if (Button(Box(bar,446,66,180,34),b.four?"!  "+FrontNames[b.Danger(0)]:"!   Do obrony",Red))

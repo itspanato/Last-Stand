@@ -37,6 +37,7 @@ public sealed class Economy
     {
         Gold = StartGold;
         Market = 0;
+        LootTime = -100;
         levels[0]=levels[1]=levels[2]=1;
         System.Array.Clear(tech,0,tech.Length);
     }
@@ -49,7 +50,15 @@ public sealed class Economy
     }
 
     internal void CampIncome() => Gold += Camp.Reward;
-    internal void Capture() => Gold += Battle.Salvage;
+    // The latest demolition stays readable on the wallet bar for a few seconds.
+    public int Loot { get; private set; }
+    public float LootTime { get; private set; } = -100;
+    internal void Capture(int gold,float time)
+    {
+        Gold += gold;
+        Loot = gold;
+        LootTime = time;
+    }
     internal void PayIncome() => Gold += Income;
     internal void Reward(int kind,bool home=false) =>
         Gold += (kind < 2 ? 1 : kind == Battle.Griffin ? 3 : 2) * (home ? 2 : 1);

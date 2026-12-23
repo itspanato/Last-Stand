@@ -3,7 +3,7 @@ public enum Aid { Castle, Barracks, Guards }
 public partial class Battle
 {
     public const int Griffin = 4;
-    public const int CastleBase = 2400, BarracksBase = 1200, Salvage = 30, Repair = 400;
+    public const int CastleBase = 2400, BarracksBase = 1200, Salvage = 75, CastleSalvage = 200, Repair = 400;
     // The free sandbox keeps its original single base.
     public int CastleMax(int t) => economies==null ? 1200 : CastleBase*(10+economies[t].Walls)/10;
     public int BarracksMax(int t) => economies==null ? 600 : BarracksBase*(10+economies[t].Walls)/10;

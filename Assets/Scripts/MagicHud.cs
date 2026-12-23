@@ -3,6 +3,7 @@ using UnityEngine;
 public partial class BattleHud
 {
     static readonly string[] Perks={"—","Zakon Rycerski","Kusznicy","Kapłani","Gwardia Królewska","Wojenne Obozy","Sztandar Króla"};
+    static readonly Color Muted=new Color32(190,202,214,255);
     static readonly string[] Effects={
         "Rycerze zamiast ciężkiej piechoty.\nSzarżują i ogłuszają.",
         "Kusznicy zamiast łuczników.\nBełt przebija do 3 wrogów.",
@@ -29,8 +30,8 @@ public partial class BattleHud
             if(Button(Box(r,x,y,404,98),"",Key,open)) b.Choose(0,perk);
             if(open) Fill(Box(r,x,y,5,98),Gold);
             string state=open?"":perk==Perk.Camps?"  ·  tylko Last Stand":"  ·  wkrótce";
-            Text(Box(r,x+8,y+6,390,34),Perks[i+1]+state,open?Gold:Color.gray,20);
-            Text(Box(r,x+8,y+40,390,52),Effects[i],open?Color.white:Color.gray,16);
+            Text(Box(r,x+8,y+6,390,34),Perks[i+1]+state,open?Gold:Muted,20);
+            Text(Box(r,x+8,y+40,390,52),Effects[i],open?Color.white:Muted,16);
         }
         if(Button(Box(r,320,396,200,44),"Wróć do menu",Key)) menu();
     }
