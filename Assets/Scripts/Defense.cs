@@ -15,11 +15,25 @@ public partial class Battle
     float Period(int t) => economies != null && gateHp[t]==0 ? 10 : interval;
     public static int Price(Aid aid) => aid == Aid.Guards ? 75 : 40;
     int Timer(int t,Aid aid,int l) => aid==Aid.Barracks ? Slot(t,l) : t;
-    public int Cooldown(int t, Aid aid,int l=0) => System.Math.Max(0, (ready[Timer(t,aid,l),(int)aid]-ticks+29)/30);
+    // Remaining reinforcement delay in fixed units. Camps speed up recovery, also midway.
+    const int GuardStep=2520, GuardDelay=540*GuardStep;
+    readonly int[] guardWork = new int[4];
+    int GuardRate(int t) => GuardStep*10/(10-CampBonus(t));
+    public int CampBonus(int t) => magic[t].Choice==Perk.Camps ? System.Math.Min(3,Owned(t)) : 0;
+    public float GuardPeriod(int t) => 1.8f*(10-CampBonus(t));
+
+    void RecoverGuards()
+    {
+        for(int t=0;t<Sides;t++) guardWork[t]=System.Math.Max(0,guardWork[t]-GuardRate(t));
+    }
+
+    public int Cooldown(int t, Aid aid,int l=0) => aid==Aid.Guards ?
+        (guardWork[t]+GuardRate(t)*30-1)/(GuardRate(t)*30) : System.Math.Max(0, (ready[Timer(t,aid,l),(int)aid]-ticks+29)/30);
 
     void ResetDefense()
     {
         System.Array.Clear(ready,0,ready.Length);
+        System.Array.Clear(guardWork,0,guardWork.Length);
         for(int t=0;t<Sides*Lanes;t++)
         {
             gateHp[t]=BarracksMax;
@@ -51,7 +65,8 @@ public partial class Battle
     public bool Support(int t, Aid aid,int l=0)
     {
         if(!CanAid(t,aid,l) || !economies[t].Spend(Price(aid))) return false;
-        ready[Timer(t,aid,l),(int)aid]=ticks+30*(aid==Aid.Guards ? 18 : 12);
+        if(aid==Aid.Guards) guardWork[t]=GuardDelay;
+        else ready[Timer(t,aid,l),(int)aid]=ticks+30*12;
         if(aid==Aid.Guards) Spawn(t,true,l);
         else if(aid==Aid.Castle) hp[t]=System.Math.Min(1200,hp[t]+200);
         else gateHp[Slot(t,l)]=System.Math.Min(BarracksMax,gateHp[Slot(t,l)]+200);

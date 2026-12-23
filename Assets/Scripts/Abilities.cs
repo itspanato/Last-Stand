@@ -1,13 +1,14 @@
 using System;
 
-public enum Perk { None, Spring, Guard, Marksmen }
+// Human perks in the order shown on the selection screen.
+public enum Perk { None, Order, Crossbows, Priests, Halberds, Camps, Banner }
 public enum Spell { Rally, Heal }
 
 public sealed class Magic
 {
     public Perk Choice { get; internal set; }
     public int Mana { get; internal set; } = 60;
-    public int Regen => Choice==Perk.Spring ? 3 : 2;
+    public int Regen => 2;
     public int Casts { get; internal set; }
     public int LastLane { get; internal set; }
     public Spell LastSpell { get; internal set; }
@@ -21,13 +22,27 @@ public partial class Battle
     public readonly Magic[] magic = new Magic[4];
     public bool Choosing => economies!=null && magic[0].Choice==Perk.None && ticks==0;
 
+    public const float BannerRadius=6;
+    // The remaining perks need new units. Camps exist only on the four-sided map.
+    public bool Available(Perk perk) => perk==Perk.Banner || (perk==Perk.Camps && four);
+
     public bool Choose(int team,Perk perk)
     {
         if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None ||
-           perk>Perk.Marksmen || magic[team].Choice!=Perk.None) return false;
+           !Available(perk) || magic[team].Choice!=Perk.None) return false;
         magic[team].Choice=perk;
         foreach(var f in units) if(f.team==team) f.perk=perk;
         return true;
+    }
+
+    // Fixed for a whole tick, so attack order cannot change who is covered.
+    void RaiseBanners()
+    {
+        foreach(var f in units)
+        {
+            var hero=f.perk==Perk.Banner && f.kind!=Hero.Kind ? heroes[f.team].Body : null;
+            f.banner=hero!=null && hero.hp>0 && Distance2(f,hero.x,hero.z)<=BannerRadius*BannerRadius;
+        }
     }
 
     public int SpellWait(int team,Spell spell) =>

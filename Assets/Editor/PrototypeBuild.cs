@@ -15,11 +15,11 @@ public static class PrototypeBuild
         BattleChecks.Run();
         Debug.Log("Battle checks passed");
         var android = NamedBuildTarget.Android;
-        PlayerSettings.SetApplicationIdentifier(android,"com.laststand.laneprototype");
-        PlayerSettings.productName = "Last Stand Lab";
+        PlayerSettings.SetApplicationIdentifier(android,"com.laststand.laneprototype.perki");
+        PlayerSettings.productName = "Last Stand Perki";
         PlayerSettings.companyName = "Last Stand";
-        PlayerSettings.bundleVersion = "0.1.0";
-        PlayerSettings.Android.bundleVersionCode = 10;
+        PlayerSettings.bundleVersion = "0.1.1";
+        PlayerSettings.Android.bundleVersionCode = 11;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
@@ -62,7 +62,7 @@ public static class PrototypeBuild
         AssetDatabase.SaveAssets();
         if (Application.isBatchMode) CheckScene();
         Directory.CreateDirectory("../Builds");
-        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.1.0.apk"),BuildTarget.Android, BuildOptions.None);
+        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.1.1-perki.apk"),BuildTarget.Android, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
     }
 
@@ -87,7 +87,7 @@ public static class PrototypeBuild
             field.ShowMap(false);
             var board = new Battlefield(true);
             var match = new Battle(UnitProfile.Read(),four:true);
-            match.Choose(0,Perk.Guard);
+            match.Choose(0,Perk.Banner);
             match.Summon(0,1);
             match.Cast(0,1,Spell.Rally);
             for (int i=0;i<60;i++)

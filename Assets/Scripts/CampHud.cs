@@ -16,6 +16,9 @@ public partial class BattleHud
         shop=-1;
     }
 
+    static string GuardBoost(Battle b) => b.CampBonus(0)==0 ? "bez premii · zdobądź obóz" :
+        $"+{10*b.CampBonus(0)}% siły · co {b.GuardPeriod(0):0.0} s".Replace('.',',');
+
     void ListCamps(Battle b,System.Action<int> visit)
     {
         var r=CampPanel;
@@ -34,7 +37,8 @@ public partial class BattleHud
             Text(Box(r,238,y,148,41),state,c.Challenger>=0?SideColor(c.Challenger):Gold,17);
         }
         Text(Box(r,4,234,384,24),"Ciężka piechota lub Strażnik · 2 s w kręgu",Color.white,16);
-        Text(Box(r,4,258,384,24),$"+{Camp.Reward} złota co 5 s · spór wstrzymuje wypłatę",Gold,15);
+        Text(Box(r,4,258,384,24),b.magic[0].Choice==Perk.Camps?
+            $"Posiłki {GuardBoost(b)}":$"+{Camp.Reward} złota co 5 s · spór wstrzymuje wypłatę",Gold,15);
     }
 
     void ShowResults(Battle b,System.Action restart,System.Action menu)

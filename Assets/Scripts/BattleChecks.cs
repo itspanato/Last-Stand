@@ -11,6 +11,8 @@ public static class BattleChecks
         CheckHeroes();
         CheckMagic();
         CheckCamps();
+        CheckWarCamps();
+        CheckBanner();
         CheckLastStandFinish();
         CheckGrid();
         CheckWavesAndReset();
@@ -56,7 +58,7 @@ public static class BattleChecks
     static void CheckCamps()
     {
         var b=new Battle(four:true);
-        b.Choose(0,Perk.Spring);
+        b.Choose(0,Perk.Banner);
         b.autoWaves=false;
         b.ClearUnits();
         var c=b.camps[0];
@@ -93,10 +95,88 @@ public static class BattleChecks
         Require(b,b.campGold[0]==0 && b.captures[2]==0 && b.camps[0].Owner==-1,"Reset obozów");
     }
 
+    static void CheckWarCamps()
+    {
+        var b=new Battle(four:true);
+        Require(b,!b.Choose(0,Perk.Order) && !b.Choose(0,Perk.Crossbows) && !b.Choose(0,Perk.Priests) &&
+            !b.Choose(0,Perk.Halberds) && b.Choosing && b.Choose(0,Perk.Camps),"Tylko gotowe perki");
+        b.autoWaves=false;
+        b.ClearUnits();
+        for(int i=0;i<60;i++) b.economies[0].PayIncome();
+        var scout=new Fighter {team=0,kind=2};
+        void Take(int camp,int team)
+        {
+            scout.team=team;
+            scout.x=b.camps[camp].x; scout.z=b.camps[camp].z;
+            b.units.Add(scout);
+            for(int i=0;i<Camp.CaptureTicks;i++) b.camps[camp].Update(b);
+            b.units.Remove(scout);
+        }
+        Require(b,b.CampBonus(0)==0 && b.Support(0,Aid.Guards) && b.units.TrueForAll(u=>u.stats==b.stats[u.kind]) &&
+            b.Cooldown(0,Aid.Guards)==18,"Brak premii bez obozów");
+        b.ClearUnits();
+        b.Step(9);
+        Require(b,b.Cooldown(0,Aid.Guards)==9,"Zwykłe odliczanie posiłków");
+        b.ClearUnits();
+        Take(0,0); Take(3,0);
+        Require(b,b.CampBonus(0)==2 && b.Cooldown(0,Aid.Guards)==8,"Obóz skraca trwające odliczanie");
+        b.Step(7.1f);
+        b.ClearUnits();
+        Require(b,b.Cooldown(0,Aid.Guards)==1,"Odliczanie z dwoma obozami");
+        b.Step(.2f);
+        b.ClearUnits();
+        Require(b,b.Support(0,Aid.Guards) && b.units.Count==3 && b.units.TrueForAll(u=>u.camps==2 && u.hp==u.stats.maxHp) &&
+            b.units.Exists(u=>u.kind==0 && u.hp==180 && u.Damage==18) && b.units.Exists(u=>u.kind==1 && u.hp==90 && u.Damage==14) &&
+            b.stats[0].maxHp==150 && b.stats[0].damage==15,"Siła posiłków z dwóch obozów");
+        var sent=b.units[0];
+        Take(0,1);
+        Require(b,b.CampBonus(0)==1 && sent.stats.maxHp==(sent.kind==0?180:90) && b.Cooldown(0,Aid.Guards)==17,"Utrata obozu po wysłaniu");
+        Take(0,0); Take(1,0); Take(2,0);
+        Require(b,b.Owned(0)==4 && b.CampBonus(0)==3 && b.CampBonus(1)==0 && b.Cooldown(0,Aid.Guards)==13,"Limit trzech obozów");
+        b.ClearUnits();
+        b.Spawn(0);
+        Require(b,b.units.TrueForAll(u=>u.camps==0 && u.hp==b.stats[u.kind].maxHp),"Zwykła fala bez premii");
+        b.Reset();
+        Require(b,b.Cooldown(0,Aid.Guards)==0 && b.CampBonus(0)==0,"Reset posiłków");
+        Require(b,!new Battle(opponent:Opening.Army).Choose(0,Perk.Camps),"Obozy tylko w Last Stand");
+    }
+
+    static void CheckBanner()
+    {
+        var b=new Battle(four:true);
+        b.Choose(0,Perk.Banner);
+        b.autoWaves=false;
+        b.ClearUnits();
+        b.Summon(0,1);
+        var hero=b.heroes[0].Body;
+        Fighter Unit(int team,float away)
+        {
+            var u=new Fighter {team=team,kind=0,perk=b.magic[team].Choice,stats=b.stats[0],hp=150,lane=1,
+                dest=team==0?2:0,x=hero.x+away,z=hero.z};
+            b.units.Add(u);
+            return u;
+        }
+        var near=Unit(0,4);
+        var far=Unit(0,8);
+        b.Step(Dt);
+        Require(b,near.banner && near.Damage==17 && near.Armor==1 && !far.banner && far.Damage==15 && far.Armor==0 &&
+            !hero.banner && hero.Damage==13,"Zasięg sztandaru");
+        var enemy=Unit(2,3);
+        b.Step(Dt);
+        Require(b,!enemy.banner,"Sztandar nie działa na wrogów");
+        b.units.Remove(enemy);
+        near.hp=150;
+        hero.hp=0;
+        hero.attacker=2;
+        b.Step(Dt);
+        b.Step(Dt);
+        Require(b,!near.banner && near.Damage==15 && b.ReturnIn(0)==10,"Śmierć bohatera i szybszy powrót");
+    }
+
     static void CheckLastStandFinish()
     {
         var b=new Battle(four:true);
-        b.Choose(0,Perk.Guard);
+        b.Choose(0,Perk.Banner);
         b.autoWaves=false;
         b.ClearUnits();
         for(int t=1;t<=3;t++)
@@ -123,8 +203,8 @@ public static class BattleChecks
     static void CheckMagic()
     {
         var b=new Battle(four:true);
-        Require(b,b.Choosing && b.Choose(0,Perk.Spring) && !b.Choose(0,Perk.Guard) &&
-            !b.Choosing && b.magic[1].Choice==Perk.Spring,"Jeden perk na stronę");
+        Require(b,b.Choosing && b.Choose(0,Perk.Camps) && !b.Choose(0,Perk.Banner) &&
+            !b.Choosing && b.magic[1].Choice==Perk.Camps,"Jeden perk na stronę");
         var m=b.magic[0];
         Require(b,!b.Cast(0,1,Spell.Heal) && m.Mana==60,"Leczenie bez rannych");
         var f=b.units.Find(u=>u.team==0 && u.lane==1);
@@ -137,29 +217,30 @@ public static class BattleChecks
         b.ClearUnits();
         b.autoWaves=false;
         b.Step(10);
-        Require(b,m.Mana==40 && b.SpellWait(0,Spell.Heal)==5 && !b.Cast(0,0,Spell.Rally),"Regeneracja");
+        Require(b,m.Mana==30 && b.SpellWait(0,Spell.Heal)==5,"Regeneracja");
+        b.Step(5);
+        Require(b,m.Mana==40 && b.SpellWait(0,Spell.Heal)==0 && !b.Cast(0,0,Spell.Rally),"Brak celów okrzyku");
         b.Summon(0,1);
         var h=b.heroes[0].Body;
         Require(b,b.Cast(0,1,Spell.Rally) && h.Damage==18 && m.Mana==0,"Okrzyk bohatera");
         b.Spawn(0);
         Require(b,b.units.TrueForAll(u=>u==h || u.buff==0),"Okrzyk nie przechodzi na nową falę");
         b.Step(8);
-        Require(b,h.buff==0 && h.Damage==13 && m.Mana==24,"Wygaśnięcie okrzyku");
+        Require(b,h.buff==0 && h.Damage==13 && m.Mana==16,"Wygaśnięcie okrzyku");
         b.Reset();
         Require(b,b.Choosing && b.magic[0].Mana==60 && b.SpellWait(0,Spell.Rally)==0 &&
-            b.Choose(0,Perk.Marksmen) && b.units.Exists(u=>u.team==0 && u.kind==1 &&
-            u.Damage==u.stats.damage+2),"Reset i perk strzelców");
+            b.Choose(0,Perk.Banner),"Reset i nowy wybór perka");
 
         b=new Battle(opponent:Opening.Army);
-        b.Choose(0,Perk.Guard);
+        b.Choose(0,Perk.Banner);
         b.ClearUnits();
         b.autoWaves=false;
         System.Array.Clear(b.counts,0,b.counts.Length);
         var heavy=Add(b,0,2,-4);
         heavy.hp=heavy.stats.maxHp/2;
-        Require(b,heavy.Armor==heavy.stats.armor+3,"Hart i Warta");
+        Require(b,heavy.Armor==heavy.stats.armor+2,"Hart");
         heavy.hp++;
-        Require(b,heavy.Armor==heavy.stats.armor+1,"Próg hartu");
+        Require(b,heavy.Armor==heavy.stats.armor,"Próg hartu");
         var mage=Add(b,0,3,-3);
         Add(b,1,0,0);
         b.Step(Dt);
@@ -272,7 +353,12 @@ public static class BattleChecks
         b.units.Add(new Fighter { team=1,kind=2,x=b.camps[0].x,z=b.camps[0].z });
         for(int i=0;i<Camp.CaptureTicks;i++) b.camps[0].Update(b);
         c.Decide(b);
-        Require(b,e.Attack==2 && e.Gold==0,"Po przejęciu obozu wraca priorytet badań");
+        Require(b,e.Attack==0 && e.Gold==90 && c.Focus==0,"Wojenne Obozy zachęcają do drugiego obozu");
+        b.units[0].x=b.camps[1].x;
+        b.units[0].z=b.camps[1].z;
+        for(int i=0;i<Camp.CaptureTicks;i++) b.camps[1].Update(b);
+        c.Decide(b);
+        Require(b,e.Attack==2 && e.Gold==0,"Po przejęciu dwóch obozów wraca priorytet badań");
     }
 
     static void CheckFronts()

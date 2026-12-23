@@ -20,7 +20,7 @@ public partial class BattleHud
                          612 * scale, 386 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.0", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.1", Gold, 28);
         if (Button(Box(r,18,70,576,58),"Last Stand   ·   4 strony, 3 linie", Gold)) start(null,true);
         Text(Box(r,0,144,612,32),"Pojedynek   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
@@ -152,7 +152,7 @@ public partial class BattleHud
         {
             Help(b,Aid.Castle,$"Zamek {b.hp[0]}/1200");
             Help(b,Aid.Barracks,$"Koszary {b.gateHp[b.Active]}/{Battle.BarracksMax}");
-            Help(b,Aid.Guards,"2 piechurów + łucznik");
+            Help(b,Aid.Guards,"2 piechurów + łucznik"+(b.magic[0].Choice==Perk.Camps?"\n"+GuardBoost(b):""));
         }
         else if (shop == 0)
         {
@@ -182,7 +182,8 @@ public partial class BattleHud
         Text(Box(r,4,5,466,36),$"Strażnik  ·  Poziom {h.Level}"+side,Gold,20);
         Text(Box(r,4,43,466,30),h.Required==0?"Poziom maksymalny":
             $"XP {h.Xp}/{h.Required}   ·   +1 za pobliską eliminację armii",Color.white,16);
-        Text(Box(r,4,75,466,32),h.Body==null?"Priorytet magów  ·  Po śmierci zachowuje XP":
+        Text(Box(r,4,75,466,32),h.Body==null?(b.magic[0].Choice==Perk.Banner?
+                "Sztandar: +2 ataku, +1 pancerza wokół bohatera":"Priorytet magów  ·  Po śmierci zachowuje XP"):
             $"HP {h.Body.hp}/{h.Stats.maxHp}   ·   Atak {h.Body.Damage}   ·   Pancerz {h.Body.Armor}",Blue,16);
         var button=Box(r,8,117,458,54);
         if(h.Body!=null)
@@ -208,7 +209,7 @@ public partial class BattleHud
         float y = 6 + (int)aid*57;
         int cost = Battle.Price(aid), wait = b.Cooldown(0,aid,b.lane);
         int missing = cost-b.economies[0].Gold;
-        Text(Box(Shop,4,y,216,52),title,Color.white,17);
+        Text(Box(Shop,4,y,216,52),title,Color.white,title.Contains("\n")?15:17);
         var r = Box(Shop,224,y,244,52);
         if (aid==Aid.Barracks && b.gateHp[b.Active]==0) Text(r,"Ruiny",Red,17);
         else if (wait>0) Text(r,$"Za {wait} s",Gold,17);

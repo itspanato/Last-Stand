@@ -8,7 +8,7 @@ public partial class Battle
     public static void CheckFullMatches(UnitStats[] profiles)
     {
         var b=new Battle(profiles,four:true);
-        foreach(var perk in new[]{ Perk.Spring, Perk.Guard })
+        foreach(var perk in new[]{ Perk.Camps, Perk.Banner })
         {
             if(!b.Choosing || b.units.Count!=60 || b.elapsed!=0 || b.economies[0].Gold!=120 ||
                 b.magic[0].Mana!=60 || b.heroes[0].Recruited || b.Owned(0)!=0 ||

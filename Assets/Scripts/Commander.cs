@@ -18,6 +18,7 @@ public sealed class Commander
     }
     readonly Front[] fronts = new Front[3];
     readonly int team;
+    bool supported;
     static readonly string[] Purchases = { "Targ", "Koszary", "Uzbrojenie", "Pancerz" };
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
@@ -151,6 +152,7 @@ public sealed class Commander
         Consider(Upgrade.Attack,0,88+(style==Opening.Research?30:0),"Atak całej armii");
         Consider(Upgrade.Armor,0,66+(style==Opening.Research?38:0)+(danger>=0?26:0),"Ochrona całej armii");
 
+        bool warCamps=b.magic[team].Choice==Perk.Camps;
         int push=-1;
         for(int i=0;i<b.Lanes;i++)
         {
@@ -160,12 +162,19 @@ public sealed class Commander
             if(b.gateHp[b.Slot(team,l)]==0) continue;
             int score=(wallet.Level(l)==1?80:47)+(style==Opening.Army?22:0);
             // Tier II sends the first heavy infantry capable of taking a roadside camp.
-            bool seekCamp=b.four && l!=1 && wallet.Level(l)==1 && b.Owned(team)==0;
-            if(seekCamp) score+=12;
+            bool seekCamp=b.four && l!=1 && wallet.Level(l)==1 && b.Owned(team)<(warCamps?2:1);
+            if(seekCamp) score+=warCamps?20:12;
             if(l==danger) score+=Math.Min(55,20+f.pressure/4);
             else score+=Math.Min(16,f.advance/12);
             Consider(Upgrade.Barracks,l,score,l==danger?"Zagrożona linia":
                 seekCamp?"Walka o obóz":f.advance>0?"Wsparcie natarcia":"Silniejsze fale");
+        }
+        // Camps make reinforcements worth buying. Alternate them with permanent upgrades.
+        if(warCamps && !supported && b.CampBonus(team)>0 && wallet.Market>0 && danger<0 && push>=0 &&
+           wallet.Gold>=Battle.Price(Aid.Guards) && AidOrder(b,Aid.Guards,push,"Siła obozów"))
+        {
+            supported=true;
+            return;
         }
         if(best>0)
         {
@@ -173,7 +182,11 @@ public sealed class Commander
             Cost=wallet.Cost(choice,l);
             Goal=Name(b,Purchases[(int)choice],Focus);
             Reason=why;
-            if(wallet.Gold>=Cost+Reserve && b.Buy(team,choice,l)) Record(b);
+            if(wallet.Gold>=Cost+Reserve && b.Buy(team,choice,l))
+            {
+                Record(b);
+                supported=false;
+            }
             return;
         }
         if(danger<0 && push>=0 && wallet.Gold>=2*Battle.Price(Aid.Guards) &&

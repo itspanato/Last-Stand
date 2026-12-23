@@ -8,9 +8,11 @@ public class Fighter
     public int armorBonus, mana;
     public float healFlash;
     public Perk perk;
+    public bool banner;
+    public int camps;
     public bool Fortified => perk!=Perk.None && kind==2 && hp*2<=stats.maxHp;
-    public int PerkArmor => perk==Perk.Guard && (kind==0 || kind==2) ? 1 : 0;
-    public int PerkAttack => perk==Perk.Marksmen && kind==1 ? 2 : 0;
+    public int PerkArmor => banner ? 1 : 0;
+    public int PerkAttack => banner ? 2 : 0;
     internal int lane, dest, entry, attacker;
     internal float yaw;
     internal bool viaCenter;
@@ -158,6 +160,7 @@ public partial class Battle
 
         int Count(int k) => reinforcement ? guards[k] : !four ? counts[team,k] :
             k==0 ? 3 : k==1 ? 2 : economies[team].Level(l)>=k ? 1 : 0;
+        int camps = reinforcement ? CampBonus(team) : 0;
         int total = 0;
         for (int k = 0; k < 4; k++)
             total += Math.Max(0, Math.Min(50, Count(k)));
@@ -169,9 +172,10 @@ public partial class Battle
         {
             if (round >= Count(kind) || i >= total) continue;
             int columns = Math.Min(7, total - i / 7 * 7);
+            var profile = camps > 0 ? stats[kind].Strengthened(camps) : stats[kind];
             units.Add(new Fighter {
-                id = ++nextId, team = team, kind = kind, stats = stats[kind], attacker=four?team:1-team,
-                hp = stats[kind].maxHp, bonus = bonus[team],
+                id = ++nextId, team = team, kind = kind, stats = profile, camps = camps, attacker=four?team:1-team,
+                hp = profile.maxHp, bonus = bonus[team],
                 armorBonus = economies?[team].Armor ?? 0,
                 perk=magic[team].Choice, mana=economies!=null && kind==3 ? 30 : 0,
                 x = (team == 0 ? -1 : 1) * (12f - i / 7 * 0.74f),
@@ -218,6 +222,11 @@ public partial class Battle
         }
         foreach (var u in units)
             if (u.stats == null) u.stats = stats[u.kind];
+        if (economies != null)
+        {
+            RecoverGuards();
+            RaiseBanners();
+        }
         for (int i = shots.Count - 1; i >= 0; i--)
             if (Fly(shots[i])) shots.RemoveAt(i);
 

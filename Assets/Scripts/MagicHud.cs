@@ -2,28 +2,37 @@ using UnityEngine;
 
 public partial class BattleHud
 {
-    static readonly string[] Perks={"—","Źródło","Warta","Strzelcy"};
+    static readonly string[] Perks={"—","Zakon Rycerski","Kusznicy","Kapłani","Gwardia Królewska","Wojenne Obozy","Sztandar Króla"};
     static readonly string[] Effects={
-        "Mana dowódcy regeneruje się szybciej (3 zamiast 2/s)",
-        "+1 do pancerza piechurów i ciężkiej piechoty",
-        "+2 do ataku każdego łucznika"
+        "Rycerze zamiast ciężkiej piechoty.\nSzarżują i ogłuszają.",
+        "Kusznicy zamiast łuczników.\nBełt przebija do 3 wrogów.",
+        "Kapłani zamiast magów.\nLeczą rannych.",
+        "Włócznicy zamiast piechurów.\nMocni na duże cele.",
+        "Każdy obóz: posiłki +10% siły\ni o 10% częściej. Najwyżej 3 obozy.",
+        "Wokół bohatera +2 ataku, +1 pancerza.\nBohater wraca po 10 s."
     };
 
+    // Three rows of two cards. Only finished perks react to a tap.
     void ChoosePerk(Battle b,System.Action menu)
     {
-        var r=new Rect(bar.center.x-338*scale,Screen.height-Screen.safeArea.center.y-177*scale,
-            676*scale,354*scale);
+        var r=new Rect(bar.center.x-420*scale,Screen.height-Screen.safeArea.center.y-224*scale,
+            840*scale,448*scale);
         Fill(r,Slate);
-        Fill(Box(r,0,0,676,3),Gold);
-        Text(Box(r,0,12,676,41),"Wybierz perk na ten mecz",Gold,24);
-        Text(Box(r,0,52,676,34),"Dotknij nazwy. Po wyborze gra pozostanie na pauzie.",Color.white,17);
-        for(int i=0;i<3;i++)
+        Fill(Box(r,0,0,840,3),Gold);
+        Text(Box(r,0,8,840,36),"Wybierz perk ludzi na ten mecz",Gold,24);
+        Text(Box(r,0,42,840,26),"Po wyborze gra pozostanie na pauzie.",Color.white,16);
+        for(int i=0;i<6;i++)
         {
-            float y=96+64*i;
-            if(Button(Box(r,12,y,144,54),Perks[i+1],Blue)) b.Choose(0,(Perk)(i+1));
-            Text(Box(r,161,y,505,54),Effects[i],Color.white,17);
+            var perk=(Perk)(i+1);
+            float x=12+412*(i%2),y=74+106*(i/2);
+            bool open=b.Available(perk);
+            if(Button(Box(r,x,y,404,98),"",Key,open)) b.Choose(0,perk);
+            if(open) Fill(Box(r,x,y,5,98),Gold);
+            string state=open?"":perk==Perk.Camps?"  ·  tylko Last Stand":"  ·  wkrótce";
+            Text(Box(r,x+8,y+6,390,34),Perks[i+1]+state,open?Gold:Color.gray,20);
+            Text(Box(r,x+8,y+40,390,52),Effects[i],open?Color.white:Color.gray,16);
         }
-        if(Button(Box(r,238,294,200,46),"Wróć do menu",Key)) menu();
+        if(Button(Box(r,320,396,200,44),"Wróć do menu",Key)) menu();
     }
 
     void MagicPanel(Battle b)

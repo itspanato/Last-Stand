@@ -36,6 +36,15 @@ public class UnitStats
     [UnityEngine.SerializeReference] public DamageType damageType = new MediumDamage();
     [UnityEngine.SerializeReference] public ArmorType armorType = new MediumArmor();
 
+    // Separate copy for one squad. Each step adds 10% health and damage, rounded half up.
+    public UnitStats Strengthened(int steps)
+    {
+        var s = (UnitStats)MemberwiseClone();
+        s.maxHp = (maxHp*(10+steps)+5)/10;
+        s.damage = (damage*(10+steps)+5)/10;
+        return s;
+    }
+
     public static UnitStats[] Defaults() => new[]
     {
         new UnitStats { label="Piechur", maxHp=150, damage=15, moveSpeed=2, attackInterval=.85f, range=1, detection=5 },

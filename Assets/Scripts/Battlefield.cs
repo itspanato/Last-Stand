@@ -342,6 +342,7 @@ public partial class Battlefield
             bool hero=f.kind==Hero.Kind;
             tr.localScale=Vector3.one*(hero?1.42f:1);
             if(hero) Ring(pos+Vector3.up*.085f,.86f,.16f,Gold,1);
+            if(hero && f.perk==Perk.Banner) Ring(pos+Vector3.up*.07f,Battle.BannerRadius,.1f,Team(f.team),1);
             Ring(pos+Vector3.up*.016f,f.kind==2?.52f:.39f,.55f,Shade,4);
             bool selected=b.selected==f;
             if(selected)

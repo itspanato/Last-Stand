@@ -1,7 +1,7 @@
 // One progression record per side. The body is replaced on every summon.
 public sealed class Hero
 {
-    public const int Kind=4, MaxLevel=8, ReturnSeconds=15;
+    public const int Kind=4, MaxLevel=8, ReturnSeconds=15, BannerReturn=10;
     public Fighter Body { get; internal set; }
     public int Level { get; private set; } = 1;
     public int Xp { get; private set; }
@@ -30,6 +30,8 @@ public partial class Battle
 {
     public readonly Hero[] heroes=new Hero[4];
     public int ReturnIn(int team) => System.Math.Max(0,(heroes[team].ready-ticks+29)/30);
+
+    public int ReturnDelay(int team) => magic[team].Choice==Perk.Banner ? Hero.BannerReturn : Hero.ReturnSeconds;
 
     public bool CanSummon(int team,int line)
     {
@@ -66,7 +68,7 @@ public partial class Battle
             {
                 var h=heroes[f.team];
                 h.Body=null;
-                h.ready=ticks+Hero.ReturnSeconds*30;
+                h.ready=ticks+ReturnDelay(f.team)*30;
             }
             if(f.attacker==f.team) continue;
             var winner=heroes[f.attacker];
