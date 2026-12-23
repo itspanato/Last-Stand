@@ -15,7 +15,7 @@ public partial class Battlefield
     };
     readonly Transform root = new GameObject("Battlefield").transform;
     readonly Material material;
-    readonly Mesh[,,] soldiers = new Mesh[4,Hero.Kind+1,3];
+    readonly Mesh[,,] soldiers = new Mesh[4,Hero.Kind+2,3];
     sealed class View
     {
         public MeshFilter filter;
@@ -76,7 +76,7 @@ public partial class Battlefield
                 castles[t].transform.position=new Vector3(Battle.X(t)+(t==0?14:-14),0,Battle.Z(t));
             }
             else Tower(land,t);
-            for(int k=0;k<=Hero.Kind;k++)
+            for(int k=0;k<=Hero.Kind+1;k++)
                 for(int flash=0;flash<3;flash++)
                     soldiers[t,k,flash]=Soldier(t,k,flash);
         }
@@ -268,6 +268,14 @@ public partial class Battlefield
                 g.Box(0,.79f,0,.48f,.26f,1.04f,trim);
                 g.Box(0,.93f,0,.49f,.06f,1.05f,Gold);
             }
+            if(kind==Hero.Kind+1)
+            {
+                // A long halberd and tall plume separate the guard from the regular footman.
+                g.Box(dir*.62f,.78f,.3f,1.7f,.08f,.08f,Bark);
+                g.Box(dir*1.36f,.8f,.3f,.3f,.09f,.42f,flash>0?cloth:Steel);
+                g.Box(dir*1.62f,.79f,.3f,.26f,.07f,.1f,Gold);
+                g.Box(-dir*.05f,1.3f,0,.34f,.3f,.12f,Gold);
+            }
             float x=dir*(r+.05f),z=heavy?0:-.16f;
             g.Box(x,.54f,z,.13f,heavy?.94f:.58f,heavy?.88f:.49f,cloth);
             g.Box(x,heavy?1:.82f,z,.16f,.07f,heavy?.91f:.51f,Gold);
@@ -333,7 +341,7 @@ public partial class Battlefield
         foreach(var f in b.units)
         {
             if(f.hp<=0) continue;
-            var v=Show(count++,f.team,f.kind,f.hit>.55f?2:f.hit>.05f?1:0);
+            var v=Show(count++,f.team,f.Model,f.hit>.55f?2:f.hit>.05f?1:0);
             var pos=new Vector3(f.x,0,f.z);
             // Distance drives the gait. A paused simulation retains the pose.
             if(v.fighter!=f)

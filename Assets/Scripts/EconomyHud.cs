@@ -20,7 +20,7 @@ public partial class BattleHud
                          612 * scale, 386 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.3", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.4", Gold, 28);
         if (Button(Box(r,18,70,576,58),"Last Stand   ·   4 strony, 3 linie", Gold)) start(null,true);
         Text(Box(r,0,144,612,32),"Pojedynek   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
@@ -154,7 +154,7 @@ public partial class BattleHud
         {
             Help(b,Aid.Castle,$"Zamek {b.hp[0]}/{b.CastleMax(0)}");
             Help(b,Aid.Barracks,$"Koszary {b.gateHp[b.Active]}/{b.BarracksMax(0)}");
-            Help(b,Aid.Guards,"2 piechurów + łucznik"+(b.magic[0].Choice==Perk.Camps?"\n"+GuardBoost(b):""));
+            Help(b,Aid.Guards,Guard(b)+" + łucznik"+(b.magic[0].Choice==Perk.Camps?"\n"+GuardBoost(b):""));
         }
         else if (shop == 0)
         {
@@ -169,7 +169,7 @@ public partial class BattleHud
         else
         {
             Text(Box(r,0,4,474,36),$"Fala {b.Wave+1}   ·   Koszary {Levels[e.Level(b.lane)-1]}",Blue);
-            Text(Box(r,0,41,474,34),"3 piechurów   ·   2 łuczników",Color.white,18);
+            Text(Box(r,0,41,474,34),(b.magic[0].Choice==Perk.Halberds?"2 włóczników":"3 piechurów")+"   ·   2 łuczników",Color.white,18);
             Text(Box(r,0,74,474,34),Support[e.Level(b.lane)-1],Color.white,18);
             if (b.gateHp[b.Active]==0)
                 Text(Box(r,0,114,474,52),"Koszary utracone  ·  fale co 17 s",Red,18);
@@ -177,6 +177,7 @@ public partial class BattleHud
         }
     }
 
+    static string Guard(Battle b) => b.magic[0].Choice==Perk.Halberds ? "2 włóczników" : "2 piechurów";
     static readonly string[] Support={"Bez wsparcia","1 ciężki piechur","1 ciężki piechur   ·   1 mag","1 ciężki piechur   ·   1 mag   ·   1 gryf"};
     static readonly string[] Next={"II   +1 ciężki piechur","III   +1 mag","IV   +1 jeździec gryfa","Najwyższy poziom"};
 
@@ -227,7 +228,7 @@ public partial class BattleHud
     void Help(Battle b, Aid aid, string title)
     {
         float y = 6 + (int)aid*57;
-        int cost = Battle.Price(aid), wait = b.Cooldown(0,aid,b.lane);
+        int cost = b.Price(0,aid), wait = b.Cooldown(0,aid,b.lane);
         int missing = cost-b.economies[0].Gold;
         Text(Box(Shop,4,y,216,52),title,Color.white,title.Contains("\n")?15:17);
         var r = Box(Shop,224,y,244,52);

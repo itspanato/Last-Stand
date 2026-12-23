@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c72ad1df368f5f04ca7565d408f084c4, type: 3}
+  m_Name: Type5
+  m_EditorClassIdentifier: Assembly-CSharp::UnitProfile
+  values:
+    label: "W\u0142\xF3cznik"
+    maxHp: 180
+    damage: 20
+    armor: 0
+    moveSpeed: 1.9
+    attackInterval: 1.1
+    range: 1.6
+    detection: 5
+    projectileSpeed: 0
+    splash: 0
+    flying: 0
+    damageType:
+      rid: 5955633915540275200
+    armorType:
+      rid: 5955633915540275201
+  references:
+    version: 2
+    RefIds:
+    - rid: 5955633915540275200
+      type: {class: MediumDamage, ns: , asm: Assembly-CSharp}
+      data: 
+    - rid: 5955633915540275201
+      type: {class: MediumArmor, ns: , asm: Assembly-CSharp}
+      data: 

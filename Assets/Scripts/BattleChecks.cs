@@ -13,6 +13,7 @@ public static class BattleChecks
         CheckCamps();
         CheckWarCamps();
         CheckBanner();
+        CheckHalberds();
         CheckTechnologies();
         CheckTowers();
         CheckGriffins();
@@ -102,7 +103,7 @@ public static class BattleChecks
     {
         var b=new Battle(four:true);
         Require(b,!b.Choose(0,Perk.Order) && !b.Choose(0,Perk.Crossbows) && !b.Choose(0,Perk.Priests) &&
-            !b.Choose(0,Perk.Halberds) && b.Choosing && b.Choose(0,Perk.Camps),"Tylko gotowe perki");
+            b.Choosing && b.Choose(0,Perk.Camps),"Tylko gotowe perki");
         b.autoWaves=false;
         b.ClearUnits();
         for(int i=0;i<60;i++) b.economies[0].PayIncome();
@@ -174,6 +175,35 @@ public static class BattleChecks
         b.Step(Dt);
         b.Step(Dt);
         Require(b,!near.banner && near.Damage==15 && b.ReturnIn(0)==10,"Śmierć bohatera i szybszy powrót");
+    }
+
+    static void CheckHalberds()
+    {
+        var b=new Battle(four:true);
+        Require(b,b.magic[2].Choice==Perk.Halberds && b.Choose(0,Perk.Halberds) && b.units.Count==54,"Gwardia od pierwszej fali");
+        for(int l=0;l<3;l++)
+            Require(b,b.units.FindAll(u=>u.team==0 && u.lane==l && u.Halberdier && u.hp==180 && u.Damage==20).Count==2 &&
+                b.units.FindAll(u=>u.team==0 && u.lane==l && u.kind==1).Count==2,"Dwóch włóczników i dwóch łuczników");
+        var guard=b.units.Find(u=>u.Halberdier && u.team==0);
+        Require(b,b.Buy(0,Upgrade.Melee) && guard.Damage==22,"Walka wręcz u włócznika");
+        while(b.economies[0].Gold<175) b.economies[0].PayIncome();
+        int gold=b.economies[0].Gold;
+        b.ClearUnits();
+        Require(b,b.Support(0,Aid.Guards) && b.economies[0].Gold==gold-85 && b.units.FindAll(u=>u.Halberdier).Count==2 &&
+            b.units.Count==3 && b.Price(1,Aid.Guards)==75,"Posiłki gwardii");
+
+        b=new Battle(opponent:Opening.Army) { autoWaves=false };
+        Require(b,b.Choose(0,Perk.Halberds) && b.units.Count==9,"Gwardia w pojedynku");
+        System.Array.Clear(b.counts,0,b.counts.Length);
+        foreach(int kind in new[]{0,2})
+        {
+            b.ClearUnits();
+            guard=Add(b,0,0,0);
+            var target=Add(b,1,kind,1.5f);
+            int before=target.hp;
+            b.Step(Dt);
+            Require(b,before-target.hp==(kind==2?30:20),"Premia przeciw dużym celom");
+        }
     }
 
     static void CheckTechnologies()
@@ -466,10 +496,10 @@ public static class BattleChecks
     static void CheckFronts()
     {
         var b=new Battle(four:true);
-        Require(b,b.units.Count==60 && b.economies.Length==4,"Cztery armie");
+        Require(b,b.units.Count==57 && b.economies.Length==4,"Cztery armie");
         for(int t=0;t<4;t++)
             for(int l=0;l<3;l++)
-                Require(b,b.units.FindAll(u=>u.team==t && u.lane==l && u.dest==(t+l+1)%4).Count==5,
+                Require(b,b.units.FindAll(u=>u.team==t && u.lane==l && u.dest==(t+l+1)%4).Count==(t==2?4:5),
                     "Trzy niezależne linie");
         Require(b,b.Buy(0,Upgrade.Barracks,2) && b.economies[0].Gold==0,"Koszary prawe");
         b.Step(10);

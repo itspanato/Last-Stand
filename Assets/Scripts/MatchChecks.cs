@@ -8,11 +8,11 @@ public partial class Battle
     public static void CheckFullMatches(UnitStats[] profiles)
     {
         var b=new Battle(profiles,four:true);
-        foreach(var perk in new[]{ Perk.Camps, Perk.Banner })
+        foreach(var perk in new[]{ Perk.Camps, Perk.Banner, Perk.Halberds })
         {
-            if(!b.Choosing || b.units.Count!=60 || b.elapsed!=0 || b.economies[0].Gold!=Economy.StartGold ||
+            if(!b.Choosing || b.units.Count!=57 || b.elapsed!=0 || b.economies[0].Gold!=Economy.StartGold ||
                 b.magic[0].Mana!=60 || b.heroes[0].Recruited || b.Owned(0)!=0 ||
-                b.PeakUnits!=60 || b.selected!=null || b.shots.Count!=0 || !b.Choose(0,perk))
+                b.PeakUnits!=57 || b.selected!=null || b.shots.Count!=0 || !b.Choose(0,perk))
                 throw new InvalidOperationException("Niepełny reset meczu");
             var player=new Commander(0,Opening.Army);
             for(int second=0;second<2400 && !b.Ended;second++)

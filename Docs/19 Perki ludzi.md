@@ -3,9 +3,9 @@
 [[00 Projekt gry|Spis treści]] · [[18 Ludzie]] · [[14 Mana i perki 0.0.8]] · [[15 Obozy i balans 0.0.9]]
 
 > [!note] Wersja robocza · 23 grudnia 2026
-> Na gałęzi `feature/perki-ludzi` są już **Wojenne Obozy** i **Sztandar Króla** oraz ekran wyboru 6 perków. Pozostałe cztery czekają na ulepszenia. Wszystkie liczby są startowe, do testów. Opis stanu gry i braków dotyczy wersji 0.1.0, sprzed tych zmian.
+> Na gałęzi `feature/perki-ludzi` są już **Wojenne Obozy**, **Sztandar Króla** i **Gwardia Królewska** oraz ekran wyboru 6 perków. Pozostałe trzy czekają na ulepszenia. Wszystkie liczby są startowe, do testów. Opis stanu gry i braków dotyczy wersji 0.1.0, sprzed tych zmian.
 >
-> Wojenne Obozy działają tylko w Last Stand, bo w pojedynku nie ma obozów. Na próbę czerwoni grają Obozami, a złoci i zieloni Sztandarem.
+> Wojenne Obozy działają tylko w Last Stand, bo w pojedynku nie ma obozów. Na próbę czerwoni grają Obozami, złoci Gwardią, a zieloni Sztandarem.
 
 ## Zasady wspólne
 
@@ -65,14 +65,16 @@
 | | Piechur (jest) | Włócznik |
 | --- | ---: | ---: |
 | Liczba w fali | 3 | 2 |
-| Życie | 150 | 240 |
-| Obrażenia / odstęp ataku | 15 / 0,85 s | 26 / 1,1 s |
+| Życie | 150 | 180 |
+| Obrażenia / odstęp ataku | 15 / 0,85 s | 20 / 1,1 s |
 | Zasięg | 1 | 1,6 |
-| Życie w fali razem | 450 | 480 |
+| Życie w fali razem | 450 | 360 |
 
 - **Na duże cele.** +50% obrażeń przeciw ciężkiej piechocie, rycerzom i bohaterom.
-- Posiłki to 2 włóczników i łucznik za **100 zamiast 75 złota**, bo taki oddział jest wyraźnie silniejszy.
+- Posiłki to 2 włóczników i łucznik za **85 zamiast 75 złota**, bo taki oddział jest wyraźnie silniejszy.
 - Włócznik nie przejmuje obozów.
+
+Pierwsze liczby (240 życia i 26 obrażeń) wygrywały w symulacji 26 z 48 meczów, dlatego są niższe.
 
 ## 5. Wojenne Obozy
 

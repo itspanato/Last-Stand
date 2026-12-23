@@ -84,7 +84,7 @@ public sealed class UnitCard
             Label(Box(14,286,294,26),"Pancerz "+v.armor+"  Bonus +"+(f.armorBonus+f.PerkArmor)+
                 (f.Fortified?"  Hart +2":""),Gold);
             string skill=f.kind==3?$"Mana {f.mana}/30 · Wybuch +15":
-                f.kind==2?"Hart +2 przy HP do 50%":
+                f.Halberdier?"+50% na ciężkich i bohaterów":f.kind==2?"Hart +2 przy HP do 50%":
                 v.flying?"Lata: piechota go nie dosięga":
                 f.kind==Hero.Kind && f.buff>0?$"Okrzyk +5  ·  {Mathf.CeilToInt(f.buff)} s":
                 "";

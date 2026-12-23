@@ -2,7 +2,7 @@ public enum Aid { Castle, Barracks, Guards }
 
 public partial class Battle
 {
-    public const int Griffin = 4;
+    public const int Griffin = 4, HalberdStats = 5;
     public const int CastleBase = 2400, BarracksBase = 1200, Salvage = 75, CastleSalvage = 200, Repair = 400;
     // The free sandbox keeps its original single base.
     public int CastleMax(int t) => economies==null ? 1200 : CastleBase*(10+economies[t].Walls)/10;
@@ -73,7 +73,7 @@ public partial class Battle
     public float UntilWave => SecondsLeft(Active);
     public float SecondsLeft(int t) => Period(t) - waveTicks[t]/30f;
     float Period(int t) => economies != null && gateHp[t]==0 ? interval+7 : interval;
-    public static int Price(Aid aid) => aid == Aid.Guards ? 75 : 40;
+    public int Price(int t,Aid aid) => aid != Aid.Guards ? 40 : magic[t].Choice == Perk.Halberds ? 85 : 75;
     int Timer(int t,Aid aid,int l) => aid==Aid.Barracks ? Slot(t,l) : t;
     // Remaining reinforcement delay in fixed units. Camps speed up recovery, also midway.
     const int GuardStep=2520, GuardDelay=540*GuardStep;
@@ -125,7 +125,7 @@ public partial class Battle
 
     public bool Support(int t, Aid aid,int l=0)
     {
-        if(!CanAid(t,aid,l) || !economies[t].Spend(Price(aid))) return false;
+        if(!CanAid(t,aid,l) || !economies[t].Spend(Price(t,aid))) return false;
         if(aid==Aid.Guards) guardWork[t]=GuardDelay;
         else ready[Timer(t,aid,l),(int)aid]=ticks+30*12;
         if(aid==Aid.Guards) Spawn(t,true,l);

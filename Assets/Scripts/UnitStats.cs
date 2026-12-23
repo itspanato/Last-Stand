@@ -53,6 +53,8 @@ public class UnitStats
         new UnitStats { label="Łucznik", maxHp=75, damage=12, moveSpeed=1.9f, attackInterval=1.1f, range=6, detection=7, projectileSpeed=12 },
         new UnitStats { label="Ciężka piechota", maxHp=350, damage=25, moveSpeed=1.6f, attackInterval=1.4f, range=1.1f, detection=5 },
         new UnitStats { label="Mag", maxHp=60, damage=30, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f },
-        new UnitStats { label="Jeździec gryfa", maxHp=260, damage=32, moveSpeed=2.6f, attackInterval=1.3f, range=1.4f, detection=6, flying=true }
+        new UnitStats { label="Jeździec gryfa", maxHp=260, damage=32, moveSpeed=2.6f, attackInterval=1.3f, range=1.4f, detection=6, flying=true },
+        // Replaces the footman when the side picks the Royal Guard.
+        new UnitStats { label="Włócznik", maxHp=180, damage=20, moveSpeed=1.9f, attackInterval=1.1f, range=1.6f, detection=5 }
     };
 }

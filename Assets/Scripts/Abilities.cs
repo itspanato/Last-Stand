@@ -24,7 +24,7 @@ public partial class Battle
 
     public const float BannerRadius=6;
     // The remaining perks need new units. Camps exist only on the four-sided map.
-    public bool Available(Perk perk) => perk==Perk.Banner || (perk==Perk.Camps && four);
+    public bool Available(Perk perk) => perk==Perk.Banner || perk==Perk.Halberds || (perk==Perk.Camps && four);
 
     public bool Choose(int team,Perk perk)
     {
@@ -32,6 +32,13 @@ public partial class Battle
            !Available(perk) || magic[team].Choice!=Perk.None) return false;
         magic[team].Choice=perk;
         foreach(var f in units) if(f.team==team) f.perk=perk;
+        if(perk==Perk.Halberds)
+        {
+            // The opening wave is already on the board, so send it again with the new troops.
+            units.RemoveAll(f => f.team==team);
+            ApplyUpgrades(team);
+            for(int l=0;l<Lanes;l++) Spawn(team,false,l);
+        }
         return true;
     }
 

@@ -84,7 +84,7 @@ public sealed class Commander
     bool AidOrder(Battle b,Aid aid,int l,string reason)
     {
         if(!b.CanAid(team,aid,l)) return false;
-        Cost=Battle.Price(aid);
+        Cost=b.Price(team,aid);
         Focus=aid==Aid.Castle?-1:l;
         Goal=Name(b,SupportNames[(int)aid],Focus);
         Reason=reason;
@@ -106,7 +106,7 @@ public sealed class Commander
             if(hp>0 && hp*3<=b.BarracksMax(team)*2 && AidOrder(b,Aid.Barracks,danger,"Ostrzał koszar")) return;
             if(fronts[danger].close && fronts[danger].pressure>=45 &&
                AidOrder(b,Aid.Guards,danger,hp==0?"Otwarta droga do zamku":"Przewaga wroga")) return;
-            if(b.Cooldown(team,Aid.Guards)<=3) Reserve=Battle.Price(Aid.Guards);
+            if(b.Cooldown(team,Aid.Guards)<=3) Reserve=b.Price(team,Aid.Guards);
         }
 
         int damaged=-1;
@@ -116,7 +116,7 @@ public sealed class Commander
             if(h*3<=b.BarracksMax(team)*2 && b.CanAid(team,Aid.Barracks,l) &&
                (damaged<0 || h<b.gateHp[b.Slot(team,damaged)])) damaged=l;
         }
-        if(damaged>=0 && wallet.Gold>=Reserve+Battle.Price(Aid.Barracks) &&
+        if(damaged>=0 && wallet.Gold>=Reserve+b.Price(team,Aid.Barracks) &&
             AidOrder(b,Aid.Barracks,damaged,"Odbudowa obrony")) return;
 
         var hero=b.heroes[team];
@@ -178,7 +178,7 @@ public sealed class Commander
         }
         // Camps make reinforcements worth buying. Alternate them with permanent upgrades.
         if(warCamps && !supported && b.CampBonus(team)>0 && wallet.Market>0 && danger<0 && push>=0 &&
-           wallet.Gold>=Battle.Price(Aid.Guards) && AidOrder(b,Aid.Guards,push,"Siła obozów"))
+           wallet.Gold>=b.Price(team,Aid.Guards) && AidOrder(b,Aid.Guards,push,"Siła obozów"))
         {
             supported=true;
             return;
@@ -196,7 +196,7 @@ public sealed class Commander
             }
             return;
         }
-        if(danger<0 && push>=0 && wallet.Gold>=2*Battle.Price(Aid.Guards) &&
+        if(danger<0 && push>=0 && wallet.Gold>=2*b.Price(team,Aid.Guards) &&
            AidOrder(b,Aid.Guards,push,"Wsparcie natarcia")) return;
         Cost=0;
         Goal="Obserwacja";

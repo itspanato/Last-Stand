@@ -8,7 +8,7 @@ public partial class BattleHud
         "Rycerze zamiast ciężkiej piechoty.\nSzarżują i ogłuszają.",
         "Kusznicy zamiast łuczników.\nBełt przebija do 3 wrogów.",
         "Kapłani zamiast magów.\nLeczą rannych.",
-        "Włócznicy zamiast piechurów.\nMocni na duże cele.",
+        "2 włóczników zamiast 3 piechurów.\n+50% na ciężkich i bohaterów.",
         "Każdy obóz: posiłki +10% siły\ni o 10% częściej. Najwyżej 3 obozy.",
         "Wokół bohatera +2 ataku, +1 pancerza.\nBohater wraca po 10 s."
     };
@@ -28,7 +28,7 @@ public partial class BattleHud
             float x=12+412*(i%2),y=74+106*(i/2);
             bool open=b.Available(perk);
             if(Button(Box(r,x,y,404,98),"",Key,open)) b.Choose(0,perk);
-            if(open) Fill(Box(r,x,y,5,98),Gold);
+            Fill(Box(r,x,y,open?5:404,98),open?Gold:Slate);
             string state=open?"":perk==Perk.Camps?"  ·  tylko Last Stand":"  ·  wkrótce";
             Text(Box(r,x+8,y+6,390,34),Perks[i+1]+state,open?Gold:Muted,20);
             Text(Box(r,x+8,y+40,390,52),Effects[i],open?Color.white:Muted,16);

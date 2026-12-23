@@ -8,6 +8,9 @@ public class Fighter
     public int armorBonus, mana;
     public float healFlash;
     public Perk perk;
+    public bool Halberdier => perk==Perk.Halberds && kind==0;
+    public bool Large => kind==2 || kind==Hero.Kind;
+    public int Model => Halberdier ? Hero.Kind+1 : kind;
     public bool banner;
     public int camps, mastery;
     public bool Fortified => perk!=Perk.None && kind==2 && hp*2<=stats.maxHp;
@@ -137,7 +140,7 @@ public partial class Battle
         var e = economies[team];
         if(!four)
         {
-            counts[team, 0] = 3;
+            counts[team, 0] = magic[team].Choice == Perk.Halberds ? 2 : 3;
             counts[team, 1] = 2;
             counts[team, 2] = e.Barracks >= 2 ? 1 : 0;
             counts[team, 3] = e.Barracks >= 3 ? 1 : 0;
@@ -168,7 +171,7 @@ public partial class Battle
             if (u.team == team && u.lane==l) free--;
 
         int Count(int k) => reinforcement ? guards[k] : !four ? counts[team,k] :
-            k==0 ? 3 : k==1 ? 2 : economies[team].Level(l)>=k ? 1 : 0;
+            k==0 ? (magic[team].Choice==Perk.Halberds ? 2 : 3) : k==1 ? 2 : economies[team].Level(l)>=k ? 1 : 0;
         int camps = reinforcement ? CampBonus(team) : 0;
         int total = 0;
         for (int k = 0; k <= Griffin; k++)
@@ -181,7 +184,8 @@ public partial class Battle
         {
             if (round >= Count(kind) || i >= total) continue;
             int columns = Math.Min(7, total - i / 7 * 7);
-            var profile = camps > 0 ? stats[kind].Strengthened(camps) : stats[kind];
+            var profile = stats[kind==0 && magic[team].Choice==Perk.Halberds ? HalberdStats : kind];
+            if (camps > 0) profile = profile.Strengthened(camps);
             units.Add(new Fighter {
                 id = ++nextId, team = team, kind = kind, stats = profile, camps = camps, attacker=four?team:1-team,
                 hp = profile.maxHp, bonus = bonus[team],
@@ -259,7 +263,7 @@ public partial class Battle
                 if(u.team==0) playerLosses++;
                 economies?[u.attacker].Reward(u.kind,NearHome(u.attacker,u));
                 impacts.Add(new Impact { x = u.x, z = u.z, radius = 0.55f,
-                    team = u.team, kind = u.kind, death = true });
+                    team = u.team, kind = u.Model, death = true });
                 if (selected == u) selected = null;
                 units.RemoveAt(i);
             }
@@ -344,7 +348,7 @@ public partial class Battle
             shots.Add(new Shot { x = u.x, z = u.z, team = u.team, kind = u.kind,
                 target = target, gate = gate, slot=slot, tx=tx, tz=tz, damage = u.Damage+(empowered?15:0), type = s.damageType, empowered=empowered,
                 speed = s.projectileSpeed, splash = s.splash });
-        else Strike(u.team, u.kind, target, tx, tz, u.Damage, s.damageType, s.splash, gate,slot);
+        else Strike(u.team, u.kind, target, tx, tz, u.Halberdier && target?.Large==true ? u.Damage*3/2 : u.Damage, s.damageType, s.splash, gate,slot);
     }
 
     bool Fly(Shot shot)
