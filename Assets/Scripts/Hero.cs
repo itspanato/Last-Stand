@@ -1,7 +1,7 @@
 // One progression record per side. The body is replaced on every summon.
 public sealed class Hero
 {
-    public const int Kind=4, MaxLevel=8, ReturnSeconds=15, BannerReturn=10;
+    public const int Kind=5, MaxLevel=8, ReturnSeconds=15, BannerReturn=10;
     public Fighter Body { get; internal set; }
     public int Level { get; private set; } = 1;
     public int Xp { get; private set; }
@@ -19,9 +19,9 @@ public sealed class Hero
         if(Level>=MaxLevel || ++Xp<Required) return;
         Xp=0;
         Level++;
-        Stats.maxHp+=45;
-        Body.hp+=45;
-        Stats.damage+=4;
+        Stats.maxHp+=60;
+        Body.hp+=60;
+        Stats.damage+=6;
         if(Level%2==0) Stats.armor++;
     }
 }
@@ -49,8 +49,9 @@ public partial class Battle
         if(!economies[team].Spend(h.Price)) return false;
         var f=new Fighter {
             id=++nextId,team=team,perk=magic[team].Choice,kind=Hero.Kind,stats=h.Stats,hp=h.Stats.maxHp,
-            bonus=bonus[team],armorBonus=economies[team].Armor,x=team==0?-12:12
+            x=team==0?-12:12
         };
+        Equip(f);
         if(four) Deploy(f,line,true);
         h.Body=f;
         h.Recruited=true;

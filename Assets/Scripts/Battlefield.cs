@@ -15,7 +15,7 @@ public partial class Battlefield
     };
     readonly Transform root = new GameObject("Battlefield").transform;
     readonly Material material;
-    readonly Mesh[,,] soldiers = new Mesh[4,5,3];
+    readonly Mesh[,,] soldiers = new Mesh[4,Hero.Kind+1,3];
     sealed class View
     {
         public MeshFilter filter;
@@ -25,6 +25,7 @@ public partial class Battlefield
     }
     readonly List<View> pool = new List<View>(128);
     float lastTime;
+    const float Altitude=1.5f;
     static readonly Vector3[] circle = MakeCircle();
     static Vector3[] MakeCircle()
     {
@@ -210,6 +211,23 @@ public partial class Battlefield
         var g=new Geometry();
         int dir=t==0?1:-1, cloth=flash==2?White:flash==1?Gold:Team(t);
         int trim=t==0?Navy:Wine;
+        if(kind==Battle.Griffin)
+        {
+            // Wide wings keep the silhouette readable from the match camera.
+            g.Box(0,.42f,0,.95f,.36f,.4f,flash>0?cloth:Sand);
+            g.Box(-dir*.62f,.46f,0,.42f,.12f,.14f,Bark);
+            g.Round(dir*.52f,.56f,0,.22f,.36f,.75f,6,flash>0?cloth:White);
+            g.Box(dir*.78f,.72f,0,.24f,.12f,.14f,Gold);
+            for(int side=-1;side<=1;side+=2)
+            {
+                g.Box(0,.62f,side*.55f,.56f,.09f,.72f,flash>0?cloth:Chalk);
+                g.Box(-dir*.12f,.7f,side*1.08f,.4f,.08f,.5f,Team(t));
+                g.Box(dir*.3f,.16f,side*.16f,.12f,.24f,.12f,Gold);
+            }
+            g.Round(-dir*.08f,.6f,0,.2f,.4f,.9f,8,cloth);
+            g.Round(-dir*.08f,1,0,.2f,.24f,.6f,8,flash==2?White:Steel);
+            return g.Finish();
+        }
         bool heavy=kind==2;
         float r=heavy?.46f:kind==1?.24f:.31f;
         g.Box(0,.17f,0,r,.32f,r*1.35f,Ink);
@@ -302,14 +320,14 @@ public partial class Battlefield
         if(b.four) FrontBars(b,right,up);
         else for(int t=0;t<2;t++)
         {
-            Bar(new Vector3(t==0?-14:14,6.2f,0),right*3.8f,up*.34f,b.hp[t]/1200f,t);
+            Bar(new Vector3(t==0?-14:14,6.2f,0),right*3.8f,up*.34f,b.hp[t]/(float)b.CastleMax(t),t);
             bool standing = b.economies!=null && b.gateHp[t]>0;
             if (barracks[t].activeSelf!=standing) barracks[t].SetActive(standing);
             bool ruined = b.economies!=null && !standing;
             if (rubble[t].activeSelf!=ruined) rubble[t].SetActive(ruined);
             if (standing)
                 Bar(new Vector3(t==0?-Battle.GateX:Battle.GateX,3,BarracksCenter.z),
-                    right*3.5f,up*.3f,b.gateHp[t]/(float)Battle.BarracksMax,t);
+                    right*3.5f,up*.3f,b.gateHp[t]/(float)b.BarracksMax(t),t);
         }
         int count=0;
         foreach(var f in b.units)
@@ -337,7 +355,7 @@ public partial class Battlefield
             float lean=attack*(f.kind==1?-.12f:f.kind==3?.07f:.23f);
             var tr=v.filter.transform;
             var facing=b.four?Quaternion.Euler(0,f.yaw+(dir<0?180:0),0):Quaternion.identity;
-            tr.localPosition=pos+facing*new Vector3(dir*lean,.075f*Mathf.Abs(walk),0);
+            tr.localPosition=pos+facing*new Vector3(dir*lean,.075f*Mathf.Abs(walk)+(f.stats.flying?Altitude+.12f*Mathf.Sin(3*b.elapsed+f.id):0),0);
             tr.localRotation=facing*Quaternion.Euler(walk*7,walk*5,-dir*lean*65);
             bool hero=f.kind==Hero.Kind;
             tr.localScale=Vector3.one*(hero?1.42f:1);
@@ -364,7 +382,7 @@ public partial class Battlefield
                 float y=Mathf.Repeat(b.elapsed*1.6f,1);
                 Face(bars,pos+right*.49f+Vector3.up*(.45f+y),right*.06f,up*.14f,Gold);
             }
-            float height=hero?2.36f:f.kind==3?1.92f:f.kind==2?1.68f:1.53f;
+            float height=hero?2.36f:f.kind==3?1.92f:f.kind==2?1.68f:f.stats.flying?Altitude+1.4f:1.53f;
             var anchor=pos+Vector3.up*height;
             if(selected) Face(bars,anchor+up*(.29f*zoom),right*.13f*zoom,up*.1f*zoom,Mint);
             Bar(anchor,right*(hero?1.65f:.87f),up*(.15f*zoom),f.hp/(float)Mathf.Max(1,f.stats.maxHp),f.team);
@@ -373,7 +391,7 @@ public partial class Battlefield
         {
             float p=Mathf.Clamp01(shot.progress);
             bool magic=shot.kind==3;
-            float h=Mathf.Lerp(magic?1.4f:.82f,.7f,p)+4*p*(1-p)*(magic?.65f:1.35f);
+            float h=Mathf.Lerp(shot.tower?3.4f:magic?1.4f:.82f,shot.target?.stats.flying==true?Altitude+.5f:.7f,p)+4*p*(1-p)*(shot.tower?.4f:magic?.65f:1.35f);
             var pos=new Vector3(shot.x,h,shot.z);
             float dir=shot.team==0?1:-1;
             var trail=b.four ? new Vector3((shot.target?.x??shot.tx)-shot.x,0,(shot.target?.z??shot.tz)-shot.z).normalized*.21f : Vector3.right*dir*.21f;

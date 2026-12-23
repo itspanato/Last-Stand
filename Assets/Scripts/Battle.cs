@@ -9,7 +9,7 @@ public class Fighter
     public float healFlash;
     public Perk perk;
     public bool banner;
-    public int camps;
+    public int camps, mastery;
     public bool Fortified => perk!=Perk.None && kind==2 && hp*2<=stats.maxHp;
     public int PerkArmor => banner ? 1 : 0;
     public int PerkAttack => banner ? 2 : 0;
@@ -19,7 +19,7 @@ public class Fighter
     public int Armor => stats.armor + armorBonus + PerkArmor + (Fortified?2:0);
     public UnitStats stats;
     public string state = "Marsz";
-    public int Damage { get { return Math.Max(0, stats.damage + bonus + PerkAttack + (buff > 0 ? 5 : 0)); } }
+    public int Damage { get { return Math.Max(0, ((stats.damage + bonus + PerkAttack + (buff > 0 ? 5 : 0))*(100+4*mastery)+50)/100); } }
     internal float cooldown, moveX, moveZ;
     internal int incoming;
 }
@@ -29,7 +29,7 @@ public class Shot
     public int team, kind;
     public float x, z, progress;
     internal Fighter target;
-    internal bool gate, empowered;
+    internal bool gate, empowered, tower;
     internal int slot;
     internal float tx,tz;
     internal float speed, splash;
@@ -47,21 +47,21 @@ public class Impact
 public partial class Battle
 {
     public UnitStats[] stats;
-    public int[,] counts = { { 3, 2, 1, 1 }, { 3, 2, 1, 1 } };
+    public int[,] counts = { { 3, 2, 1, 1, 0 }, { 3, 2, 1, 1, 0 } };
     public int[] kills = new int[4], dealt = new int[4], bonus = new int[4];
     public int playerLosses;
     public bool autoWaves = true, immortal;
     public Fighter selected;
     public int collision = 1;
     public float interval = 6, elapsed;
-    public int[] hp = { 1200, 1200, 1200, 1200 };
+    public int[] hp = new int[4];
     public List<Fighter> units = new List<Fighter>();
     public List<Shot> shots = new List<Shot>();
     public List<Impact> impacts = new List<Impact>();
 
     const int TeamLimit = 100;
     const float Dt = 1f / 30f, Diameter = 0.72f;
-    static readonly int[] SpawnOrder = { 2, 0, 1, 3 };
+    static readonly int[] SpawnOrder = { 2, 0, 1, 3, Griffin };
     int nextId, ticks;
     readonly TargetGrid grid;
     public int PeakUnits { get; private set; }
@@ -83,6 +83,7 @@ public partial class Battle
         {
             economies=new Economy[Sides];
             for(int t=0;t<Sides;t++) economies[t]=new Economy();
+            interval=10;
         }
         Reset();
     }
@@ -102,12 +103,11 @@ public partial class Battle
         for(int t=0;t<Sides;t++) heroes[t]=new Hero();
         lane=four?1:0;
         eliminated=playerLosses=0;
-        for(int t=0;t<Sides;t++) { hp[t]=1200; kills[t]=dealt[t]=0; }
+        for(int t=0;t<Sides;t++) kills[t]=dealt[t]=0;
         elapsed = 0;
         pending = 0;
         ticks = nextId = 0;
         random = new Random(17);
-        ResetDefense();
         ResetCamps();
         for(int t=0;t<Sides;t++) magic[t]=new Magic();
         if (economies != null)
@@ -116,6 +116,7 @@ public partial class Battle
                 economies[t].Reset();
                 ApplyUpgrades(t);
             }
+        ResetDefense();
         for(int t=0;t<Sides;t++)
             for(int l=0;l<Lanes;l++) Spawn(t,false,l);
         if(economies!=null) StartCommanders();
@@ -126,6 +127,7 @@ public partial class Battle
     {
         if (item == Upgrade.Barracks && gateHp[Slot(team,l)]==0) return false;
         if (economies == null || Ended || hp[team]<=0 || !economies[team].Buy(item,l)) return false;
+        if (item == Upgrade.Walls) Reinforce(team);
         ApplyUpgrades(team);
         return true;
     }
@@ -139,14 +141,21 @@ public partial class Battle
             counts[team, 1] = 2;
             counts[team, 2] = e.Barracks >= 2 ? 1 : 0;
             counts[team, 3] = e.Barracks >= 3 ? 1 : 0;
+            counts[team, Griffin] = e.Barracks >= 4 ? 1 : 0;
         }
-        bonus[team] = e.Attack;
         foreach (var u in units)
             if (u.team == team)
             {
-                u.bonus = e.Attack;
-                u.armorBonus = e.Armor;
+                Equip(u);
             }
+    }
+
+    void Equip(Fighter u)
+    {
+        var e = economies[u.team];
+        u.bonus = e.Bonus(u.kind);
+        u.armorBonus = e.Armor;
+        u.mastery = u.kind == Hero.Kind ? 0 : e.Mastery;
     }
 
     public void Spawn(int team) => Spawn(team,false);
@@ -162,7 +171,7 @@ public partial class Battle
             k==0 ? 3 : k==1 ? 2 : economies[team].Level(l)>=k ? 1 : 0;
         int camps = reinforcement ? CampBonus(team) : 0;
         int total = 0;
-        for (int k = 0; k < 4; k++)
+        for (int k = 0; k <= Griffin; k++)
             total += Math.Max(0, Math.Min(50, Count(k)));
         total = Math.Min(total, free);
         int i = 0;
@@ -176,12 +185,12 @@ public partial class Battle
             units.Add(new Fighter {
                 id = ++nextId, team = team, kind = kind, stats = profile, camps = camps, attacker=four?team:1-team,
                 hp = profile.maxHp, bonus = bonus[team],
-                armorBonus = economies?[team].Armor ?? 0,
                 perk=magic[team].Choice, mana=economies!=null && kind==3 ? 30 : 0,
                 x = (team == 0 ? -1 : 1) * (12f - i / 7 * 0.74f),
                 z = (i % 7 - (columns - 1) * 0.5f) * 0.79f
                     + (float)random.NextDouble() * 0.16f - 0.08f
             });
+            if(economies!=null) Equip(units[units.Count-1]);
             if(four) Deploy(units[units.Count-1],l,reinforcement);
             i++;
         }
@@ -213,6 +222,7 @@ public partial class Battle
         {
             for(int t=0;t<Sides;t++) if(hp[t]>0) economies[t].PayIncome();
             Regenerate();
+            FireTowers();
         }
         for (int i = impacts.Count - 1; i >= 0; i--)
         {
@@ -247,7 +257,7 @@ public partial class Battle
             {
                 kills[u.attacker]++;
                 if(u.team==0) playerLosses++;
-                economies?[u.attacker].Reward(u.kind);
+                economies?[u.attacker].Reward(u.kind,NearHome(u.attacker,u));
                 impacts.Add(new Impact { x = u.x, z = u.z, radius = 0.55f,
                     team = u.team, kind = u.kind, death = true });
                 if (selected == u) selected = null;
@@ -273,7 +283,7 @@ public partial class Battle
     void Plan(Fighter u)
     {
         var s = u.stats;
-        u.bonus = bonus[u.team];
+        if(economies==null) u.bonus = bonus[u.team];
         u.healFlash=Math.Max(0,u.healFlash-Dt*1.5f);
         u.hit = Math.Max(0, u.hit - Dt * 5);
         u.attack = Math.Max(0, u.attack - Dt * 4);
@@ -287,7 +297,7 @@ public partial class Battle
         var candidates=four && !defend ? grid.Candidates(u,units) : units;
         foreach (var v in candidates)
         {
-            if (v.team == u.team) continue;
+            if (v.team == u.team || (v.stats.flying && !s.HitsAir)) continue;
             float dx = v.x - u.x, dz = v.z - u.z;
             if (four && !defend && (dx>s.detection || dx< -s.detection || dz>s.detection || dz< -s.detection)) continue;
             float d = dx * dx + dz * dz;
@@ -368,6 +378,7 @@ public partial class Battle
         if (target == null)
         {
             int enemy = slot%Sides;
+            damage = SiegeDamage(enemy,damage);
             if (gate)
             {
                 if (gateHp[slot]==0) return;
@@ -413,6 +424,7 @@ public partial class Battle
             for (int j = i + 1; j < units.Count; j++)
             {
                 var b = units[j];
+                if (a.stats.flying != b.stats.flying) continue;
                 float x = b.x - a.x;
                 if (Math.Abs(x) >= Diameter) continue;
                 float z = b.z - a.z;

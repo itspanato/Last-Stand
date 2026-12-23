@@ -2,17 +2,77 @@ public enum Aid { Castle, Barracks, Guards }
 
 public partial class Battle
 {
-    public const int BarracksMax = 600, Salvage = 60;
+    public const int Griffin = 4;
+    public const int CastleBase = 2400, BarracksBase = 1200, Salvage = 30, Repair = 400;
+    // The free sandbox keeps its original single base.
+    public int CastleMax(int t) => economies==null ? 1200 : CastleBase*(10+economies[t].Walls)/10;
+    public int BarracksMax(int t) => economies==null ? 600 : BarracksBase*(10+economies[t].Walls)/10;
+
+    // Castle archers cover the barracks. They tire between minutes 12 and 15, so a match cannot stall.
+    public const int TowerDamage = 40, TowerTargets = 3;
+    public float TowerRange => four ? 11 : 8;
+    float Fatigue => System.Math.Max(0,(ticks/30f-720)/180);
+    public int TowerPower(int t) =>
+        (int)((TowerDamage+4*economies[t].Tech(Upgrade.Ranged))*System.Math.Max(0,1-Fatigue));
+    float HomeX(int t) => four ? X(t) : t==0 ? -14 : 14;
+    float HomeZ(int t) => four ? Z(t) : 0;
+    bool NearHome(int t,Fighter f) => four ? Distance2(f,X(t),Z(t))<196 : (t==0 ? -f.x : f.x)>=7;
+
+    void FireTowers()
+    {
+        for(int t=0;t<Sides;t++)
+        {
+            int damage=TowerPower(t);
+            if(hp[t]<=0 || damage<=0) continue;
+            float x=HomeX(t), z=HomeZ(t), limit=TowerRange*TowerRange, after=-1;
+            int last=-1;
+            for(int n=0;n<TowerTargets;n++)
+            {
+                // Next nearest enemy. The id breaks ties and prevents a repeated target.
+                Fighter target=null;
+                float best=limit;
+                foreach(var f in units)
+                {
+                    if(f.team==t || f.hp<=0) continue;
+                    float d=Distance2(f,x,z);
+                    if(d>limit || d<after || (d==after && f.id<=last)) continue;
+                    if(target!=null && (d>best || (d==best && f.id>target.id))) continue;
+                    target=f;
+                    best=d;
+                }
+                if(target==null) break;
+                after=best;
+                last=target.id;
+                shots.Add(new Shot { x=x,z=z,team=t,kind=1,target=target,tx=target.x,tz=target.z,
+                    tower=true,damage=damage,speed=18,type=new MediumDamage() });
+            }
+        }
+    }
+
+    // Walls absorb a share of every hit. Exhausted defenders let buildings fall faster.
+    int SiegeDamage(int t,int damage)
+    {
+        if(economies==null) return damage;
+        return System.Math.Max(1,(int)(damage*(10-economies[t].Walls)/10*(1+Fatigue)));
+    }
+
+    void Reinforce(int t)
+    {
+        hp[t]+=CastleBase/10;
+        for(int l=0;l<Lanes;l++)
+            if(gateHp[Slot(t,l)]>0) gateHp[Slot(t,l)]+=BarracksBase/10;
+    }
+
     public const float GateX = 10.5f, GateZ = 2.45f;
     public readonly int[] gateHp = new int[12];
     readonly int[,] ready = new int[12,3];
     readonly int[] waveTicks = new int[12], waves = new int[12];
-    static readonly int[] guards = { 2, 1, 0, 0 };
+    static readonly int[] guards = { 2, 1, 0, 0, 0 };
 
     public int Wave => waves[Active];
     public float UntilWave => SecondsLeft(Active);
     public float SecondsLeft(int t) => Period(t) - waveTicks[t]/30f;
-    float Period(int t) => economies != null && gateHp[t]==0 ? 10 : interval;
+    float Period(int t) => economies != null && gateHp[t]==0 ? interval+7 : interval;
     public static int Price(Aid aid) => aid == Aid.Guards ? 75 : 40;
     int Timer(int t,Aid aid,int l) => aid==Aid.Barracks ? Slot(t,l) : t;
     // Remaining reinforcement delay in fixed units. Camps speed up recovery, also midway.
@@ -36,7 +96,8 @@ public partial class Battle
         System.Array.Clear(guardWork,0,guardWork.Length);
         for(int t=0;t<Sides*Lanes;t++)
         {
-            gateHp[t]=BarracksMax;
+            if(t<Sides) hp[t]=CastleMax(t);
+            gateHp[t]=BarracksMax(t%Sides);
             waveTicks[t]=0;
             waves[t]=1;
         }
@@ -55,8 +116,8 @@ public partial class Battle
     public bool CanAid(int t, Aid aid,int l=0)
     {
         if(economies==null || Ended || hp[t]<=0 || Cooldown(t,aid,l)>0) return false;
-        if(aid==Aid.Castle) return hp[t]<1200;
-        if(aid==Aid.Barracks) return gateHp[Slot(t,l)]>0 && gateHp[Slot(t,l)]<BarracksMax;
+        if(aid==Aid.Castle) return hp[t]<CastleMax(t);
+        if(aid==Aid.Barracks) return gateHp[Slot(t,l)]>0 && gateHp[Slot(t,l)]<BarracksMax(t);
         int free=TeamLimit;
         foreach(var f in units) if(f.team==t && f.lane==l) free--;
         return free>=3;
@@ -68,8 +129,8 @@ public partial class Battle
         if(aid==Aid.Guards) guardWork[t]=GuardDelay;
         else ready[Timer(t,aid,l),(int)aid]=ticks+30*12;
         if(aid==Aid.Guards) Spawn(t,true,l);
-        else if(aid==Aid.Castle) hp[t]=System.Math.Min(1200,hp[t]+200);
-        else gateHp[Slot(t,l)]=System.Math.Min(BarracksMax,gateHp[Slot(t,l)]+200);
+        else if(aid==Aid.Castle) hp[t]=System.Math.Min(CastleMax(t),hp[t]+Repair);
+        else gateHp[Slot(t,l)]=System.Math.Min(BarracksMax(t),gateHp[Slot(t,l)]+Repair);
         return true;
     }
 

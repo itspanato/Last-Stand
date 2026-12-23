@@ -10,12 +10,12 @@ public partial class Battle
         var b=new Battle(profiles,four:true);
         foreach(var perk in new[]{ Perk.Camps, Perk.Banner })
         {
-            if(!b.Choosing || b.units.Count!=60 || b.elapsed!=0 || b.economies[0].Gold!=120 ||
+            if(!b.Choosing || b.units.Count!=60 || b.elapsed!=0 || b.economies[0].Gold!=Economy.StartGold ||
                 b.magic[0].Mana!=60 || b.heroes[0].Recruited || b.Owned(0)!=0 ||
                 b.PeakUnits!=60 || b.selected!=null || b.shots.Count!=0 || !b.Choose(0,perk))
                 throw new InvalidOperationException("Niepełny reset meczu");
             var player=new Commander(0,Opening.Army);
-            for(int second=0;second<1200 && !b.Ended;second++)
+            for(int second=0;second<2400 && !b.Ended;second++)
             {
                 b.AutoCast(0);
                 player.Decide(b);

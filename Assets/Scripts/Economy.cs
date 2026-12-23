@@ -1,23 +1,44 @@
 public enum Opening { Market, Army, Research }
-public enum Upgrade { Market, Barracks, Attack, Armor }
+public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls }
 
 public sealed class Economy
 {
+    public const int StartGold=150, MaxTech=5, MaxBarracks=4, MaxMarket=3;
+    static readonly int[] incomes={ 5, 7, 10, 14 }, marketCosts={ 120, 210, 350 };
+    static readonly int[] barracksCosts={ 150, 300, 500 }, techCosts={ 100, 175, 275, 400, 550 };
+
     public int Gold { get; private set; }
     public int Market { get; private set; }
-    readonly int[] levels = new int[3];
+    readonly int[] levels = new int[3], tech = new int[5];
     public int Barracks => levels[0];
     public int Level(int lane) => levels[lane];
-    public int Attack { get; private set; }
-    public int Armor { get; private set; }
+    public int Tech(Upgrade item) => tech[(int)item-(int)Upgrade.Melee];
+    public int Armor => Tech(Upgrade.Armor);
+    public int Walls => Tech(Upgrade.Walls);
+    // Humans peak late: every finished technology strengthens the entire army.
+    public int Mastery
+    {
+        get
+        {
+            int n=0;
+            foreach(int level in tech) if(level==MaxTech) n++;
+            return n;
+        }
+    }
+
     public int Income => IncomeAt(Market);
-    public static int IncomeAt(int level) => level == 0 ? 5 : level == 1 ? 7 : 10;
+    public static int IncomeAt(int level) => incomes[level];
+
+    // Heroes grow through levels only.
+    public int Bonus(int kind) => kind==0 || kind==2 || kind==Battle.Griffin ? 2*Tech(Upgrade.Melee) :
+        kind==1 ? 2*Tech(Upgrade.Ranged) : kind==3 ? 5*Tech(Upgrade.Magic) : 0;
 
     internal void Reset()
     {
-        Gold = 120;
-        Market = Attack = Armor = 0;
+        Gold = StartGold;
+        Market = 0;
         levels[0]=levels[1]=levels[2]=1;
+        System.Array.Clear(tech,0,tech.Length);
     }
 
     internal bool Spend(int cost)
@@ -30,32 +51,29 @@ public sealed class Economy
     internal void CampIncome() => Gold += Camp.Reward;
     internal void Capture() => Gold += Battle.Salvage;
     internal void PayIncome() => Gold += Income;
-    internal void Reward(int kind) => Gold += kind < 2 ? 1 : 2;
+    internal void Reward(int kind,bool home=false) =>
+        Gold += (kind < 2 ? 1 : kind == Battle.Griffin ? 3 : 2) * (home ? 2 : 1);
 
+    // Zero means that nothing is left to buy.
     public int Cost(Upgrade item,int lane=0)
     {
         switch (item)
         {
-            case Upgrade.Market: return Market == 0 ? 120 : Market == 1 ? 210 : 0;
-            case Upgrade.Barracks: return levels[lane] == 1 ? 120 : levels[lane] == 2 ? 200 : 0;
-            case Upgrade.Attack: return Attack == 0 ? 90 : 0;
-            case Upgrade.Armor: return Armor == 0 ? 90 : 0;
-            default: return 0;
+            case Upgrade.Market: return Market < MaxMarket ? marketCosts[Market] : 0;
+            case Upgrade.Barracks: return levels[lane] < MaxBarracks ? barracksCosts[levels[lane]-1] : 0;
+            default: return Tech(item) < MaxTech ? techCosts[Tech(item)] : 0;
         }
     }
 
     internal bool Buy(Upgrade item,int lane=0)
     {
-        int cost = Cost(item,lane);
-        if (!Spend(cost)) return false;
+        if (!Spend(Cost(item,lane))) return false;
         switch (item)
         {
             case Upgrade.Market: Market++; break;
             case Upgrade.Barracks: levels[lane]++; break;
-            case Upgrade.Attack: Attack = 2; break;
-            case Upgrade.Armor: Armor = 1; break;
+            default: tech[(int)item-(int)Upgrade.Melee]++; break;
         }
         return true;
     }
-
 }

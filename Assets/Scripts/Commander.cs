@@ -19,7 +19,7 @@ public sealed class Commander
     readonly Front[] fronts = new Front[3];
     readonly int team;
     bool supported;
-    static readonly string[] Purchases = { "Targ", "Koszary", "Uzbrojenie", "Pancerz" };
+    static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków" };
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
 
@@ -65,7 +65,7 @@ public sealed class Commander
         {
             ref var f=ref fronts[l];
             if(f.attackers==0) continue;
-            int missing=Battle.BarracksMax-b.gateHp[b.Slot(team,l)];
+            int missing=600-600*b.gateHp[b.Slot(team,l)]/b.BarracksMax(team);
             f.pressure=Math.Max(0,f.attackers-f.defenders+missing/5)+(f.close?25:0);
             if(f.pressure>0 && (worst<0 || f.pressure>fronts[worst].pressure)) worst=l;
         }
@@ -99,11 +99,11 @@ public sealed class Commander
         int danger=Assess(b);
         Reserve=0;
         Focus=danger;
-        if(b.hp[team]<=1000 && AidOrder(b,Aid.Castle,0,"Uszkodzony zamek")) return;
+        if(b.hp[team]*6<=b.CastleMax(team)*5 && AidOrder(b,Aid.Castle,0,"Uszkodzony zamek")) return;
         if(danger>=0)
         {
             int hp=b.gateHp[b.Slot(team,danger)];
-            if(hp>0 && hp<=400 && AidOrder(b,Aid.Barracks,danger,"Ostrzał koszar")) return;
+            if(hp>0 && hp*3<=b.BarracksMax(team)*2 && AidOrder(b,Aid.Barracks,danger,"Ostrzał koszar")) return;
             if(fronts[danger].close && fronts[danger].pressure>=45 &&
                AidOrder(b,Aid.Guards,danger,hp==0?"Otwarta droga do zamku":"Przewaga wroga")) return;
             if(b.Cooldown(team,Aid.Guards)<=3) Reserve=Battle.Price(Aid.Guards);
@@ -113,7 +113,7 @@ public sealed class Commander
         for(int l=0;l<b.Lanes;l++)
         {
             int h=b.gateHp[b.Slot(team,l)];
-            if(h<=400 && b.CanAid(team,Aid.Barracks,l) &&
+            if(h*3<=b.BarracksMax(team)*2 && b.CanAid(team,Aid.Barracks,l) &&
                (damaged<0 || h<b.gateHp[b.Slot(team,damaged)])) damaged=l;
         }
         if(damaged>=0 && wallet.Gold>=Reserve+Battle.Price(Aid.Barracks) &&
@@ -147,10 +147,17 @@ public sealed class Commander
             why=reason;
         }
 
-        int market=wallet.Market==0?82:48;
+        int market=wallet.Market==0?82:wallet.Market==1?66:62;
         Consider(Upgrade.Market,0,market+(style==Opening.Market?30:0)-(danger>=0?35:0),"Większy dochód");
-        Consider(Upgrade.Attack,0,88+(style==Opening.Research?30:0),"Atak całej armii");
-        Consider(Upgrade.Armor,0,66+(style==Opening.Research?38:0)+(danger>=0?26:0),"Ochrona całej armii");
+        // Each finished level lowers the priority, so spending spreads across technologies.
+        int mages=Math.Max(wallet.Level(0),Math.Max(wallet.Level(1),wallet.Level(2)));
+        void Study(Upgrade item,int score,string reason) =>
+            Consider(item,0,score+(style==Opening.Research?22:0)-9*wallet.Tech(item),reason);
+        Study(Upgrade.Melee,80,"Atak piechoty");
+        Study(Upgrade.Ranged,76,"Atak strzelców i wieży");
+        if(mages>=3) Study(Upgrade.Magic,72,"Atak magów");
+        Study(Upgrade.Armor,74+(danger>=0?12:0),"Ochrona całej armii");
+        Study(Upgrade.Walls,58+(danger>=0?20:0),"Mocniejsze budynki");
 
         bool warCamps=b.magic[team].Choice==Perk.Camps;
         int push=-1;
@@ -160,7 +167,7 @@ public sealed class Commander
             var f=fronts[l];
             if(f.advance>0 && (push<0 || f.advance>fronts[push].advance)) push=l;
             if(b.gateHp[b.Slot(team,l)]==0) continue;
-            int score=(wallet.Level(l)==1?80:47)+(style==Opening.Army?22:0);
+            int score=(wallet.Level(l)==1?80:wallet.Level(l)==2?66:54)+(style==Opening.Army?22:0);
             // Tier II sends the first heavy infantry capable of taking a roadside camp.
             bool seekCamp=b.four && l!=1 && wallet.Level(l)==1 && b.Owned(team)<(warCamps?2:1);
             if(seekCamp) score+=warCamps?20:12;

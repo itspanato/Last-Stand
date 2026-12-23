@@ -70,7 +70,7 @@ public sealed class UnitCard
         Row(3,"Obszar",v.splash>0?"Promień "+v.splash.ToString("0.#"):"Jeden cel");
         Row(4,"Stan",f.state);
         Row(5,"Cel",f.targetId==-2?"Koszary":f.targetId<0?"Brak":f.targetId==0?"Zamek":"#"+f.targetId);
-        Label(Box(14,237,294,25),"Atak bazowy "+v.damage+"   Bonus "+(f.bonus+f.PerkAttack).ToString("+0;-0;0"),Gold);
+        Label(Box(14,237,294,25),"Atak bazowy "+v.damage+"   Bonus "+(f.bonus+f.PerkAttack).ToString("+0;-0;0")+(f.mastery>0?$"   Ludzie +{4*f.mastery}%":""),Gold);
         if(f.kind==Hero.Kind)
         {
             var h=b.heroes[f.team];
@@ -85,6 +85,7 @@ public sealed class UnitCard
                 (f.Fortified?"  Hart +2":""),Gold);
             string skill=f.kind==3?$"Mana {f.mana}/30 · Wybuch +15":
                 f.kind==2?"Hart +2 przy HP do 50%":
+                v.flying?"Lata: piechota go nie dosięga":
                 f.kind==Hero.Kind && f.buff>0?$"Okrzyk +5  ·  {Mathf.CeilToInt(f.buff)} s":
                 "";
             Label(Box(14,313,294,26),skill,Mint);

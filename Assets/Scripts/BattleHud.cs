@@ -95,11 +95,11 @@ public partial class BattleHud
         return pressed;
     }
 
-    void BaseHealth(float x, string name, int hp, Color color)
+    void BaseHealth(float x, string name, int hp, int max, Color color)
     {
         Text(Box(bar, x, 6, 164, 34), name + "  " + Mathf.Max(0, hp), color, 18);
         Fill(Box(bar, x, 45, 164, 10), Key);
-        Fill(Box(bar, x, 45, 164 * Mathf.Clamp01(hp / 1200f), 10), color);
+        Fill(Box(bar, x, 45, 164 * Mathf.Clamp01(hp / (float)max), 10), color);
     }
 
     void SampleFrames(bool playing)
@@ -251,8 +251,8 @@ public partial class BattleHud
         }
         else
         {
-            BaseHealth(110, "Niebiescy", b.hp[0], Blue);
-            BaseHealth(286, "Czerwoni", b.hp[1], Red);
+            BaseHealth(110, "Niebiescy", b.hp[0], b.CastleMax(0), Blue);
+            BaseHealth(286, "Czerwoni", b.hp[1], b.CastleMax(1), Red);
         }
         int seconds = Mathf.FloorToInt(b.elapsed);
         Text(Box(bar, 454, 4, 100, 34), (seconds / 60).ToString("00") + ":" +

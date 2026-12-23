@@ -3,7 +3,7 @@ using UnityEngine;
 public partial class BattleHud
 {
     static readonly string[] Openings = { "Gospodarka", "Wojsko", "Technologie" };
-    static readonly string[] Levels = { "I", "II", "III" };
+    static readonly string[] Levels = { "I", "II", "III", "IV", "V" };
     bool match;
     int shop = -1;
     Rect Dock => new Rect(bar.xMax - 474 * scale, Screen.height - Screen.safeArea.yMin - 68 * scale, 474 * scale, 56 * scale);
@@ -20,12 +20,12 @@ public partial class BattleHud
                          612 * scale, 386 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.1", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.2", Gold, 28);
         if (Button(Box(r,18,70,576,58),"Last Stand   ·   4 strony, 3 linie", Gold)) start(null,true);
         Text(Box(r,0,144,612,32),"Pojedynek   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
             if (Button(Box(r,18+i*194,182,188,58), Openings[i], Blue)) start((Opening)i,false);
-        Text(Box(r,0,250,612,34),"Grasz niebieskimi. Wydaj 120 złota i wznów bitwę.", Color.white, 17);
+        Text(Box(r,0,250,612,34),"Grasz niebieskimi. Wydaj 150 złota i wznów bitwę.", Color.white, 17);
         Fill(Box(r,18,295,576,1),Key);
         if (Button(Box(r,18,311,576,56),"Swobodne testy",Key)) start(null,false);
     }
@@ -150,27 +150,45 @@ public partial class BattleHud
         else if(shop==3) HeroPanel(b,visit);
         else if (shop == 2)
         {
-            Help(b,Aid.Castle,$"Zamek {b.hp[0]}/1200");
-            Help(b,Aid.Barracks,$"Koszary {b.gateHp[b.Active]}/{Battle.BarracksMax}");
+            Help(b,Aid.Castle,$"Zamek {b.hp[0]}/{b.CastleMax(0)}");
+            Help(b,Aid.Barracks,$"Koszary {b.gateHp[b.Active]}/{b.BarracksMax(0)}");
             Help(b,Aid.Guards,"2 piechurów + łucznik"+(b.magic[0].Choice==Perk.Camps?"\n"+GuardBoost(b):""));
         }
         else if (shop == 0)
         {
-            Offer(b,0,Upgrade.Market,e.Market==2 ? "Targ II  ·  10/s" :
-                $"Targ {Levels[e.Market]}  ·  {e.Income} → {Economy.IncomeAt(e.Market+1)}/s");
-            Offer(b,1,Upgrade.Attack,"Atak armii  +2");
-            Offer(b,2,Upgrade.Armor,"Pancerz armii  +1");
+            Tile(b,0,Upgrade.Market,"Targ",e.Market,Economy.MaxMarket,
+                e.Market<Economy.MaxMarket?$"{e.Income} → {Economy.IncomeAt(e.Market+1)}/s":"");
+            Tile(b,1,Upgrade.Melee,"Wręcz",e.Tech(Upgrade.Melee),Economy.MaxTech,"+2 ataku");
+            Tile(b,2,Upgrade.Ranged,"Dystans",e.Tech(Upgrade.Ranged),Economy.MaxTech,"+2, wieża +4");
+            Tile(b,3,Upgrade.Magic,"Magia",e.Tech(Upgrade.Magic),Economy.MaxTech,"+5 magowie");
+            Tile(b,4,Upgrade.Armor,"Pancerz",e.Armor,Economy.MaxTech,"+1 armia");
+            Tile(b,5,Upgrade.Walls,"Mury",e.Walls,Economy.MaxTech,"+10% HP, −10% obr.");
         }
         else
         {
             Text(Box(r,0,4,474,36),$"Fala {b.Wave+1}   ·   Koszary {Levels[e.Level(b.lane)-1]}",Blue);
             Text(Box(r,0,41,474,34),"3 piechurów   ·   2 łuczników",Color.white,18);
-            Text(Box(r,0,74,474,34),e.Level(b.lane)==1?"Bez wsparcia":e.Level(b.lane)==2?
-                 "1 ciężki piechur":"1 ciężki piechur   ·   1 mag",Color.white,18);
+            Text(Box(r,0,74,474,34),Support[e.Level(b.lane)-1],Color.white,18);
             if (b.gateHp[b.Active]==0)
-                Text(Box(r,0,114,474,52),"Koszary utracone  ·  fale co 10 s",Red,18);
-            else Offer(b,2,Upgrade.Barracks,e.Level(b.lane)==1?"II   +1 ciężki piechur":"III   +1 mag");
+                Text(Box(r,0,114,474,52),"Koszary utracone  ·  fale co 17 s",Red,18);
+            else Offer(b,2,Upgrade.Barracks,Next[e.Level(b.lane)-1]);
         }
+    }
+
+    static readonly string[] Support={"Bez wsparcia","1 ciężki piechur","1 ciężki piechur   ·   1 mag","1 ciężki piechur   ·   1 mag   ·   1 gryf"};
+    static readonly string[] Next={"II   +1 ciężki piechur","III   +1 mag","IV   +1 jeździec gryfa","Najwyższy poziom"};
+
+    // Six upgrades share one panel, so the whole tile is the button.
+    void Tile(Battle b,int index,Upgrade item,string name,int level,int max,string effect)
+    {
+        var r=Box(Shop,4+235*(index%2),4+58*(index/2),231,55);
+        int cost=b.economies[0].Cost(item), missing=cost-b.economies[0].Gold;
+        bool done=level==max, open=!done && missing<=0;
+        if(Button(r,"",open?Gold:Key,open)) { b.Buy(0,item); return; }
+        var ink=open?Slate:Color.white;
+        Text(new Rect(r.x,r.y+3*scale,r.width,26*scale),done?$"{name} {Levels[level-1]}":$"{name} {Levels[level]} · {effect}",ink,14);
+        Text(new Rect(r.x,r.y+28*scale,r.width,24*scale),done?(item==Upgrade.Market?"Ukończone":"Ukończone · armia +4%"):
+            open?$"Kup za {cost}":$"Koszt {cost} · brak {missing}",done?Blue:open?Slate:Gold,15);
     }
 
     void HeroPanel(Battle b,System.Action<int> visit)
@@ -215,7 +233,7 @@ public partial class BattleHud
         else if (wait>0) Text(r,$"Za {wait} s",Gold,17);
         else if (!b.CanAid(0,aid,b.lane)) Text(r,aid==Aid.Guards?"Limit armii":"Pełne zdrowie",Blue,17);
         else if (missing>0) Text(r,$"Koszt {cost}  ·  brak {missing}",Gold,17);
-        else if (Button(r,aid==Aid.Guards?$"Posiłki za {cost}":$"+200 HP za {cost}",Gold)) b.Support(0,aid,b.lane);
+        else if (Button(r,aid==Aid.Guards?$"Posiłki za {cost}":$"+{Battle.Repair} HP za {cost}",Gold)) b.Support(0,aid,b.lane);
     }
 
     void Offer(Battle b, int row, Upgrade item, string title)

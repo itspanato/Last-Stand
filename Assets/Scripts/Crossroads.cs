@@ -65,7 +65,7 @@ public partial class Battlefield
         {
             bool live=b.hp[t]>0;
             if(castles[t].activeSelf!=live) castles[t].SetActive(live);
-            if(live) Bar(new Vector3(Battle.X(t),6.3f,Battle.Z(t)),right*5,up*.55f,b.hp[t]/1200f,t);
+            if(live) Bar(new Vector3(Battle.X(t),6.3f,Battle.Z(t)),right*5,up*.55f,b.hp[t]/(float)b.CastleMax(t),t);
             for(int l=0;l<3;l++)
             {
                 int i=b.Slot(t,l);
@@ -73,7 +73,7 @@ public partial class Battlefield
                 if(barracks[i].activeSelf!=standing) barracks[i].SetActive(standing);
                 if(rubble[i].activeSelf==standing) rubble[i].SetActive(!standing);
                 var p=new Vector3(Battle.GX(t,l),0,Battle.GZ(t,l));
-                if(standing) Bar(p+Vector3.up*3,right*3.5f,up*.42f,b.gateHp[i]/(float)Battle.BarracksMax,t);
+                if(standing) Bar(p+Vector3.up*3,right*3.5f,up*.42f,b.gateHp[i]/(float)b.BarracksMax(t),t);
                 if(t==0 && l==b.lane) Ring(p+Vector3.up*.14f,2.4f,.19f,Gold,1);
             }
         }
