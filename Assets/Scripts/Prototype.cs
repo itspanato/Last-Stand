@@ -40,7 +40,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         board=new Battlefield(true);
         field=board;
         StartDemo();
-        Debug.Log("Last Stand "+Application.version+" ready");
+        Debug.Log("Last Stand "+Application.version+" ready, "+SystemInfo.graphicsDeviceType+", srgb blit "+Display.main.requiresSrgbBlitToBackbuffer);
     }
 
     // Tło menu: prawdziwa bitwa czterech stron.

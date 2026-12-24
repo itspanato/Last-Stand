@@ -50,15 +50,20 @@ public static class Skin
     public static Rect Grow(Rect r,float d) => new Rect(r.x-d*U,r.y-d*U,r.width+2*d*U,r.height+2*d*U);
     static bool Painting => Event.current.type==EventType.Repaint;
 
+    // Na telefonie ekran sam koduje barwy (sRGB), na komputerze robi to shader interfejsu.
+    // Bez tej poprawki te same przyciski na telefonie są wyblakłe.
+    static readonly bool linear=QualitySettings.activeColorSpace==ColorSpace.Linear, phone=Application.isMobilePlatform;
+    static Color Tint(Color c) => linear && phone ? c.linear : c;
+    static Color TextTint(Color c) => linear && !phone ? c.gamma : c;
     public static void Fill(Rect r,Color c,float radius=0)
     {
         if(!Painting || r.width<=0 || r.height<=0) return;
         if(!GUI.enabled) c.a*=.6f;
-        GUI.DrawTexture(r,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,0,Mathf.Min(radius*U,Mathf.Min(r.width,r.height)*.5f));
+        GUI.DrawTexture(r,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,Tint(c),0,Mathf.Min(radius*U,Mathf.Min(r.width,r.height)*.5f));
     }
     public static void Frame(Rect r,Color c,float width,float radius)
     {
-        if(Painting) GUI.DrawTexture(r,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,width*U,Mathf.Min(radius*U,Mathf.Min(r.width,r.height)*.5f));
+        if(Painting) GUI.DrawTexture(r,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,Tint(c),width*U,Mathf.Min(radius*U,Mathf.Min(r.width,r.height)*.5f));
     }
     // Ciemna plakietka nad mapą.
     public static void Pill(Rect r,float radius=12) { Fill(r,Dark,radius); Frame(r,Ink,1.6f,radius); }
@@ -72,7 +77,7 @@ public static class Skin
     {
         if(!Painting) return;
         var t=GameArt.Load().Icon(name);
-        if(t) GUI.DrawTexture(r,t,ScaleMode.ScaleToFit,true,0,grey?new Color(.45f,.42f,.4f,alpha):new Color(1,1,1,alpha),0,0);
+        if(t) GUI.DrawTexture(r,t,ScaleMode.ScaleToFit,true,0,Tint(grey?new Color(.45f,.42f,.4f,alpha):new Color(1,1,1,alpha)),0,0);
     }
     public static void Text(Rect r,string value,float size,Color color,TextAnchor align=TextAnchor.MiddleCenter,bool wrap=false)
     {
@@ -80,8 +85,7 @@ public static class Skin
         style.fontSize=Mathf.Max(1,Mathf.RoundToInt(size*U));
         style.alignment=align;
         style.wordWrap=wrap;
-        // Shader napisów przelicza barwę o raz za dużo w przestrzeni liniowej.
-        style.normal.textColor=QualitySettings.activeColorSpace==ColorSpace.Linear ? color.gamma : color;
+        style.normal.textColor=TextTint(color);
         if(!wrap)
         {
             // Zbyt długi napis maleje, zamiast wychodzić poza ramkę.
