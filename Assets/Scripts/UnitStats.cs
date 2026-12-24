@@ -31,12 +31,15 @@ public sealed class MediumDamage : DamageType
 public class UnitStats
 {
     // Learned abilities that numbers alone cannot express.
-    public enum Trait { None, Shield, Ram, Frost }
+    public enum Trait { None, Shield, Ram, Frost, Twin, Slime, Thorns, Leech, Numb, Shade }
     [NonSerialized] public Trait trait;
     public string label;
     public int maxHp, damage, armor;
     public float moveSpeed, attackInterval, range, detection, projectileSpeed, splash;
     public bool flying;
+    // Poison per second, and bark that weakens projectiles.
+    public int venom;
+    public bool bark;
     public bool HitsAir => flying || projectileSpeed > 0;
     [UnityEngine.SerializeReference] public DamageType damageType = new MediumDamage();
     [UnityEngine.SerializeReference] public ArmorType armorType = new MediumArmor();
@@ -51,10 +54,22 @@ public class UnitStats
     }
 
     // Applies the chosen ability of a unit kind. Extra footmen are counted when a wave is sent.
-    public UnitStats Trained(int kind,int choice)
+    public UnitStats Trained(int kind,int choice,Race race=Race.Humans)
     {
         var s = (UnitStats)MemberwiseClone();
         bool first = choice==1;
+        if(race==Race.Fungi)
+        {
+            switch(kind)
+            {
+                case 0: s.trait=first ? Trait.Twin : Trait.Slime; break;
+                case 1: if(first) s.splash+=.9f; else s.venom+=4; break;
+                case 2: s.trait=first ? Trait.Thorns : Trait.Leech; break;
+                case 3: if(first) s.splash+=.7f; else s.trait=Trait.Numb; break;
+                case Battle.Griffin: if(first) s.splash+=.7f; else s.trait=Trait.Shade; break;
+            }
+            return s;
+        }
         switch(kind)
         {
             case 0: if(first) s.trait=Trait.Shield; break;
@@ -90,6 +105,17 @@ public class UnitStats
         // The Knightly Order, the Crossbowmen and the Priests, in the order of Fighter.Model.
         new UnitStats { label="Rycerz", maxHp=380, damage=36, moveSpeed=2.6f, attackInterval=1.4f, range=1.1f, detection=5 },
         new UnitStats { label="Kusznik", maxHp=80, damage=14, moveSpeed=1.9f, attackInterval=2.1f, range=6, detection=7, projectileSpeed=14 },
-        new UnitStats { label="Kapłan", maxHp=75, damage=15, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f }
+        new UnitStats { label="Kapłan", maxHp=75, damage=15, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f },
+        // The mushroom folk, from Battle.FungiStats. The same five kinds, then four perk troops and the sprout.
+        new UnitStats { label="Opieńka", maxHp=96, damage=11, moveSpeed=2.1f, attackInterval=.85f, range=.95f, detection=5 },
+        new UnitStats { label="Kurka", maxHp=70, damage=11, moveSpeed=1.9f, attackInterval=1.1f, range=5.6f, detection=7, projectileSpeed=11 },
+        new UnitStats { label="Huba", maxHp=320, damage=23, moveSpeed=1.5f, attackInterval=1.4f, range=1.1f, detection=5, bark=true },
+        new UnitStats { label="Muchomor", maxHp=60, damage=14, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=6 },
+        new UnitStats { label="Kania", maxHp=200, damage=20, moveSpeed=2.4f, attackInterval=1.4f, range=2.6f, detection=6, projectileSpeed=8, splash=.9f, flying=true },
+        new UnitStats { label="Purchawka", maxHp=135, damage=13, moveSpeed=2.1f, attackInterval=.95f, range=.95f, detection=5 },
+        new UnitStats { label="Pniak", maxHp=480, damage=32, moveSpeed=1.4f, attackInterval=1.6f, range=1.2f, detection=5, bark=true },
+        new UnitStats { label="Smardz", maxHp=75, damage=17, moveSpeed=1.8f, attackInterval=2.1f, range=6.5f, detection=7.9f, projectileSpeed=16 },
+        new UnitStats { label="Sromotnik", maxHp=65, damage=12, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=11 },
+        new UnitStats { label="Grzybek", maxHp=55, damage=8, moveSpeed=2.2f, attackInterval=.85f, range=.9f, detection=5 }
     };
 }

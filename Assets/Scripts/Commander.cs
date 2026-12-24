@@ -21,6 +21,7 @@ public sealed class Commander
     bool supported;
     static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków", "Ulepszenie posiłków" };
     static readonly string[] Troops = { "Piechota", "Strzelcy", "Ciężka jazda", "Magia", "Gryfy" };
+    static readonly string[] FungiTroops = { "Opieńki", "Kurki", "Huby", "Muchomory", "Kanie" };
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
 
@@ -130,7 +131,7 @@ public sealed class Commander
         {
             Cost=hero.Price;
             Focus=heroLine;
-            Goal=Name(b,hero.Recruited?"Powrót":"Strażnik",heroLine);
+            Goal=Name(b,hero.Recruited?"Powrót":hero.Stats.label,heroLine);
             Reason=danger>=0?"Pomoc w obronie":"Rozwój bohatera";
             if(wallet.Gold>=Cost+Reserve && b.Summon(team,heroLine)) Record(b);
             return;
@@ -162,7 +163,7 @@ public sealed class Commander
         Study(Upgrade.Armor,74+(danger>=0?12:0),"Ochrona całej armii");
         Study(Upgrade.Walls,58+(danger>=0?20:0),"Mocniejsze budynki");
 
-        bool warCamps=b.magic[team].Choice==Perk.Camps;
+        bool warCamps=Races.Slot(b.magic[team].Choice)==Perk.Camps;
         Study(Upgrade.Guards,62+(warCamps?14:0),"Mocniejsze posiłki");
         int push=-1;
         for(int i=0;i<b.Lanes;i++)
@@ -197,7 +198,7 @@ public sealed class Commander
                 if(wallet.Skill(k)>0 || (k>1 && mages<k)) continue;
                 Cost=Economy.SkillCost;
                 Focus=-1;
-                Goal="Umiejętność · "+Troops[k];
+                Goal="Umiejętność · "+(b.races[team]==Race.Fungi?FungiTroops:Troops)[k];
                 Reason="Mocniejsza jednostka";
                 if(wallet.Gold>=Cost+Reserve && b.Train(team,k,1+((int)b.elapsed+team+k)%2)) Record(b);
                 return;

@@ -3,18 +3,8 @@ using UnityEngine;
 // Pełne ekrany: menu, wybór perku, pauza i wyniki. W tle zawsze żyje mapa.
 public sealed partial class BattleHud
 {
-    static readonly string[] Perks={ "—","Zakon Rycerski","Kusznicy","Kapłani","Gwardia Królewska","Wojenne Obozy","Sztandar Króla" };
-    static readonly string[] PerkFaces={ "","Rycerz-0","Kusznik-0","Kaplan-0","Halabardnik-0","Oboz-0","Straznik-0" };
     // Każdy perk ma swoją najmocniejszą fazę meczu.
     static readonly string[] Phases={ "początek","środek","koniec","środek","początek","koniec" };
-    static readonly string[] Effects={
-        "Rycerz w każdej linii od pierwszej fali. Broń biała do poziomu VIII.",
-        "Bełt przebija do 3 wrogów w linii. Dystans do poziomu VIII.",
-        "Kapłani zamiast magów leczą rannych. Magia do poziomu VIII.",
-        "2 włóczników: +50% na ciężkich i bohaterów. Broń biała do VIII.",
-        "Obóz daje 4 złota i wzmacnia posiłki o 10%. Posiłki do V.",
-        "Atak wokół bohatera +1, na końcu +6. Bohater do poziomu 11."
-    };
     void Dim(float a) { Skin.Fill(new Rect(0,0,Screen.width,Screen.height),new Color(.09f,.05f,.03f,a)); Skin.Zone(new Rect(0,0,Screen.width,Screen.height)); }
 
     public void Menu(IGame g)
@@ -26,9 +16,9 @@ public sealed partial class BattleHud
         Skin.Bold(Skin.At(x,78,330,64),"LAST STAND",56,Skin.Gold);
         Skin.Bold(Skin.At(x,142,330,24),"Obroń zamek, zburz trzy pozostałe",16,Skin.White);
         if(Skin.Key(Skin.At(x,182,330,84),Skin.Green,out var face,20)) { g.Play(null,true); return; }
-        Skin.Icon(Skin.In(face,8,4,68,68),"Zamek-IV-0");
+        Skin.Icon(Skin.In(face,8,4,68,68),Folk.Of(g.Race).Castle(3)+"-0");
         Skin.Bold(Skin.In(face,78,8,240,38),"Graj",32,Skin.White);
-        Skin.Text(Skin.In(face,78,46,240,22),"4 strony, 3 linie",15,Skin.Ink);
+        Skin.Text(Skin.In(face,78,46,240,22),"4 strony, 3 linie, 2 rasy",15,Skin.Ink);
         Skin.Bold(Skin.At(x,276,330,24),"Pojedynek: wybierz styl rywala",15,Skin.White);
         string[] icons={ "Targ","Wrecz","Magia" };
         for(int i=0;i<3;i++)
@@ -45,19 +35,30 @@ public sealed partial class BattleHud
     {
         Dim(.55f);
         float x=(W-836)/2;
-        Skin.Bold(Skin.At(x,6,600,46),"Wybierz perk na ten mecz",27,Skin.Gold,TextAnchor.MiddleLeft);
+        Skin.Bold(Skin.At(x,4,230,46),"Rasa i perk",27,Skin.Gold,TextAnchor.MiddleLeft);
+        for(int i=0;i<Races.Count;i++)
+        {
+            var race=(Race)i;
+            var tab=Skin.At(x+236+i*236,5,230,46);
+            bool on=b.races[0]==race;
+            if(Skin.Key(tab,on?Skin.Green:Skin.Sand,out var face) && !on) { game.Pick(race); return; }
+            Skin.Icon(Skin.In(face,8,0,42,42),Folk.Of(race).heroFace+"-0");
+            Skin.Text(Skin.In(face,54,0,166,42),Folk.Of(race).name,19,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft);
+        }
+        var folk=Mine;
+        Skin.Bold(Skin.At(x,53,836,22),folk.motto,15,Skin.White);
         if(Skin.Button(Skin.At(x+716,8,120,44),"Menu",Skin.Sand)) { game.Menu(); return; }
         for(int i=0;i<6;i++)
         {
-            var perk=(Perk)(i+1);
-            var r=Skin.At(x+i%3*280,60+i/3*(H/2-30),276,H/2-36);
+            var perk=Races.Pick(b.races[0],(Perk)(i+1));
+            var r=Skin.At(x+i%3*280,78+i/3*(H/2-39),276,H/2-45);
             bool open=b.Available(perk);
             bool hit=Skin.Tap(r,out bool down);
             if(down) r=Skin.Grow(r,-3);
             Skin.Sheet(r);
             Skin.Card(Skin.In(r,10,10,98,110),new Color32(190,218,250,255),12);
-            Skin.Icon(Skin.In(r,11,14,96,96),PerkFaces[i+1],1,!open);
-            Skin.Text(Skin.In(r,116,12,150,48),Perks[i+1],19,Skin.Ink,TextAnchor.MiddleLeft,true);
+            Skin.Icon(Skin.In(r,11,14,96,96),folk.perkFaces[i],1,!open);
+            Skin.Text(Skin.In(r,116,12,150,48),folk.perks[i],19,Skin.Ink,TextAnchor.MiddleLeft,true);
             for(int k=0;k<3;k++)
             {
                 bool on=Phases[i]==(k==0?"początek":k==1?"środek":"koniec");
@@ -65,7 +66,7 @@ public sealed partial class BattleHud
                 Skin.Fill(p,Skin.Ink,6); Skin.Fill(Skin.Grow(p,-1.5f),on?Skin.Green:new Color32(196,166,126,255),6);
             }
             Skin.Text(Skin.In(r,116,84,152,34),open?"Najmocniejszy: "+Phases[i]:"Tylko na 4 strony",12,Soft,TextAnchor.UpperLeft);
-            Skin.Text(Skin.In(r,14,124,250,r.height/Skin.U-134),Effects[i],16,Skin.Ink,TextAnchor.UpperLeft,true);
+            Skin.Text(Skin.In(r,14,122,252,r.height/Skin.U-126),folk.effects[i],15,Skin.Ink,TextAnchor.UpperLeft,true);
             if(!open) Skin.Fill(r,new Color(.2f,.15f,.1f,.45f),16);
             if(hit && open) { b.Choose(0,perk); game.Base(); return; }
         }
@@ -104,7 +105,7 @@ public sealed partial class BattleHud
         {
             var row=Skin.In(r,16,106+t*44,628,41);
             Skin.Card(row,Color.Lerp(Skin.Side(t),Skin.Paper,t==0?.45f:.68f));
-            Skin.Icon(Skin.In(row,6,1,38,38),b.hp[t]>0?$"Zamek-{Levels[CastleRank(b,t)]}-{t}":"Czaszka");
+            Skin.Icon(Skin.In(row,6,1,38,38),b.hp[t]>0?Folk.Of(b,t).Castle(CastleRank(b,t))+"-"+t:"Czaszka");
             Skin.Text(Skin.In(row,54,0,140,41),Teams[t],17,Skin.Ink,TextAnchor.MiddleLeft);
             Skin.Text(Skin.In(row,194,0,104,41),Mathf.Max(0,b.hp[t]).ToString(),17,Skin.Ink);
             Skin.Text(Skin.In(row,302,0,104,41),b.kills[t].ToString(),17,Skin.Ink);

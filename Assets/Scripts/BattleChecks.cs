@@ -17,6 +17,7 @@ public static class BattleChecks
         CheckOrder();
         CheckCrossbows();
         CheckPriests();
+        CheckFungi();
         CheckTechnologies();
         CheckLimits();
         CheckAbilities();
@@ -48,6 +49,82 @@ public static class BattleChecks
             restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
             restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
             restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
+    }
+
+    static Battle Mushrooms(Perk perk)
+    {
+        var b=new Battle(four:true,races:new[]{Race.Fungi,Race.Humans,Race.Fungi,Race.Humans}) { autoWaves=false };
+        Require(b,!b.Choose(0,Perk.Order) && b.Choose(0,perk),"Rasa wybiera tylko swoje perki");
+        b.ClearUnits();
+        b.spores.Clear();
+        return b;
+    }
+    static Fighter Recruit(Battle b,int team,int kind,float x,float z)
+    {
+        var f=new Fighter { id=9000+b.units.Count,team=team,race=b.races[team],kind=kind,perk=b.magic[team].Choice,
+            stats=b.stats[b.races[team]==Race.Fungi?Battle.FungiStats+kind:kind],hp=1,attacker=team,dest=(team+1)%4,x=x,z=z };
+        b.units.Add(f);
+        return f;
+    }
+    static void CheckFungi()
+    {
+        var b=Mushrooms(Perk.Deathcaps);
+        Require(b,Races.Of(b.magic[1].Choice)==Race.Humans && Races.Of(b.magic[2].Choice)==Race.Fungi,"Rywale biorą perki swojej rasy");
+        Require(b,b.stats.Length==Battle.SproutStats+1 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
+        // Zarodnik wyrasta po czterech sekundach w miejscu śmierci, a grzybek nie zostawia kolejnego.
+        void Slay(Fighter f) { f.incoming=999; b.Step(Dt); }
+        Slay(Recruit(b,0,0,0,0));
+        Require(b,b.spores.Count==1 && b.spores[0].team==0 && b.units.Count==0,"Poległy zostawia zarodnik");
+        b.Step(3.8f);
+        Require(b,b.spores.Count==1 && b.sprouted[0]==0,"Zarodnik jeszcze rośnie");
+        b.Step(.4f);
+        Require(b,b.spores.Count==0 && b.sprouted[0]==1 && b.units.Count==1 && b.units[0].sprout && b.units[0].Model==20,"Wyrasta grzybek");
+        Slay(b.units[0]);
+        Require(b,b.spores.Count==0,"Grzybek nie zostawia zarodnika");
+        // Ludzie nie zostawiają zarodników, a wróg depcze te, na których stoi.
+        b.ClearUnits();
+        Slay(Recruit(b,1,0,0,0));
+        Require(b,b.spores.Count==0,"Człowiek nie zostawia zarodnika");
+        b.ClearUnits();
+        Slay(Recruit(b,0,0,0,0));
+        Recruit(b,1,0,.1f,0);
+        b.Step(.2f);
+        Require(b,b.spores.Count==0 && b.sprouted[0]==1,"Wróg depcze zarodnik");
+        // Leczenie dojrzewa zarodniki od razu.
+        b=Mushrooms(Perk.Deathcaps);
+        var dead=Recruit(b,0,0,0,0); dead.lane=1;
+        Slay(dead);
+        for(int i=0;i<200 && b.magic[0].Mana<Magic.Cost(Spell.Heal);i++) { b.spores[0].age=0; b.Step(.5f); }
+        Require(b,b.spores.Count==1 && b.Cast(0,1,Spell.Heal),"Leczenie działa na zarodniki");
+        b.Step(.1f);
+        Require(b,b.sprouted[0]==1,"Leczenie dojrzewa zarodniki");
+        // Purchawka rani po śmierci wszystkich obok.
+        b=Mushrooms(Perk.Puffballs);
+        Require(b,b.Footmen(0)==3,"Trzy purchawki w fali");
+        var puff=Recruit(b,0,0,0,0);
+        var near=Recruit(b,1,2,1,0); near.hp=350;
+        puff.incoming=999;
+        b.Step(.1f);
+        Require(b,near.hp<350,"Wybuch purchawki");
+        // Dwór: przy królu zarodnik rośnie dwa razy szybciej i wyrasta jeden grzybek więcej.
+        b=Mushrooms(Perk.Court);
+        for(int i=0;i<200 && b.economies[0].Gold<b.heroes[0].Price;i++) b.economies[0].PayIncome();
+        Require(b,b.Summon(0,1),"Król wchodzi na pole");
+        b.Step(Dt);
+        var king=b.heroes[0].Body;
+        Slay(Recruit(b,0,0,king.x,king.z));
+        b.Step(2.2f);
+        Require(b,b.sprouted[0]==2,"Dwór Borowika");
+        // Czarcie Kręgi: obóz sam wypuszcza grzybki.
+        b=Mushrooms(Perk.Rings);
+        var scout=Recruit(b,0,2,b.camps[0].x,b.camps[0].z); scout.hp=320;
+        for(int i=0;i<Camp.CaptureTicks;i++) b.camps[0].Update(b);
+        b.ClearUnits();
+        Require(b,b.camps[0].Owner==0 && b.CampPay(0)==4,"Obóz z kręgiem daje cztery złota");
+        b.Step(Battle.RingPeriod+.5f);
+        Require(b,b.sprouted[0]==Battle.RingSprouts,"Krąg wypuszcza grzybki");
+        b.Reset();
+        Require(b,b.spores.Count==0 && b.sprouted[0]==0 && b.races[0]==Race.Fungi,"Reset zachowuje rasy");
     }
 
     static void CheckGrid()

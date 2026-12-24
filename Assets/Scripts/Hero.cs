@@ -15,14 +15,25 @@ public sealed class Hero
         range=5.8f,detection=7,projectileSpeed=14
     };
 
+    readonly int growHp=60, growDamage=6;
+    public Hero(Race race=Race.Humans)
+    {
+        if(race!=Race.Fungi) return;
+        // King Bolete fights in the first row and strikes everyone around his target.
+        Stats=new UnitStats { label="Król Borowik",maxHp=260,damage=20,moveSpeed=1.95f,attackInterval=1.2f,
+            range=1.3f,detection=6,splash=1.3f };
+        growHp=85;
+        growDamage=6;
+    }
+
     internal void Gain()
     {
         if(Level>=Limit || ++Xp<Required) return;
         Xp=0;
         Level++;
-        Stats.maxHp+=60;
-        Body.hp+=60;
-        Stats.damage+=6;
+        Stats.maxHp+=growHp;
+        Body.hp+=growHp;
+        Stats.damage+=growDamage;
         if(Level%2==0) Stats.armor++;
     }
 }
@@ -32,7 +43,7 @@ public partial class Battle
     public readonly Hero[] heroes=new Hero[4];
     public int ReturnIn(int team) => System.Math.Max(0,(heroes[team].ready-ticks+29)/30);
 
-    public int ReturnDelay(int team) => magic[team].Choice==Perk.Banner ? Hero.BannerReturn : Hero.ReturnSeconds;
+    public int ReturnDelay(int team) => Races.Slot(magic[team].Choice)==Perk.Banner ? Hero.BannerReturn : Hero.ReturnSeconds;
 
     public bool CanSummon(int team,int line)
     {
@@ -49,7 +60,7 @@ public partial class Battle
         var h=heroes[team];
         if(!economies[team].Spend(h.Price)) return false;
         var f=new Fighter {
-            id=++nextId,team=team,perk=magic[team].Choice,kind=Hero.Kind,stats=h.Stats,hp=h.Stats.maxHp,
+            id=++nextId,team=team,race=races[team],perk=magic[team].Choice,kind=Hero.Kind,stats=h.Stats,hp=h.Stats.maxHp,
             x=team==0?-12:12
         };
         Equip(f);
@@ -72,7 +83,7 @@ public partial class Battle
                 h.Body=null;
                 h.ready=ticks+ReturnDelay(f.team)*30;
             }
-            if(f.attacker==f.team) continue;
+            if(f.attacker==f.team || f.sprout) continue;
             var winner=heroes[f.attacker];
             var hero=winner.Body;
             if(hero!=null && hero.hp>hero.incoming && Distance2(hero,f.x,f.z)<=81)

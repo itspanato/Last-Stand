@@ -6,7 +6,14 @@ public partial class Battle
     public int Slot(int team,int lane) => team + Sides*lane;
     public int lane;
     public int Active => Slot(0,lane);
+#if LASTSTAND_SIM
+    // Balance simulations continue after the player's defeat, until one castle is left.
+    public bool Ended => (hp[0]>0?1:0)+(hp[1]>0?1:0)+(four && hp[2]>0?1:0)+(four && hp[3]>0?1:0)<=1;
+    public sealed class Lineup { public Opening[] Styles; public Perk[] Perks; }
+    [System.ThreadStatic] public static Lineup Script;
+#else
     public bool Ended => hp[0]<=0 || (hp[1]<=0 && (!four || (hp[2]<=0 && hp[3]<=0)));
+#endif
 
     // Clockwise from the player's south-west corner. Lanes 0/1/2 = left/centre/right.
     public static float X(int t) => t<2 ? -19 : 19;
@@ -82,6 +89,7 @@ public partial class Battle
             if(selected?.team==t) selected=null;
             for(int i=units.Count-1;i>=0;i--)
                 if(units[i].team==t) { units[i].hp=0; units.RemoveAt(i); }
+            spores.RemoveAll(s => s.team==t);
             for(int i=shots.Count-1;i>=0;i--)
                 if(shots[i].team==t || shots[i].target?.team==t) shots.RemoveAt(i);
         }
@@ -116,8 +124,13 @@ public partial class Battle
     {
         for(int t=1;t<Sides;t++)
         {
+#if LASTSTAND_SIM
+            commanders[t]=new Commander(t,Script.Styles[t]);
+            Choose(t,Script.Perks[t]);
+#else
             commanders[t]=new Commander(t,four?(Opening)(t-1):opponent.Value);
-            Choose(t,RivalPerk(commanders[t].style));
+            Choose(t,Races.Pick(races[t],RivalPerk(commanders[t].style)));
+#endif
             commanders[t].Decide(this);
         }
     }

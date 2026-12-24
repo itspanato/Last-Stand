@@ -125,16 +125,16 @@ public partial class Battle
     int Guards(int t,int kind)
     {
         int level=economies[t].Tech(Upgrade.Guards);
-        return kind==0 ? 2 : kind==1 ? 1 : kind==2 ? (level>3?2:level>0?1:0) : kind==3 ? (level>4?2:level>1?1:0) : level>2?1:0;
+        return kind==0 ? Fungal(t) ? 3 : 2 : kind==1 ? 1 : kind==2 ? (level>3?2:level>0?1:0) : kind==3 ? (level>4?2:level>1?1:0) : level>2?1:0;
     }
-    public int GuardCount(int t) => 3+economies[t].Tech(Upgrade.Guards);
+    public int GuardCount(int t) => (Fungal(t) ? 4 : 3)+economies[t].Tech(Upgrade.Guards);
 
     public int Wave => waves[Active];
     public float UntilWave => SecondsLeft(Active);
     public float SecondsLeft(int t) => Period(t) - waveTicks[t]/30f;
     float Period(int t) => economies != null && gateHp[t]==0 ? interval+7 : interval;
     public int Price(int t,Aid aid) => aid != Aid.Guards ? 40 :
-        (magic[t].Choice == Perk.Halberds ? 85 : 75)+45*(economies[t].Tech(Upgrade.Guards)-(magic[t].Choice==Perk.Camps ? 1 : 0));
+        (magic[t].Choice == Perk.Halberds ? 85 : 75)+45*(economies[t].Tech(Upgrade.Guards)-(Races.Slot(magic[t].Choice)==Perk.Camps ? 1 : 0));
     int Timer(int t,Aid aid,int l) => aid==Aid.Barracks ? Slot(t,l) : t;
     // Remaining reinforcement delay in fixed units. Camps speed up recovery, also midway.
     const int GuardStep=2520, GuardDelay=540*GuardStep;

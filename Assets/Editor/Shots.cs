@@ -18,12 +18,15 @@ public static class Shots
         }
     }
     public static void ImportAndShoot() { ModelImport.Import(); MapBuilder.Rebuild(); IconBaker.Bake(); }
+    // Nowe modele bez przebudowy map: siatki, ikony i arkusz podglądu.
+    public static void ImportAndIcons() { BattleChecks.Run(); Debug.Log("Battle checks passed"); ModelImport.Import(); IconBaker.Bake(); Models(); }
     public static void MapsOnly() { MapBuilder.Rebuild(); Maps(); }
 
     // Gra na Windows, która sama robi zdjęcia wszystkich ekranów i się zamyka.
     public static void Player()
     {
         PrepareScene();
+        PlayerSettings.bundleVersion="0.3.0";
         PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone,ScriptingImplementation.Mono2x);
         var o=new BuildPlayerOptions { scenes=new[]{"Assets/Prototype.unity"},target=BuildTarget.StandaloneWindows64,targetGroup=BuildTargetGroup.Standalone,
             locationPathName=Path.Combine(Folder,"../player/LastStand.exe"),extraScriptingDefines=new[]{"LASTSTAND_SHOTS"},options=BuildOptions.Development };
@@ -31,7 +34,7 @@ public static class Shots
         Debug.Log("Shot player "+r.summary.result);
         if(r.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(3);
     }
-    public static void BakeAndPlayer() { IconBaker.Bake(); PlayerSettings.bundleVersion="0.2.0"; Player(); }
+    public static void BakeAndPlayer() { IconBaker.Bake(); PlayerSettings.bundleVersion="0.3.0"; Player(); }
     static void PrepareScene()
     {
         var p=AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");

@@ -15,6 +15,8 @@ public sealed class Prototype : MonoBehaviour, IGame
     float speed=1, accumulator;
     bool paused;
     int previousTouches, matches;
+    const string RaceKey="game.race";
+    public Race Race { get; private set; }
 
     public Battle Sim => sim;
     public BattleHud Hud => hud;
@@ -35,6 +37,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         cam.clearFlags=CameraClearFlags.SolidColor;
         cam.backgroundColor=new Color(.53f,.75f,.24f);
         transform.rotation=Quaternion.Euler(58,0,0);
+        Race=PlayerPrefs.GetInt(RaceKey,0)==1 ? Race.Fungi : Race.Humans;
         sim=new Battle(UnitProfile.Read());
         hud=new BattleHud();
         board=new Battlefield(true);
@@ -46,8 +49,10 @@ public sealed class Prototype : MonoBehaviour, IGame
     // Tło menu: prawdziwa bitwa czterech stron.
     void StartDemo()
     {
-        demo=new Battle(sim.stats,null,true,matches%2==0);
-        demo.Choose(0,Perk.Order);
+        // Dwie rasy na przemian, a gracz ogląda w tle swoją.
+        var other=Race==Race.Fungi ? Race.Humans : Race.Fungi;
+        demo=new Battle(sim.stats,null,true,matches%2==0,new[]{ Race,other,Race,other });
+        demo.Choose(0,Races.Pick(Race,Perk.Order));
         for(int i=0;i<30*24;i++) demo.Step(Tick);
         board.Snap();
         gliding=false;
@@ -58,7 +63,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     public void Play(Opening? opponent,bool four)
     {
         // Rywale mają dwa zestawy perków i grają nimi na zmianę.
-        sim=new Battle(sim.stats,opponent,four,matches++%2==0);
+        sim=Fresh(opponent,four,matches++);
         demo=null;
         field=four ? board : duel ??= new Battlefield();
         field.Snap();
@@ -74,6 +79,27 @@ public sealed class Prototype : MonoBehaviour, IGame
         gliding=false;
         zoom=goal=sim.four?18:Mathf.Clamp(20/cam.aspect,8,14);
         Look(sim.four?Vector3.zero:new Vector3(0,0,1));
+    }
+    // Na mapie czterech stron zawsze grają po dwie strony każdej rasy, a rywal tej samej rasy co mecz jest gdzie indziej.
+    // W pojedynku rywal na zmianę ma inną i tę samą rasę. Swobodne testy zostają przy ludziach.
+    Battle Fresh(Opening? opponent,bool four,int match)
+    {
+        var other=Race==Race.Fungi ? Race.Humans : Race.Fungi;
+        var sides=new[]{ Race,other,other,other };
+        if(four) sides[1+match%3]=Race;
+        else if(opponent.HasValue) sides[1]=match%2==0 ? other : Race;
+        else sides=new Race[4];
+        return new Battle(sim.stats,opponent,four,match%2==0,sides);
+    }
+    // Zmiana rasy na ekranie perków: ten sam mecz, inna armia.
+    public void Pick(Race race)
+    {
+        if(!sim.Choosing) return;
+        Race=race;
+        PlayerPrefs.SetInt(RaceKey,(int)race);
+        PlayerPrefs.Save();
+        sim=Fresh(sim.opponent,sim.four,matches-1);
+        field.Snap();
     }
     void OnDestroy() => hud.Dispose();
     public void Restart() => Play(sim.opponent,sim.four);
@@ -118,6 +144,9 @@ public sealed class Prototype : MonoBehaviour, IGame
         goal=Mathf.Min(size,Far);
         gliding=true;
     }
+#if LASTSTAND_SHOTS
+    public void Frame(float x,float z,float size) => Fly(x,z,size);
+#endif
     public void Base()
     {
         if(sim.four) Fly(Battle.X(0)*.74f,Battle.Z(0)*.74f,Near);

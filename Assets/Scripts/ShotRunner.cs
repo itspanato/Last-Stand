@@ -34,10 +34,69 @@ public sealed class ShotRunner : MonoBehaviour
         yield return null;
         var g=FindFirstObjectByType<Prototype>();
         if(Want("menu")) yield return Shot("01-menu",40);
-        g.Play(null,true);
+        // -rasa grzyby robi te same zdjęcia drugą rasą.
+        var race=Arg("-rasa","ludzie")=="grzyby" ? Race.Fungi : Race.Humans;
+        void New(Opening? rival,bool four) { g.Play(rival,four); g.Pick(race); }
+        if(Want("zblizenia"))
+        {
+            // Każdy perk po dziesięciu minutach, z kamerą nad najgęstszą walką gracza.
+            for(var slot=Perk.Order;slot<=Perk.Banner;slot++)
+            {
+                New(null,true); var m=g.Sim; m.Choose(0,Races.Pick(race,slot)); var lead=new Commander(0,Opening.Army);
+                Advance(m,330+20*(int)slot,lead); for(int i=0;i<40 && m.heroes[0].Body==null;i++) { m.Summon(0,1); Advance(m,1,lead); }
+                g.Paused=false; g.Base(); yield return Shot("30-"+(int)slot+"-baza",60);
+                var eye=m.heroes[0].Body ?? m.units.First(u=>u.team==0); g.Jump(new Vector2(eye.x,eye.z)); yield return Shot("30-"+(int)slot+"-walka",70);
+                if(slot==Perk.Camps) { g.CampAt(0); yield return Shot("30-"+(int)slot+"-oboz",60); }
+            }
+        }
+        if(Want("portret"))
+        {
+            // Cała rasa w szeregu, twarzą do kamery.
+            New(null,true); var m=g.Sim; m.Choose(0,Races.Pick(race,Perk.Order)); m.ClearUnits(); m.spores.Clear();
+            Perk[] slots={ Perk.Order,Perk.Order,Perk.Banner,Perk.Banner,Perk.Banner,Perk.Halberds,Perk.Crossbows,Perk.Order,Perk.Priests };
+            int[] kinds={ 0,1,2,3,4,0,1,2,3 };
+            for(int i=0;i<9;i++)
+                m.units.Add(new Fighter { id=70000+i,race=race,kind=kinds[i],perk=Races.Pick(race,slots[i]),stats=m.stats[race==Race.Fungi?Battle.FungiStats+i:i],hp=999,
+                    x=i<5?-3.6f+1.8f*i:-3.6f+2.4f*(i-5),z=i<5?1:-1.6f,yaw=90 });
+            m.units.Add(new Fighter { id=70010,race=race,kind=Hero.Kind,perk=Races.Pick(race,Perk.Order),stats=m.heroes[0].Stats,hp=999,x=0,z=3.6f,yaw=90 });
+            if(race==Race.Fungi)
+            {
+                for(int i=0;i<5;i++) m.spores.Add(new Spore { team=0,x=-3+1.5f*i,z=-3.4f,age=i,id=i });
+                m.units.Add(new Fighter { id=70011,race=race,sprout=true,perk=Races.Pick(race,Perk.Order),stats=m.stats[Battle.SproutStats],hp=999,x=4.6f,z=-3.4f,yaw=90 });
+            }
+            foreach(var u in m.units) u.hp=u.stats.maxHp;
+            g.Paused=false; g.Speed=0; g.Frame(0,.2f,5.2f); yield return Shot("40-portret",70);
+        }
+        if(Want("blisko"))
+        {
+            // Walka z bliska: kamera nad największym skupiskiem wojsk i zarodników.
+            foreach(var slot in new[]{ Perk.Order,Perk.Camps,Perk.Banner })
+            {
+                New(null,true); var m=g.Sim; m.Choose(0,Races.Pick(race,slot)); var lead=new Commander(0,Opening.Army); Advance(m,300,lead);
+                for(int k=0;k<4;k++)
+                {
+                    Advance(m,13,lead);
+                    float best=-1; Fighter eye=null;
+                    foreach(var u in m.units)
+                    {
+                        float mine=0,foes=0;
+                        foreach(var v in m.units) if((v.x-u.x)*(v.x-u.x)+(v.z-u.z)*(v.z-u.z)<16) { if(v.team==0) mine++; else foes++; }
+                        foreach(var v in m.spores) if((v.x-u.x)*(v.x-u.x)+(v.z-u.z)*(v.z-u.z)<16) mine+=.5f;
+                        if(Mathf.Min(mine,foes)>best) { best=Mathf.Min(mine,foes); eye=u; }
+                    }
+                    g.Paused=false; g.Frame(eye.x,eye.z,6.5f); yield return Shot($"41-{(int)slot}-{k}",35);
+                }
+                if(slot==Perk.Camps)
+                {
+                    int own=System.Array.FindIndex(m.camps,c=>c.Owner>=0 && m.magic[c.Owner].Choice==Perk.Rings);
+                    if(own>=0) { g.Frame(m.camps[own].x,m.camps[own].z,6.5f); yield return Shot("42-krag",50); }
+                }
+            }
+        }
+        New(null,true);
         if(Want("perki")) yield return Shot("02-perki");
         var b=g.Sim;
-        b.Choose(0,Perk.Halberds); g.Base();
+        b.Choose(0,Races.Pick(race,Perk.Halberds)); g.Base();
         if(Want("start")) yield return Shot("03-start",50);
         var p=new Commander(0,Opening.Army);
         Advance(b,150,p);
@@ -53,13 +112,13 @@ public sealed class ShotRunner : MonoBehaviour
         if(Want("obozy")) { g.Hud.OpenCamps(); yield return Shot("13-obozy"); }
         if(Want("rywal")) { g.Rival(1); g.Hud.OpenRival(1); yield return Shot("14-rywal",60); }
         g.Hud.Close();
-        if(Want("jednostka")) { g.Base(); for(int i=0;i<40;i++) yield return null; b.selected=b.units.FirstOrDefault(u=>u.team==0 && u.kind==5) ?? b.units.First(u=>u.team==0); yield return Shot("15-jednostka"); b.selected=null; }
+        if(Want("jednostka")) { g.Base(); for(int i=0;i<40;i++) yield return null; b.selected=b.units.FirstOrDefault(u=>u.team==0 && u.kind==5) ?? b.units.First(u=>u.team==0); yield return Shot("15-jednostka"); b.selected=b.units.FirstOrDefault(u=>u.team==0 && u.kind==3) ?? b.selected; yield return Shot("15-jednostka-mag"); b.selected=null; }
         if(Want("pauza")) { g.Menu(); yield return Shot("16-pauza"); g.Resume(); }
         if(Want("pozno")) { Advance(b,500,p); g.Base(); yield return Shot("17-pozno",60); g.Overview(); yield return Shot("18-pozno-calosc",60); }
         if(Want("wyniki")) { Advance(b,3000,p); yield return Shot("19-wyniki",60); }
         if(Want("pojedynek"))
         {
-            g.Play(Opening.Army,false); b=g.Sim; b.Choose(0,Perk.Banner); p=new Commander(0,Opening.Market);
+            New(Opening.Army,false); b=g.Sim; b.Choose(0,Races.Pick(race,Perk.Banner)); p=new Commander(0,Opening.Market);
             Advance(b,140,p); g.Paused=false; yield return Shot("20-pojedynek",60);
             b.Summon(0,0); g.Hud.OpenGate(); yield return Shot("21-pojedynek-koszary",40);
         }
@@ -68,7 +127,7 @@ public sealed class ShotRunner : MonoBehaviour
         {
             // Pomiar klatek przy pełnej mapie.
             QualitySettings.vSyncCount=0; Application.targetFrameRate=1000;
-            g.Play(null,true); b=g.Sim; b.Choose(0,Perk.Camps); p=new Commander(0,Opening.Army); Advance(b,600,p); g.Paused=false; g.Overview();
+            New(null,true); b=g.Sim; b.Choose(0,Races.Pick(race,Perk.Camps)); p=new Commander(0,Opening.Army); Advance(b,600,p); g.Paused=false; g.Overview();
             for(int i=0;i<60;i++) yield return null;
             float t=Time.realtimeSinceStartup; int n=0; while(Time.realtimeSinceStartup-t<5) { n++; yield return null; }
             Debug.Log($"TEMPO {n/(Time.realtimeSinceStartup-t):0} FPS, jednostek {b.units.Count}, trójkątów {g.Field.Triangles}");
@@ -102,8 +161,14 @@ public sealed class ShotRunner : MonoBehaviour
         var b=g.Sim;
         for(int i=0;i<5;i++) yield return null;
         float x=(Skin.W-836)/2;
-        yield return Click(Skin.At(x+280,60+Skin.H/2-30,276,Skin.H/2-36));
-        Expect("perk Wojenne Obozy",b.magic[0].Choice==Perk.Camps);
+        yield return Click(Skin.At(x+472,5,230,46));
+        Expect("rasa Lud Grzybni",g.Race==Race.Fungi && g.Sim.races[0]==Race.Fungi && g.Sim.Choosing && g.Sim.races.Count(q=>q==Race.Fungi)==2);
+        yield return Click(Skin.At(x+236,5,230,46));
+        Expect("powrót do ludzi",g.Race==Race.Humans && g.Sim.races[0]==Race.Humans);
+        if(Arg("-rasa","ludzie")=="grzyby") yield return Click(Skin.At(x+472,5,230,46));
+        b=g.Sim;
+        yield return Click(Skin.At(x+280,78+Skin.H/2-39,276,Skin.H/2-45));
+        Expect("perk Wojenne Obozy",b.magic[0].Choice==Races.Pick(g.Race,Perk.Camps));
         yield return Click(Skin.At(Skin.W/2-95,Skin.H/2-34,190,68));
         Expect("start bitwy",!g.Paused);
         yield return Click(Skin.At(Skin.W-158,8,48,46));

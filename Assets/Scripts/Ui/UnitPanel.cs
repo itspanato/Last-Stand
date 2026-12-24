@@ -3,7 +3,6 @@ using UnityEngine;
 // Karta dotkniętego żołnierza. Zastępuje na chwilę minimapę.
 public sealed partial class BattleHud
 {
-    static readonly string[] Troops={ "Piechur","Lucznik","Ciezka","Mag","Gryf","Straznik","Halabardnik","Rycerz","Kusznik","Kaplan" };
     Rect CardArea => Skin.At(6,H-(b.economies==null?304:254),286,b.economies==null?298:248);
     void UnitCard()
     {
@@ -16,19 +15,19 @@ public sealed partial class BattleHud
         Skin.Zone(r); Skin.Sheet(r);
         bool hero=f.kind==Hero.Kind;
         Skin.Card(Skin.In(r,10,10,78,78),Color.Lerp(Skin.Side(f.team),Skin.Paper,.5f),12);
-        Skin.Icon(Skin.In(r,11,10,76,76),Troops[f.Model]+"-"+f.team);
+        Skin.Icon(Skin.In(r,11,10,76,76),Folk.Troops[f.Model]+"-"+f.team);
         Skin.Text(Skin.In(r,96,10,136,26),v.label,18,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(r,96,34,136,18),hero?$"Poziom {b.heroes[f.team].Level}":Teams[f.team],13,Soft,TextAnchor.MiddleLeft);
         if(Skin.Key(Skin.In(r,w-54,8,46,44),Skin.Red,out var face)) { b.selected=null; return; }
         Skin.Text(face,"×",28,Skin.White);
         Skin.Bar(Skin.In(r,96,62,180,17),f.hp/(float)Mathf.Max(1,v.maxHp),Skin.Side(f.team));
         Skin.Bold(Skin.In(r,96,61,180,17),$"{f.hp} / {v.maxHp}",12.5f,Skin.White);
-        int plus=f.bonus+f.PerkAttack+(f.buff>0?5:0), percent=4*f.mastery+f.zeal, guard=f.armorBonus+f.PerkArmor+(f.Fortified?2:0);
-        Cell(r,0,f.kind==1||f.kind==3||hero?"Dystans":"Wrecz",f.Damage.ToString(),$"{v.damage}{(plus!=0?$" {plus:+0;-0}":"")}{(percent>0?$" +{percent}%":"")}");
+        int plus=f.bonus+f.PerkAttack+(f.buff>0?5:0), percent=(f.race==Race.Fungi?0:4*f.mastery)+f.zeal, guard=f.armorBonus+f.PerkArmor+(f.Fortified?2:0);
+        Cell(r,0,v.projectileSpeed>0?"Dystans":"Wrecz",f.Damage.ToString(),$"{v.damage}{(plus!=0?$" {plus:+0;-0}":"")}{(percent>0?$" +{percent}%":"")}");
         Cell(r,1,"Pancerz",f.Armor.ToString(),$"{v.armor}{(guard>0?$" +{guard}":"")}  {v.armorType.Label.ToLower()}");
         Cell(r,2,"Klepsydra",v.attackInterval.ToString("0.##").Replace('.',',')+" s",v.damageType.Label.ToLower());
         Cell(r,3,"Gwiazda",v.range.ToString("0.#").Replace('.',','),v.splash>0?"obszar "+v.splash.ToString("0.#").Replace('.',','):"zasięg");
-        string skill=f.Priest?$"Mana {f.mana}/30, leczy {Battle.Mending+f.bonus} HP":
+        string skill=f.race==Race.Fungi?FungalSkill(f):f.Priest?$"Mana {f.mana}/30, leczy {Battle.Mending+f.bonus} HP":
             f.Knight?(f.chargeWait>0?$"Szarża za {Mathf.CeilToInt(f.chargeWait)} s":"Szarża: podwójny cios i ogłuszenie"):
             f.Crossbowman?"Bełt: 100%, 60% i 30% obrażeń":
             f.kind==3?$"Mana {f.mana}/30, potem wybuch +15":
@@ -40,10 +39,25 @@ public sealed partial class BattleHud
             f.banner>0?$"Sztandar: +{f.PerkAttack} ataku, +{f.PerkArmor} pancerza":f.camps>0?$"Wojenne Obozy: +{10*f.camps}% siły":
             f.zeal>0?$"Obozy: +{f.zeal}% ataku":
             v.trait==UnitStats.Trait.Shield?"Tarcze: −30% od strzał":v.trait==UnitStats.Trait.Ram?"Tarany: podwójnie w budynki":
-            v.trait==UnitStats.Trait.Frost?"Mróz: spowalnia o 40%":f.state;
+            v.trait==UnitStats.Trait.Frost?"Mróz: spowalnia o 40%":f.venomTime>0?$"Zatruty: −{f.venom} HP/s jeszcze {f.venomTime} s":
+            f.race==Race.Fungi && !f.sprout && !hero && b.economies!=null && f.kind<=Battle.Griffin && b.economies[f.team].Skill(f.kind)>0?"Umiejętność: "+Folk.Of(f.race).skills[2*f.kind+b.economies[f.team].Skill(f.kind)-1,0]:
+            f.regrow>0?$"Odzyskuje {f.regrow} HP/s":f.state;
         Skin.Text(Skin.In(r,14,194,w-28,22),skill,13.5f,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(r,14,216,w-28,22),effect,13.5f,new Color32(58,120,44,255),TextAnchor.MiddleLeft);
         if(lab && Skin.Button(Skin.In(r,12,242,w-24,46),"Test: +5 ataku na 10 s",Skin.Gold,15)) f.buff=10;
+    }
+    string FungalSkill(Fighter f)
+    {
+        var v=f.stats;
+        if(f.kind==Hero.Kind) return b.heroes[f.team].Required>0?$"Doświadczenie {b.heroes[f.team].Xp} / {b.heroes[f.team].Required}":"Poziom maksymalny";
+        return f.sprout?"Młody odrost: nie zostawia zarodnika":
+            f.Puffball?$"Po śmierci wybucha: {Battle.BurstDamage+2*f.bonus} obrażeń":
+            f.Stump?"Korzenie spowalniają wrogów obok":
+            f.Morel?"Jego ofiary odrastają po twojej stronie":
+            f.Deathcap?$"Jad {v.venom} HP/s przeskakuje na sąsiadów":
+            v.venom>0?$"Jad: {v.venom} HP/s, omija pancerz":
+            v.bark?"Kora: −30% od strzał i czarów":
+            v.flying?"Lata: piechota go nie dosięga":"Po śmierci zostawia zarodnik";
     }
     static void Cell(Rect r,int i,string icon,string value,string detail)
     {

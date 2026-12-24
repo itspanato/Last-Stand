@@ -39,6 +39,8 @@ public static class ModelImport
         var old=AssetDatabase.LoadAssetAtPath<T>(path);
         if(!old) { AssetDatabase.CreateAsset(made,path); return made; }
         EditorUtility.CopySerialized(made,old);
+        // Bez tego zdjęcia robione zaraz po imporcie pokazują starą siatkę.
+        if(old is Mesh mesh) { mesh.MarkModified(); mesh.UploadMeshData(false); }
         Object.DestroyImmediate(made);
         EditorUtility.SetDirty(old);
         return old;
@@ -60,7 +62,12 @@ public static class ModelImport
         var files=Directory.GetFiles(Source,"*.json").OrderBy(f=>f,System.StringComparer.Ordinal).ToArray();
         var all=files.Select(f=>JsonUtility.FromJson<Data>(File.ReadAllText(f))).ToArray();
 
+        // Barwy zachowują stare miejsca w palecie, a nowe trafiają na koniec. Dzięki temu dawne siatki się nie zmieniają.
         var colors=new List<string>();
+        var known=AssetDatabase.LoadAssetAtPath<Texture2D>(Output+"/Paleta.asset");
+        if(known && known.isReadable)
+            for(int c=5;c<known.width;c++)
+                colors.Add(string.Join(",",Enumerable.Range(0,3).Select(k=>(Color32)known.GetPixel(c,k)).SelectMany(q=>new[]{ q.r,q.g,q.b })));
         foreach(var d in all)
             for(int i=0;i<d.names.Length;i++)
             {

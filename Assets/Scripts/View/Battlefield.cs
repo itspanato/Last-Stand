@@ -9,13 +9,13 @@ public sealed class Battlefield
         Mint=new Color32(120,246,170,255), Violet=new Color32(182,112,255,255), Sky=new Color32(120,200,255,255);
     public long Triangles => scenery.Triangles+stage.Triangles;
     public static Color32 Side(int t) => Sides[t<0?4:t];
-    static readonly string[] Levels={ "I","II","III","IV" };
-    static readonly string[] Troops={ "Piechur","Lucznik","Ciezka","Mag","Gryf","Straznik","Halabardnik","Rycerz","Kusznik","Kaplan" };
-    static readonly float[] Heights={ 1.5f,1.5f,1.75f,1.8f,3.0f,2.3f,1.75f,2.2f,1.5f,1.75f };
+    static readonly float[] Heights={ 1.5f,1.5f,1.75f,1.8f,3.0f,2.3f,1.75f,2.2f,1.5f,1.75f,
+        1.4f,1.4f,1.45f,1.65f,2.9f,2.1f,1.2f,1.65f,1.75f,1.85f,.95f };
+    static readonly Color32 Venom=new Color32(190,232,52,255);
     public static readonly Vector3 BarracksCenter=new Vector3(-Battle.GateX,1,Battle.GateZ+1.15f);
     const float Size=.82f, Stride=1.15f, Altitude=1.35f, Guard=24;
 
-    struct Prop { public GameArt.Model model; public Matrix4x4 matrix; public Vector3 at; public float reach,shadow; public int team; }
+    struct Prop { public GameArt.Model model, fungal; public Matrix4x4 matrix; public Vector3 at; public float reach,shadow; public int team; }
     sealed class View
     {
         public Vector3 from,to;
@@ -29,8 +29,12 @@ public sealed class Battlefield
     readonly Stage scenery, stage;
     readonly Brush marks, overlay;
     readonly List<Prop> props=new List<Prop>(), sails=new List<Prop>();
-    readonly GameArt.Model[] troops=new GameArt.Model[Troops.Length], castles=new GameArt.Model[4], gates=new GameArt.Model[4];
-    readonly GameArt.Model tent, gateRuin, castleRuin, arrow, orb, coin;
+    readonly GameArt.Model[] troops=new GameArt.Model[Folk.Troops.Length];
+    // Pierwszy indeks to rasa.
+    readonly GameArt.Model[,] castles=new GameArt.Model[Races.Count,4], gates=new GameArt.Model[Races.Count,4];
+    readonly GameArt.Model[] gateRuins=new GameArt.Model[Races.Count], castleRuins=new GameArt.Model[Races.Count];
+    readonly GameArt.Model tent, arrow, orb, coin, sprout, spit;
+    readonly bool[] fungal=new bool[4];
     readonly Building[] keep=new Building[4], camp=new Building[4], barracks=new Building[12];
     readonly Dictionary<int,View> views=new Dictionary<int,View>(256);
     readonly List<int> gone=new List<int>();
@@ -58,10 +62,16 @@ public sealed class Battlefield
         if(!art) throw new System.Exception("Brak Resources/GameArt.asset: uruchom Last Stand › Assety › Importuj modele");
         scenery=new Stage(art); stage=new Stage(art);
         marks=new Brush(art.marks); overlay=new Brush(art.overlay);
-        for(int i=0;i<Troops.Length;i++) troops[i]=art[Troops[i]];
-        for(int i=0;i<4;i++) { castles[i]=art["Zamek-"+Levels[i]]; gates[i]=art["Koszary-"+Levels[i]]; keep[i]=new Building(); camp[i]=new Building(); }
+        for(int i=0;i<troops.Length;i++) troops[i]=art[Folk.Troops[i]];
+        for(int r=0;r<Races.Count;r++)
+        {
+            var folk=Folk.Of((Race)r);
+            for(int i=0;i<4;i++) { castles[r,i]=art[folk.Castle(i)]; gates[r,i]=art[folk.Barracks(i)]; }
+            castleRuins[r]=art[folk.CastleRuin]; gateRuins[r]=art[folk.BarracksRuin];
+        }
+        for(int i=0;i<4;i++) { keep[i]=new Building(); camp[i]=new Building(); }
         for(int i=0;i<12;i++) barracks[i]=new Building();
-        tent=art["Oboz"]; gateRuin=art["Ruiny-Koszary"]; castleRuin=art["Ruiny-Zamek"]; arrow=art["Strzala"]; orb=art["Kula-Magii"]; coin=art["Ikona-Zloto"];
+        tent=art["Oboz"]; arrow=art["Strzala"]; orb=art["Kula-Magii"]; coin=art["Ikona-Zloto"]; sprout=art["Zarodnik"]; spit=art["Pocisk-Jad"];
 
         var byMesh=new Dictionary<Mesh,GameArt.Model>();
         foreach(var m in art.models) byMesh[m.mesh]=m;
@@ -73,7 +83,7 @@ public sealed class Battlefield
                 byMesh[mesh]=model=new GameArt.Model { name=mesh.name,mesh=mesh,material=p.GetComponent<MeshRenderer>().sharedMaterial };
             var matrix=p.transform.localToWorldMatrix;
             float size=matrix.lossyScale.x;
-            var prop=new Prop { model=model,matrix=matrix,at=p.transform.position,reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
+            var prop=new Prop { model=model,fungal=p.team<0?null:model.name=="Wieza"?art["Wieza-Grzyby"]:model.name.StartsWith("Chata")?art["Chata-Grzyby"]:null,matrix=matrix,at=p.transform.position,reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
             (model.name=="Mlyn-Smigla"?sails:props).Add(prop);
         }
     }
@@ -100,13 +110,15 @@ public sealed class Battlefield
         for(int t=0;t<b.Sides;t++)
         {
             int own=b.hp[t]>0?t:4;
-            if(owners[t]!=own) { owners[t]=own; stale=true; }
+            bool shroom=b.races[t]==Race.Fungi;
+            if(owners[t]!=own || fungal[t]!=shroom) { owners[t]=own; fungal[t]=shroom; stale=true; }
         }
         Scenery(view);
         foreach(var s in sails)
             if(Sees(view,s.at,s.reach)) stage.Draw(s.model,s.matrix*Matrix4x4.Rotate(Quaternion.Euler(0,0,clock*24)));
         Buildings(b,right,up,view);
-        if(four) for(int i=0;i<4;i++) CampSite(b.camps[i],camp[i],right,up);
+        if(four) for(int i=0;i<4;i++) CampSite(b,i,right,up);
+        Spores(b,view);
         Units(b,Mathf.Clamp01(alpha),right,up,cam,view);
         Shots(b,right,up);
         Impacts(b,right,up);
@@ -127,7 +139,7 @@ public sealed class Battlefield
         foreach(var p in props)
         {
             if(!Sees(view,p.at,p.reach)) continue;
-            scenery.Draw(p.model,p.matrix,p.team<0?4:owners[p.team]);
+            scenery.Draw(p.fungal!=null && fungal[p.team]?p.fungal:p.model,p.matrix,p.team<0?4:owners[p.team]);
             if(p.shadow>0) scenery.Shadow(p.at.x,p.at.z,p.shadow);
         }
     }
@@ -157,10 +169,10 @@ public sealed class Battlefield
         {
             float x=four?Battle.X(t):t==0?-14:14,z=four?Battle.Z(t):0;
             bool live=b.hp[t]>0;
-            int level=CastleLevel(b,t);
+            int level=CastleLevel(b,t), race=(int)b.races[t];
             if(Sees(view,new Vector3(x,0,z),6))
             {
-                Place(live?castles[level]:castleRuin,x,z,live?t:4,Pop(keep[t],live?level:9),live?2.9f:0);
+                Place(live?castles[race,level]:castleRuins[race],x,z,live?t:4,Pop(keep[t],live?level:9),live?2.9f:0);
                 if(live && b.hp[t]<b.CastleMax(t)) overlay.Bar(new Vector3(x,0,z)-up*2.35f,right*2.1f,up*.2f,b.hp[t]/(float)b.CastleMax(t),Sides[t]);
             }
             if(b.economies==null) continue;
@@ -171,7 +183,7 @@ public sealed class Battlefield
                 if(!Sees(view,new Vector3(gx,0,gz),4)) continue;
                 bool stands=b.gateHp[i]>0;
                 int rank=Mathf.Clamp(b.economies[t].Level(l)-1,0,3);
-                Place(stands?gates[rank]:gateRuin,gx,gz,live?t:4,Pop(barracks[i],stands?rank:9),stands?1.75f:0);
+                Place(stands?gates[race,rank]:gateRuins[race],gx,gz,live?t:4,Pop(barracks[i],stands?rank:9),stands?1.75f:0);
                 int max=b.BarracksMax(t);
                 if(stands && b.gateHp[i]<max) overlay.Bar(new Vector3(gx,0,gz)+up*3.1f,right*1.25f,up*.13f,b.gateHp[i]/(float)max,Sides[t]);
                 if(four && t==0 && l==b.lane && live) marks.Ring(gx,gz,2.35f+.06f*Mathf.Sin(clock*4),.17f,Gold,.035f);
@@ -179,9 +191,35 @@ public sealed class Battlefield
         }
     }
 
-    void CampSite(Camp c,Building pop,Vector3 right,Vector3 up)
+    // Zarodnik puchnie, aż wyskoczy z niego grzybek. Przy królu rośnie w złotym kręgu.
+    void Spores(Battle b,in Rect view)
     {
-        Place(tent,c.TentX,c.TentZ,c.Owner<0?4:c.Owner,Pop(pop,c.Owner+1),1.7f);
+        foreach(var s in b.spores)
+        {
+            var at=new Vector3(s.x,0,s.z);
+            if(!Sees(view,at,1)) continue;
+            float g=s.Growth, wobble=.06f*Mathf.Sin(clock*(5+9*g)+s.id);
+            float size=.55f+.75f*g;
+            stage.Draw(sprout,Matrix4x4.TRS(at,Quaternion.Euler(0,s.id*77,0),new Vector3(size*(1-wobble),size*(1+wobble),size*(1-wobble))),s.team,0,g>.85f?(g-.85f)*3:0);
+            stage.Shadow(s.x,s.z,.2f*size);
+            if(s.royal) marks.Ring(s.x,s.z,.42f,.07f,Gold,.03f);
+        }
+    }
+
+    void CampSite(Battle b,int index,Vector3 right,Vector3 up)
+    {
+        var c=b.camps[index];
+        Place(tent,c.TentX,c.TentZ,c.Owner<0?4:c.Owner,Pop(camp[index],c.Owner+1),1.7f);
+        if(c.Owner>=0 && b.magic[c.Owner].Choice==Perk.Rings)
+        {
+            // Czarci krąg: grzybki rosną, aż ruszą do walki.
+            float grown=1-b.RingWait(index)/(float)Battle.RingPeriod;
+            for(int i=0;i<9;i++)
+            {
+                float a=i*Mathf.PI*2/9;
+                stage.Draw(sprout,Matrix4x4.TRS(new Vector3(c.x+Mathf.Cos(a)*Camp.Radius,0,c.z+Mathf.Sin(a)*Camp.Radius),Quaternion.Euler(0,i*70,0),Vector3.one*(.8f+.5f*grown)),c.Owner);
+            }
+        }
         var tint=c.Contested?Violet:Side(c.Owner);
         marks.Ring(c.x,c.z,Camp.Radius,.13f,tint,.03f,1,2);
         if(c.Challenger>=0) marks.Ring(c.x,c.z,Camp.Radius+.12f,.36f,Sides[c.Challenger],.035f,c.Progress/(float)Camp.CaptureTicks);
@@ -226,6 +264,7 @@ public sealed class Battlefield
 
             var m=troops[f.Model];
             bool hero=f.kind==Hero.Kind, flying=f.stats.flying, big=f.kind==2 || hero || flying;
+            float body=Size*(f.royal?1.2f:1);
             float shot=m.hit+v.strike*30, aim=m.hit-f.cooldown*30;
             int pose=v.moving>0 || flying && shot>=m.frames-1 ? (int)(Mathf.Repeat(flying?b.elapsed*1.1f+f.id*.37f:v.stride,1)*m.walk) : (int)Guard;
             if(v.moving<=0)
@@ -235,17 +274,17 @@ public sealed class Battlefield
             }
             float lift=flying?Altitude+.12f*Mathf.Sin(3*b.elapsed+f.id):0;
             pos.y=lift;
-            stage.Draw(m,Matrix4x4.TRS(pos,Quaternion.Euler(0,v.yaw,0),Vector3.one*Size),f.team,Mathf.Clamp(pose,0,m.frames-1),Mathf.Clamp01(f.hit*.5f));
-            stage.Shadow(pos.x,pos.z,flying?.75f:hero?.62f:f.Knight?.7f:big?.5f:.38f);
+            stage.Draw(m,Matrix4x4.TRS(pos,Quaternion.Euler(0,v.yaw,0),Vector3.one*body),f.team,Mathf.Clamp(pose,0,m.frames-1),Mathf.Clamp01(f.hit*.5f));
+            stage.Shadow(pos.x,pos.z,flying?.75f:hero?.62f:f.Knight?.7f:big?.5f:f.sprout?.28f:.38f);
             pos.y=0;
 
             if(hero)
             {
                 marks.Ring(pos.x,pos.z,.92f,.13f,Gold,.03f);
-                if(f.perk==Perk.Banner)
+                if(f.perk==Perk.Banner || f.perk==Perk.Court)
                 {
                     var soft=Sides[f.team]; soft.a=150;
-                    marks.Ring(pos.x,pos.z,Battle.BannerRadius,.12f,soft,.028f,1,3);
+                    marks.Ring(pos.x,pos.z,f.perk==Perk.Court?Battle.CourtRadius:Battle.BannerRadius,.12f,soft,.028f,1,3);
                 }
             }
             bool selected=b.selected==f;
@@ -260,6 +299,12 @@ public sealed class Battlefield
             if(f.slow>0) marks.Disc(pos.x,pos.z,.5f,new Color32(170,226,255,150));
             float height=Heights[f.Model];
             var head=pos+up*height;
+            if(f.venomTime>0)
+                for(int i=0;i<2;i++)
+                {
+                    float rise=Mathf.Repeat(clock*.9f+f.id*.37f+i*.5f,1), s=.085f*(1-rise*.6f);
+                    overlay.Face(pos+up*(lift+.5f+rise*.8f)+right*(.22f*Mathf.Sin(clock*3+i*3+f.id)),right*s,up*s,Venom);
+                }
             if(f.stun>0)
                 for(int i=0;i<3;i++)
                 {
@@ -299,7 +344,13 @@ public sealed class Battlefield
             if(way.sqrMagnitude<.0001f) way=Vector3.right*(s.team==0?1:-1);
             float left=way.magnitude;
             way/=left;
-            if(magic)
+            if(s.race==Race.Fungi)
+            {
+                bool cloud=s.kind==3 || s.kind==Battle.Griffin;
+                float size=(cloud?1.25f:.8f)*(s.empowered?1.3f:1)*(1+.08f*Mathf.Sin(clock*30));
+                stage.Draw(spit,Matrix4x4.TRS(at,Quaternion.LookRotation(-way),Vector3.one*size),s.team);
+            }
+            else if(magic)
             {
                 float size=(s.empowered?1.35f:.95f)*(1+.08f*Mathf.Sin(clock*30));
                 stage.Draw(orb,Matrix4x4.TRS(at,Quaternion.Euler(0,clock*300,0),Vector3.one*size),s.team);
@@ -333,7 +384,7 @@ public sealed class Battlefield
                 }
                 continue;
             }
-            var tint=e.kind==3?Violet:Gold;
+            var tint=e.team>=0 && e.team<4 && b.races[e.team]==Race.Fungi?Venom:e.kind==3?Violet:Gold;
             if(e.radius>0)
             {
                 float r=e.radius*(1-life*life);

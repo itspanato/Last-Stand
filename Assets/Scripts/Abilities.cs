@@ -1,7 +1,7 @@
 using System;
 
-// Human perks in the order shown on the selection screen.
-public enum Perk { None, Order, Crossbows, Priests, Halberds, Camps, Banner }
+// Perks in the order shown on the selection screen: six for humans, then six for the mushroom folk.
+public enum Perk { None, Order, Crossbows, Priests, Halberds, Camps, Banner, Stumps, Morels, Deathcaps, Puffballs, Rings, Court }
 public enum Spell { Rally, Heal }
 
 public sealed class Magic
@@ -24,17 +24,18 @@ public partial class Battle
 
     public const float BannerRadius=6;
     // Camps exist only on the four-sided map.
-    public bool Available(Perk perk) => perk!=Perk.Camps || four;
+    public bool Available(Perk perk) => Races.Slot(perk)!=Perk.Camps || four;
 
     public bool Choose(int team,Perk perk)
     {
-        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Banner ||
+        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Court || Races.Of(perk)!=races[team] ||
            !Available(perk) || magic[team].Choice!=Perk.None) return false;
         magic[team].Choice=economies[team].perk=perk;
-        if(perk==Perk.Camps) economies[team].Muster();
-        if(perk==Perk.Banner) heroes[team].Limit=Hero.BannerLevel;
+        var slot=Races.Slot(perk);
+        if(slot==Perk.Camps) economies[team].Muster();
+        if(slot==Perk.Banner) heroes[team].Limit=Hero.BannerLevel;
         foreach(var f in units) if(f.team==team) f.perk=perk;
-        if(perk<Perk.Banner)
+        if(slot<Perk.Banner)
         {
             // The opening wave is already on the board, so send it again with the new troops.
             units.RemoveAll(f => f.team==team);
@@ -96,6 +97,7 @@ public partial class Battle
     {
         int n=0;
         foreach(var f in units) if(Eligible(f,team,line,spell)) n++;
+        if(spell==Spell.Heal) foreach(var s in spores) if(s.team==team && s.lane==line) n++;
         return n;
     }
 
@@ -123,6 +125,8 @@ public partial class Battle
                 f.healFlash=1;
             }
         }
+        // Healing makes every spore on the line grow at once.
+        if(spell==Spell.Heal) foreach(var s in spores) if(s.team==team && s.lane==line) s.age=SporeTime;
         return true;
     }
 
@@ -148,6 +152,7 @@ public partial class Battle
                 recover+=Math.Min(40,f.stats.maxHp-f.hp);
                 if(f.buff<=0 && f.targetId!=-1 && f.cooldown>0) attack++;
             }
+            foreach(var s in spores) if(s.team==t && s.lane==l) recover+=30;
             if(recover>bestHeal) { bestHeal=recover; heal=l; }
             if(attack>bestAttack) { bestAttack=attack; rally=l; }
         }

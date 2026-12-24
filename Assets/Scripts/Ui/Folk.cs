@@ -1,0 +1,80 @@
+// Wszystko, czym rasy różnią się na ekranie: nazwy, twarze i opisy. Zasady są w Battle i Fungi.
+public sealed class Folk
+{
+    public string name, motto, hero, heroFace, finished, heroTip, ability;
+    public string[] army, faces, join, reinforcements, perks, perkFaces, effects;
+    public string[,] skills;
+    string castle, barracks, ruin;
+
+    static readonly string[] Levels={ "I","II","III","IV" };
+    // Kolejność jak w Fighter.Model.
+    public static readonly string[] Troops={ "Piechur","Lucznik","Ciezka","Mag","Gryf","Straznik","Halabardnik","Rycerz","Kusznik","Kaplan",
+        "Opienka","Kurka","Huba","Muchomor","Kania","Borowik","Purchawka","Pniak-Wojak","Smardz","Sromotnik","Grzybek" };
+    public static Folk Of(Race race) => race==Race.Fungi ? Fungi : Humans;
+    public static Folk Of(Battle b,int team) => Of(b.races[team]);
+    public static string PerkName(Perk perk) => perk==Perk.None ? "—" : Of(Races.Of(perk)).perks[(int)Races.Slot(perk)-1];
+
+    public string Castle(int level) => castle+Levels[level];
+    public string Barracks(int level) => barracks+Levels[level];
+    public string CastleRuin => "Ruiny-"+castle.TrimEnd('-');
+    public string BarracksRuin => "Ruiny-"+barracks.TrimEnd('-');
+
+    // Perk zamienia jeden rodzaj wojska: 0 oznacza zwykły skład, dalej kolejne zamiany.
+    int Change(Perk perk,int kind)
+    {
+        var slot=Races.Slot(perk);
+        return slot==Perk.Halberds && kind==0 ? 1 : slot==Perk.Order && kind==2 ? 2 : slot==Perk.Crossbows && kind==1 ? 3 : slot==Perk.Priests && kind==3 ? 4 : 0;
+    }
+    public string Name(Perk perk,int kind) { int c=Change(perk,kind); return army[c==0?kind:4+c]; }
+    public string Face(Perk perk,int kind) { int c=Change(perk,kind); return faces[c==0?kind:4+c]; }
+    public string Join(Perk perk,int level) => "Dołącza "+(Change(perk,level+1)==0 ? join[level-1] : join[level+2]);
+
+    static readonly Folk Humans=new Folk {
+        name="Ludzie", motto="Zwarta armia: tarcze, kusze i twarda ciężka piechota.", castle="Zamek-", barracks="Koszary-",
+        hero="Strażnik", heroFace="Straznik", finished="Ukończone: cała armia +4% ataku",
+        heroTip="Zdobywa doświadczenie za wrogów pokonanych w pobliżu. Po śmierci zachowuje poziom.",
+        army=new[]{ "Piechurzy","Łucznicy","Ciężka piechota","Magowie","Jeźdźcy gryfów","Włócznicy","Rycerze","Kusznicy","Kapłani" },
+        faces=new[]{ "Piechur","Lucznik","Ciezka","Mag","Gryf","Halabardnik","Rycerz","Kusznik","Kaplan" },
+        join=new[]{ "ciężki piechur","mag","jeździec gryfa","rycerz","kapłan" },
+        reinforcements=new[]{ "Dołącza ciężki","Dołącza mag","Dołącza gryf","Dołącza drugi ciężki","Dołącza drugi mag" },
+        perks=new[]{ "Zakon Rycerski","Kusznicy","Kapłani","Gwardia Królewska","Wojenne Obozy","Sztandar Króla" },
+        perkFaces=new[]{ "Rycerz-0","Kusznik-0","Kaplan-0","Halabardnik-0","Oboz-0","Straznik-0" },
+        effects=new[]{
+            "Rycerz w każdej linii od pierwszej fali. Broń biała do poziomu VIII.",
+            "Bełt przebija do 3 wrogów w linii. Dystans do poziomu VIII.",
+            "Kapłani zamiast magów leczą rannych. Magia do poziomu VIII.",
+            "2 włóczników: +50% na ciężkich i bohaterów. Broń biała do VIII.",
+            "Obóz daje 4 złota i wzmacnia posiłki o 10%. Posiłki do V.",
+            "Atak wokół bohatera +1, na końcu +6. Bohater do poziomu 11." },
+        skills=new[,]{
+            {"Tarcze","−30% obrażeń od strzał i bełtów"}, {"Pobór","+1 żołnierz w każdej fali"},
+            {"Kute groty","+5 obrażeń"}, {"Długi strzał","+1,5 zasięgu"},
+            {"Tarany","Podwójne obrażenia budynkom"}, {"Kute zbroje","+35% HP"},
+            {"Wielki wybuch","Większy promień ataku"}, {"Mróz","Trafieni idą o 40% wolniej przez 2 s"},
+            {"Uderzenie z nieba","Rani wszystkich wokół celu"}, {"Twarde pióra","+40% HP"} }
+    };
+    static readonly Folk Fungi=new Folk {
+        name="Lud Grzybni", motto="Z poległych po 4 s wyrastają grzybki, chyba że wróg zdepcze zarodnik.", castle="Zamek-Grzyby-", barracks="Koszary-Grzyby-",
+        hero="Król Borowik", heroFace="Borowik", finished="Ukończone: armia odzyskuje +2 HP/s",
+        heroTip="Uderza buławą wszystkich obok celu. Doświadczenie zdobywa za wrogów pokonanych w pobliżu.",
+        army=new[]{ "Opieńki","Kurki","Huby","Muchomory","Kanie","Purchawki","Pniaki","Smardze","Sromotniki" },
+        faces=new[]{ "Opienka","Kurka","Huba","Muchomor","Kania","Purchawka","Pniak-Wojak","Smardz","Sromotnik" },
+        join=new[]{ "huba","muchomor","latająca kania","pniak","sromotnik" },
+        reinforcements=new[]{ "Dołącza huba","Dołącza muchomor","Dołącza kania","Dołącza druga huba","Dołącza drugi muchomor" },
+        perks=new[]{ "Pradawne Pniaki","Smardze","Sromotniki","Purchawki","Czarcie Kręgi","Dwór Borowika" },
+        perkFaces=new[]{ "Pniak-Wojak-0","Smardz-0","Sromotnik-0","Purchawka-0","Grzybek-0","Borowik-0" },
+        effects=new[]{
+            "Pniak spowalnia korzeniami, a po śmierci zostawia 3 grzybki. Broń biała do VIII.",
+            "Ofiary smardzów odrastają jako twoje grzybki. Dystans do VIII.",
+            "Jad zabitego przeskakuje na sąsiadów. Magia do VIII.",
+            "3 purchawki zamiast 4 opieniek. Po śmierci wybuchają. Broń biała do VIII.",
+            "Obóz daje 4 złota i co 6 s wypuszcza 3 grzybki. Posiłki do V.",
+            "Przy królu zarodniki rosną 2× szybciej i nikt ich nie zdepcze. Król do poziomu 11." },
+        skills=new[,]{
+            {"Bliźniaki","Z poległej wyrastają 2 grzybki"}, {"Śluz","Trafieni idą wolniej"},
+            {"Chmura","Zarodniki ranią także obok celu"}, {"Trucizna","Strzał zatruwa: 4 HP/s"},
+            {"Kolce","Oddaje 30% obrażeń z walki wręcz"}, {"Pijawka","Leczy się o 40% zadanych obrażeń"},
+            {"Gęsta chmura","Większy promień jadu"}, {"Odrętwienie","Zatruci biją o 25% słabiej przez 3 s"},
+            {"Deszcz jadu","Większy promień ataku"}, {"Cień parasola","Leczy swoich pod sobą: 5 HP/s"} }
+    };
+}

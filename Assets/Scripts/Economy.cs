@@ -18,7 +18,8 @@ public sealed class Economy
     public int Armor => Tech(Upgrade.Armor);
     public int Walls => Tech(Upgrade.Walls);
     // Every perk lifts the limit of the branch it belongs to. The banner does it for the hero.
-    public static Upgrade Branch(Perk perk) => perk==Perk.Crossbows ? Upgrade.Ranged : perk==Perk.Priests ? Upgrade.Magic :
+    public static Upgrade Branch(Perk choice) => SlotBranch(Races.Slot(choice));
+    static Upgrade SlotBranch(Perk perk) => perk==Perk.Crossbows ? Upgrade.Ranged : perk==Perk.Priests ? Upgrade.Magic :
         perk==Perk.Camps ? Upgrade.Guards : perk==Perk.Order || perk==Perk.Halberds ? Upgrade.Melee : Upgrade.Market;
     public int Limit(Upgrade item) => item==Upgrade.Market ? MaxMarket : item==Upgrade.Barracks ? MaxBarracks :
         (item==Upgrade.Guards ? MaxGuards : MaxTech)+(Branch(perk)==item ? PerkLevels : 0);
@@ -58,6 +59,15 @@ public sealed class Economy
             case Hero.Kind+2:
             case Battle.Griffin: return 3*Tech(Upgrade.Melee);
             case Hero.Kind: return 0;
+            // The mushroom folk, in the order of Fighter.Model.
+            case 11: return 2*Tech(Upgrade.Ranged);
+            case 14: return 3*Tech(Upgrade.Ranged);
+            case 18: return 3*Tech(Upgrade.Ranged);
+            case 13:
+            case 19: return 3*Tech(Upgrade.Magic);
+            case 12: return 3*Tech(Upgrade.Melee);
+            case 17: return 4*Tech(Upgrade.Melee);
+            case 15: return 0;
             default: return 2*Tech(Upgrade.Melee);
         }
     }

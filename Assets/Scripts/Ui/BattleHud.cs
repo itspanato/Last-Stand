@@ -8,7 +8,9 @@ public interface IGame
     bool Paused { get; set; }
     float Speed { get; set; }
     bool Wide { get; }
+    Race Race { get; }
     void Play(Opening? opponent,bool four);
+    void Pick(Race race);
     void Restart();
     void Menu();
     void Leave();
@@ -205,7 +207,7 @@ public sealed partial class BattleHud
         var c=Skin.Side(t);
         Skin.Fill(r,down?Skin.Wood:Skin.Dark,14);
         Skin.Frame(r,live?c:Skin.Grey,page==Page.Rival && rival==t?3.4f:2,14);
-        Skin.Icon(Skin.In(r,3,2,40,40),live?$"Zamek-{Levels[CastleRank(b,t)]}-{t}":"Czaszka",1,false);
+        Skin.Icon(Skin.In(r,3,2,40,40),live?Folk.Of(b,t).Castle(CastleRank(b,t))+"-"+t:"Czaszka",1,false);
         float w=r.width/Skin.U-48;
         Skin.Text(Skin.In(r,44,5,w,20),live?b.hp[t].ToString():"Upadł",15,live?Skin.White:Skin.Grey);
         if(live) Skin.Bar(Skin.In(r,44,27,w,10),b.hp[t]/(float)b.CastleMax(t),c);
@@ -272,7 +274,7 @@ public sealed partial class BattleHud
             Skin.Frame(r,mine?Skin.Gold:danger==l?Skin.Red:Skin.Ink,mine?3:1.6f,13);
             bool slim=w<110;
             int level=b.economies[0].Level(l);
-            Skin.Icon(Skin.In(r,slim?w/2-22:3,slim?-6:3,slim?44:50,slim?44:50),stands?$"Koszary-{Levels[level-1]}-0":"Ruiny-Koszary");
+            Skin.Icon(Skin.In(r,slim?w/2-22:3,slim?-6:3,slim?44:50,slim?44:50),OwnBarracks(l));
             float tx=slim?3:54, tw=w-tx-7;
             if(!slim) Skin.Text(Skin.In(r,tx,6,tw,20),Fronts[l],16,mine?Skin.Gold:Skin.White,TextAnchor.MiddleLeft);
             Skin.Text(Skin.In(r,slim?w-24:tx,slim?3:6,slim?20:tw,20),stands?Levels[level-1]:"×",14,Skin.Sand,TextAnchor.MiddleRight);
@@ -301,7 +303,7 @@ public sealed partial class BattleHud
 
         if(Skin.Key(Skin.At(W-150,H-76+y,62,67),Skin.Sand,out face,14)) Open(Page.Hero);
         int wait=b.ReturnIn(0);
-        Skin.Icon(Skin.In(face,5,-4,48,48),"Straznik-0",h.Body==null && wait>0?.4f:1);
+        Skin.Icon(Skin.In(face,5,-4,48,48),Mine.heroFace+"-0",h.Body==null && wait>0?.4f:1);
         if(h.Body!=null) Skin.Bar(Skin.In(face,6,47,46,9),h.Body.hp/(float)h.Stats.maxHp,Skin.Green);
         else if(wait>0) Skin.Bold(Skin.In(face,0,10,58,30),wait+" s",19,Skin.White);
         else { Price(Skin.In(face,2,43,54,18),h.Price,13,e.Gold>=h.Price); }
