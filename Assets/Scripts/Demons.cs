@@ -46,7 +46,7 @@ public partial class Battle
     public readonly List<Taint> taints=new List<Taint>();
 
     public bool Infernal(int team) => team<races.Length && races[team]==Race.Demons;
-    Perk ChoiceOf(int team) => magic[team].Choice;
+    bool Has(int team,Perk perk) => magic[team].Has(perk);
 
     void ResetDemons()
     {
@@ -55,12 +55,12 @@ public partial class Battle
     }
 
     // ── Portal ──────────────────────────────────────────────────────────
-    public int PortalEvery(int team) => ChoiceOf(team)==Perk.Gates ? GatesPeriod : ChoiceOf(team)==Perk.Summoner ? SummonerPeriod : PortalPeriod;
+    public int PortalEvery(int team) => Has(team,Perk.Summoner) ? SummonerPeriod : Has(team,Perk.Gates) ? GatesPeriod : PortalPeriod;
     // Percent chance that the demon breaks its chains. A summoner never lets go.
-    public int PortalRisk(int team) => ChoiceOf(team)==Perk.Summoner ? 0 :
-        RiskBase+RiskStep*economies[team].Tech(Upgrade.Portal)+(ChoiceOf(team)==Perk.Gates ? GatesRisk : 0);
+    public int PortalRisk(int team) => Has(team,Perk.Summoner) ? 0 :
+        RiskBase+RiskStep*economies[team].Tech(Upgrade.Portal)+(Has(team,Perk.Gates) ? GatesRisk : 0);
     // Each step adds 10% health and damage.
-    public int PortalPower(int team) => 2*economies[team].Tech(Upgrade.Portal)+(ChoiceOf(team)==Perk.Gates ? 8 : ChoiceOf(team)==Perk.Summoner ? 4 : 0);
+    public int PortalPower(int team) => 2*economies[team].Tech(Upgrade.Portal)+(Has(team,Perk.Gates) ? 8 : Has(team,Perk.Summoner) ? 4 : 0);
     // The same place as the tower of other races.
     public float PortalX(int t) => four ? X(t)+(X(t)<0 ? -5.1f : 5.1f) : t==0 ? -18.6f : 18.6f;
     public float PortalZ(int t) => four ? Z(t)+(Z(t)<0 ? -1.2f : 1.2f) : 2.6f;
@@ -92,7 +92,7 @@ public partial class Battle
         foreach(var u in units) if(u.team==team && u.lane==l) free--;
         if(!wild && free<=0) return;
         var profile=stats[FiendStats].Strengthened(PortalPower(team));
-        var f=new Fighter { id=++nextId,team=team,race=Race.Demons,kind=2,fiend=true,stats=profile,hp=profile.maxHp,perk=ChoiceOf(team),
+        var f=new Fighter { id=++nextId,team=team,race=Race.Demons,kind=2,fiend=true,stats=profile,hp=profile.maxHp,perk=magic[team].Choice,extra=magic[team].Second,
             attacker=four?team:1-team,x=PortalX(team),z=PortalZ(team) };
         Equip(f);
         if(four)
@@ -109,7 +109,7 @@ public partial class Battle
             f.owner=team;
             f.burn=WildLife;
             f.team=f.attacker=four ? Wild : 1-team;
-            f.perk=Perk.None;
+            f.perk=f.extra=Perk.None;
             if(four) { f.dest=team; f.entry=l; f.viaCenter=false; }
             p.Escaped++;
             p.EscapeTime=elapsed;
@@ -134,7 +134,7 @@ public partial class Battle
 
     void Reap(Fighter dead)
     {
-        if(dead.attacker<Sides && portals[dead.attacker]!=null && !dead.sprout && ChoiceOf(dead.attacker)==Perk.Harvest)
+        if(dead.attacker<Sides && portals[dead.attacker]!=null && !dead.sprout && Has(dead.attacker,Perk.Harvest))
             portals[dead.attacker].Souls++;
     }
 
@@ -147,7 +147,7 @@ public partial class Battle
         for(int t=0;t<Sides;t++)
         {
             if(!Infernal(t) || hp[t]<=0) continue;
-            if(ChoiceOf(t)==Perk.Creep && !taints.Exists(g=>g.team==t)) Settle(t);
+            if(Has(t,Perk.Creep) && !taints.Exists(g=>g.team==t)) Settle(t);
             // The home ground cools down like tired archers. The conquered one never dies out completely.
             float tired=Math.Max(0,1-Fatigue);
             int home=(int)(TaintPower(t)*tired), away=(int)(TaintPower(t)*Math.Max(.5f,tired));
@@ -184,7 +184,7 @@ public partial class Battle
     // Fallen barracks become demon land, together with the road that leads to them.
     void Creep(int team,int slot)
     {
-        if(ChoiceOf(team)!=Perk.Creep) return;
+        if(!Has(team,Perk.Creep)) return;
         int t=slot%Sides, l=slot/Sides;
         if(!four) { taints.Add(new Taint { team=team,x=t==0?-GateX:GateX,z=0 }); return; }
         for(int i=0;i<3;i++)
@@ -198,7 +198,7 @@ public partial class Battle
     // Blood Pact: everything costs less, but the castle pays with its health.
     void Bleed(int team)
     {
-        if(ChoiceOf(team)!=Perk.Pact) return;
+        if(!Has(team,Perk.Pact)) return;
         int floor=CastleMax(team)/10;
         if(hp[team]>floor) hp[team]=Math.Max(floor,hp[team]-CastleMax(team)*PactBlood/100);
     }
@@ -215,7 +215,7 @@ public partial class Battle
             var a=heroes[t].Body; var b=heroes[t+4].Body;
             foreach(var f in new[]{ a,b }) if(f!=null) { f.bond=f.guard=0; f.close=f.apart=false; }
             if(a==null || b==null || a.hp<=0 || b.hp<=0) continue;
-            bool near=Distance2(a,b.x,b.z)<=PairRadius*PairRadius, both=ChoiceOf(t)==Perk.Twins;
+            bool near=Distance2(a,b.x,b.z)<=PairRadius*PairRadius, both=Has(t,Perk.Twins);
             int share=both ? TwinShare : 100;
             a.close=b.close=near || both;
             a.apart=b.apart=!near || both;

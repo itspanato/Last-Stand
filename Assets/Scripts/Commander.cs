@@ -98,11 +98,71 @@ public sealed class Commander
         return true;
     }
 
+    // A great weapon finishes a castle that would fall at once. Otherwise it strikes the strongest rival,
+    // and only the strongest side turns against the weakest one.
+    int WeaponTarget(Battle b)
+    {
+        int rich=1;
+        for(int t=0;t<b.Sides;t++) if(b.hp[t]>0) rich=Math.Max(rich,b.economies[t].Earned);
+        int Power(int t)
+        {
+            // Shares, not raw health, because every race builds with different walls.
+            int n=100*b.hp[t]/b.CastleMax(t)+100*b.economies[t].Earned/rich;
+            for(int l=0;l<b.Lanes;l++) n+=60/b.Lanes*b.gateHp[b.Slot(t,l)]/b.BarracksMax(t);
+            return n;
+        }
+        int strong=-1, weak=-1;
+        for(int t=0;t<b.Sides;t++)
+        {
+            if(t==team || b.hp[t]<=0) continue;
+            if(b.hp[t]*100<=b.CastleMax(t)*b.WeaponPower) return t;
+            if(strong<0 || Power(t)>Power(strong)) strong=t;
+            if(weak<0 || Power(t)<Power(weak)) weak=t;
+        }
+        return strong>=0 && Power(team)>Power(strong) ? weak : strong;
+    }
+
+    // The hero comes back when another line is in serious trouble, or runs to the monster in the middle.
+    int ordered=-100;
+    void Lead(Battle b,int danger)
+    {
+        if(!b.four || b.elapsed-ordered<25) return;
+        for(int i=0;i<2;i++)
+        {
+            var f=b.heroes[team+4*i]?.Body;
+            if(f==null || f.recall) continue;
+            float dx=f.x-Battle.X(team), dz=f.z-Battle.Z(team), d=dx*dx+dz*dz;
+            int line=danger>=0 ? fronts[danger].pressure>=70 && d>196 ? danger : -1 : b.beast!=null && d<400 ? 1 : -1;
+            if(line<0 || !b.Order(team,line,i==1)) continue;
+            ordered=(int)b.elapsed;
+        }
+    }
+
+    // Every rival takes a different second perk, and the two casts of rivals differ as well.
+    Perk SecondPerk(Battle b)
+    {
+#if LASTSTAND_SIM
+        return Battle.Script.Seconds[team];
+#else
+        int first=(int)Races.Slot(b.magic[team].Choice)-1;
+        for(int i=0;i<5;i++)
+        {
+            var perk=Races.Pick(b.races[team],(Perk)((first+1+(team+i+(b.alternate?2:0))%5)%6+1));
+            if(b.Available(perk)) return perk;
+        }
+        return Perk.None;
+#endif
+    }
+
     public void Decide(Battle b)
     {
         if(b.Ended || b.hp[team]<=0) return;
         var wallet=b.economies[team];
         int danger=Assess(b);
+        if(b.CanChooseSecond(team)) b.ChooseSecond(team,SecondPerk(b));
+        // The monster helps in an attack. Under pressure gold is worth more.
+        if(b.PrizeTeam==team) b.Claim(team,danger<0 && wallet.Gold>=100);
+        Lead(b,danger);
         Reserve=0;
         Focus=danger;
         if(b.hp[team]*6<=b.CastleMax(team)*5 && AidOrder(b,Aid.Castle,0,"Uszkodzony zamek")) return;
@@ -140,6 +200,18 @@ public sealed class Commander
             Goal=Name(b,hero.Recruited?"Powrót":hero.Stats.label,heroLine);
             Reason=danger>=0?"Pomoc w obronie":"Rozwój bohatera";
             if(wallet.Gold>=Cost+Reserve && b.Summon(team,heroLine,twin)) Record(b);
+            return;
+        }
+
+        // From minute 10 the great weapon comes before further upgrades.
+        int aim=b.Armed(team) ? WeaponTarget(b) : -1;
+        if(aim>=0)
+        {
+            Cost=Battle.WeaponCost;
+            Focus=-1;
+            Goal="Superbroń";
+            Reason="Uderzenie w zamek";
+            if(wallet.Gold>=Cost+Reserve && b.Fire(team,aim)) Record(b);
             return;
         }
 
@@ -185,7 +257,7 @@ public sealed class Commander
             Study(Upgrade.Mycelium,58+(danger>=0?16:0),"Obrona na własnej ziemi");
         }
 
-        bool warCamps=Races.WarCamps(b.magic[team].Choice);
+        bool warCamps=b.WarCamps(team);
         Study(Upgrade.Guards,62+(warCamps?14:0),"Mocniejsze posiłki");
         int push=-1;
         for(int i=0;i<b.Lanes;i++)

@@ -29,7 +29,7 @@ public sealed class Camp
         Contested=false;
         foreach(var f in b.units)
         {
-            if(f.kind!=2 && f.kind!=Hero.Kind || f.wild) continue;
+            if(f.kind!=2 && f.kind!=Hero.Kind || f.team==Battle.Wild) continue;
             float dx=x-f.x,dz=z-f.z;
             if(dx*dx+dz*dz>Radius*Radius) continue;
             if(side!=-1 && side!=f.team) { Contested=true; break; }
@@ -65,7 +65,7 @@ public sealed class Camp
 
 public partial class Battle
 {
-    public int CampPay(int team) => Camp.Reward+(magic[team].Choice==Perk.Camps ? 2 : magic[team].Choice==Perk.Rings ? 2 : magic[team].Choice==Perk.Menhirs ? 1 : 0);
+    public int CampPay(int team) => Camp.Reward+(magic[team].Has(Perk.Camps) ? 2 : magic[team].Has(Perk.Rings) ? 2 : magic[team].Has(Perk.Menhirs) ? 1 : 0);
     public readonly Camp[] camps=new Camp[4];
     public readonly int[] campGold=new int[4], captures=new int[4];
     public int Owned(int team)
@@ -86,7 +86,7 @@ public partial class Battle
         if(!four || CampZeal==0) return;
         var zeal=new int[Sides];
         for(int t=0;t<Sides;t++) zeal[t]=Zeal(t);
-        foreach(var u in units) if(!u.wild) u.zeal=zeal[u.team];
+        foreach(var u in units) if(u.team<Sides) u.zeal=zeal[u.team];
     }
 
     void ResetCamps()

@@ -9,14 +9,14 @@ namespace UnityEngine { public sealed class SerializeReference : Attribute { } }
 
 public partial class Battle
 {
-    public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; }
-    public static Result Play(Perk[] perks,Opening[] styles)
+    public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills, wards, fired, prizes; public Perk[] seconds; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; }
+    public static Result Play(Perk[] perks,Perk[] seconds,Opening[] styles)
     {
-        Script=new Lineup { Perks=perks, Styles=styles };
+        Script=new Lineup { Perks=perks, Seconds=seconds, Styles=styles };
         var b=new Battle(UnitStats.Defaults(),four:true,races:perks.Select(Races.Of).ToArray());
         if(!b.Choose(0,perks[0])) throw new Exception("perk");
         var player=new Commander(0,styles[0]);
-        var r=new Result { perks=perks, styles=styles };
+        var r=new Result { perks=perks, seconds=seconds, styles=styles };
         for(int s=0;s<2400 && !b.Ended;s++)
         {
             b.AutoCast(0);
@@ -28,7 +28,7 @@ public partial class Battle
         }
         for(int t=0;t<4;t++) if(b.hp[t]>0 && b.Ended) r.winner=t;
         for(int t=0;t<4;t++) if(b.portals[t]!=null) { r.summoned[t]=b.portals[t].Summoned; r.escaped[t]=b.portals[t].Escaped; }
-        r.time=b.elapsed; r.peak=b.PeakUnits; r.sprouted=(int[])b.sprouted.Clone(); r.kills=(int[])b.kills.Clone();
+        r.time=b.elapsed; r.peak=b.PeakUnits; r.wards=b.wards; r.fired=b.fired; r.prizes=b.prizes; r.sprouted=(int[])b.sprouted.Clone(); r.kills=(int[])b.kills.Clone();
         return r;
     }
 }
@@ -38,10 +38,14 @@ static class Program
     static void Main(string[] a)
     {
         Console.OutputEncoding=System.Text.Encoding.UTF8;
+        // Czwarty argument wyłącza zasady (zaklęcie, broń, potwór, perk, linia), "skrót" ukrywa perki.
+        string extra=a.Length>3?a[3]:"";
+        Battle.Without=extra;
         int n=a.Length>0?int.Parse(a[0]):200;
         string mode=a.Length>1?a[1]:"mieszane";
         var rnd=new Random(a.Length>2?int.Parse(a[2]):1);
-        var setups=new List<(Perk[],Opening[])>();
+        var later=new Random((a.Length>2?int.Parse(a[2]):1)+1000);
+        var setups=new List<(Perk[],Perk[],Opening[])>();
         for(int i=0;i<n;i++)
         {
             var races=new Race[4];
@@ -54,10 +58,11 @@ static class Program
             if(mode.Contains('-')) { var pair=mode.Split('-'); int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=Named(pair[1-(k>>t&1)]); }
             if(mode=="2v2") { int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=(Race)(k>>t&1); }
             var slots=Enumerable.Range(1,6).OrderBy(_=>rnd.Next()).ToArray();
-            setups.Add((Enumerable.Range(0,4).Select(t=>Races.Pick(races[t],(Perk)slots[t])).ToArray(),Enumerable.Range(0,4).Select(_=>(Opening)rnd.Next(3)).ToArray()));
+            var next=Enumerable.Range(0,4).Select(t=>(Perk)((slots[t]+later.Next(5))%6+1)).ToArray();
+            setups.Add((Enumerable.Range(0,4).Select(t=>Races.Pick(races[t],(Perk)slots[t])).ToArray(),Enumerable.Range(0,4).Select(t=>Races.Pick(races[t],next[t])).ToArray(),Enumerable.Range(0,4).Select(_=>(Opening)rnd.Next(3)).ToArray()));
         }
         var all=new Battle.Result[n];
-        Parallel.For(0,n,new ParallelOptions { MaxDegreeOfParallelism=Math.Max(1,Environment.ProcessorCount-2) },i=>all[i]=Battle.Play(setups[i].Item1,setups[i].Item2));
+        Parallel.For(0,n,new ParallelOptions { MaxDegreeOfParallelism=Math.Max(1,Environment.ProcessorCount-2) },i=>all[i]=Battle.Play(setups[i].Item1,setups[i].Item2,setups[i].Item3));
         string P(double x)=>(100*x).ToString("0").PadLeft(3)+"%";
         var times=all.Select(r=>r.time/60).OrderBy(x=>x).ToArray();
         Console.WriteLine($"{mode}: {n} meczów | mediana {times[n/2]:0.0} min | 10–90%: {times[n/10]:0.0}–{times[n*9/10]:0.0} | ≥20 min {P(times.Count(x=>x>=20)/(double)n)} | bez rozstrzygnięcia {all.Count(r=>r.winner<0)} | pierwszy odpada {all.Select(r=>r.fall.Where(f=>f>0).DefaultIfEmpty(r.time).Min()/60).OrderBy(x=>x).ElementAt(n/2):0.0} min | szczyt {all.Max(r=>r.peak)}");
@@ -66,11 +71,11 @@ static class Program
         // Strona wygrywa mecz w 25% przy idealnej równowadze.
         void Row(string name,Func<Battle.Result,int,bool> of)
         {
-            int c=0,w=0,first=0; double sprouts=0,came=0,fled=0; int led=0,kept=0;
-            foreach(var r in all) for(int t=0;t<4;t++) if(of(r,t)) { c++; if(r.winner==t) w++; if(r.fall[t]>0 && r.fall[t]==r.fall.Where(f=>f>0).Min()) first++; sprouts+=r.sprouted[t]; came+=r.summoned[t]; fled+=r.escaped[t]; if(r.led[t]) { led++; if(r.winner==t) kept++; } }
-            if(c>0) Console.WriteLine($"{name,-12} gra {c,4} | wygrywa {P(w/(double)c)} ±{100*Math.Sqrt(.1875/c):0} | odpada pierwszy {P(first/(double)c)} | odrosło {sprouts/c:0} | demony {came/c:0}, zerwane {fled/c:0.0} | lider 5. min {led}, wygrał {P(kept/(double)Math.Max(1,led))}");
+            int c=0,w=0,first=0; double sprouts=0,came=0,fled=0,ward=0,shot=0,prize=0; int led=0,kept=0;
+            foreach(var r in all) for(int t=0;t<4;t++) if(of(r,t)) { c++; if(r.winner==t) w++; if(r.fall[t]>0 && r.fall[t]==r.fall.Where(f=>f>0).Min()) first++; sprouts+=r.sprouted[t]; came+=r.summoned[t]; fled+=r.escaped[t]; ward+=r.wards[t]; shot+=r.fired[t]; prize+=r.prizes[t]; if(r.led[t]) { led++; if(r.winner==t) kept++; } }
+            if(c>0) Console.WriteLine($"{name,-12} gra {c,4} | wygrywa {P(w/(double)c)} ±{100*Math.Sqrt(.1875/c):0} | odpada pierwszy {P(first/(double)c)} | zaklęcia {ward/c:0.0} broń {shot/c:0.0} potwory {prize/c:0.0} | lider 5. min {led}, wygrał {P(kept/(double)Math.Max(1,led))}");
         }
         foreach(Race race in Enum.GetValues(typeof(Race))) Row(race.ToString(),(r,t)=>Races.Of(r.perks[t])==race);
-        foreach(Perk p in Enum.GetValues(typeof(Perk))) if(p!=Perk.None) Row(p.ToString(),(r,t)=>r.perks[t]==p);
+        if(!extra.Contains("skrót")) foreach(Perk p in Enum.GetValues(typeof(Perk))) if(p!=Perk.None) { Row(p.ToString(),(r,t)=>r.perks[t]==p); Row("  jako drugi",(r,t)=>r.seconds[t]==p); }
     }
 }

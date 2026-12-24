@@ -145,13 +145,13 @@ public partial class Battle
     public float SecondsLeft(int t) => Period(t) - waveTicks[t]/30f;
     public float Period(int t) => (economies != null && gateHp[t]==0 ? interval+7 : interval)*WaveTimes(t%Sides);
     public int Price(int t,Aid aid) => aid != Aid.Guards ? 40 :
-        (magic[t].Choice == Perk.Halberds ? 85 : 75)+45*(economies[t].Tech(Upgrade.Guards)-(Races.WarCamps(magic[t].Choice) ? 1 : 0));
+        (magic[t].Has(Perk.Halberds) ? 85 : 75)+45*(economies[t].Tech(Upgrade.Guards)-(WarCamps(t) ? 1 : 0));
     int Timer(int t,Aid aid,int l) => aid==Aid.Barracks ? Slot(t,l) : t;
     // Remaining reinforcement delay in fixed units. Camps speed up recovery, also midway.
     const int GuardStep=2520, GuardDelay=540*GuardStep;
     readonly int[] guardWork = new int[4];
     int GuardRate(int t) => GuardStep*10/(10-CampBonus(t));
-    public int CampBonus(int t) => magic[t].Choice==Perk.Camps ? System.Math.Min(3,Owned(t)) : 0;
+    public int CampBonus(int t) => magic[t].Has(Perk.Camps) ? System.Math.Min(3,Owned(t)) : 0;
     public float GuardPeriod(int t) => 1.8f*(10-CampBonus(t));
 
     void RecoverGuards()

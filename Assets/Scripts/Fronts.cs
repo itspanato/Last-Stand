@@ -9,7 +9,7 @@ public partial class Battle
 #if LASTSTAND_SIM
     // Balance simulations continue after the player's defeat, until one castle is left.
     public bool Ended => (hp[0]>0?1:0)+(hp[1]>0?1:0)+(four && hp[2]>0?1:0)+(four && hp[3]>0?1:0)<=1;
-    public sealed class Lineup { public Opening[] Styles; public Perk[] Perks; }
+    public sealed class Lineup { public Opening[] Styles; public Perk[] Perks, Seconds; }
     [System.ThreadStatic] public static Lineup Script;
 #else
     public bool Ended => hp[0]<=0 || (hp[1]<=0 && (!four || (hp[2]<=0 && hp[3]<=0)));
@@ -43,6 +43,13 @@ public partial class Battle
     internal bool Route(Fighter u,out float x,out float z,out bool gate)
     {
         gate=false;
+        if(u.recall)
+        {
+            x=X(u.team); z=Z(u.team);
+            if(!AtHome(u)) return true;
+            u.recall=false;
+        }
+        if(u.beast && u.team==Wild) { x=z=0; return true; }
         if(u.viaCenter)
         {
             x=z=0;

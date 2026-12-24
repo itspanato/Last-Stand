@@ -158,12 +158,14 @@ public class UnitStats
         new UnitStats { label="Rezonator", maxHp=74, damage=10, moveSpeed=1.8f, attackInterval=1.5f, range=6, detection=7, projectileSpeed=13 },
         new UnitStats { label="Gasiciel", maxHp=100, damage=25, moveSpeed=1.8f, attackInterval=2.2f, range=4.5f, detection=6, projectileSpeed=7, splash=1.5f },
         // Demons, from Battle.DemonStats: the same five kinds, the summoner and the guest from the portal.
-        new UnitStats { label="Chochlik", maxHp=118, damage=18, moveSpeed=2.2f, attackInterval=.85f, range=1, detection=5 },
+        new UnitStats { label="Chochlik", maxHp=115, damage=18, moveSpeed=2.2f, attackInterval=.85f, range=1, detection=5 },
         new UnitStats { label="Podpalacz", maxHp=65, damage=15, moveSpeed=1.9f, attackInterval=1.1f, range=5.6f, detection=7, projectileSpeed=11 },
-        new UnitStats { label="Rogacz", maxHp=280, damage=33, moveSpeed=1.7f, attackInterval=1.4f, range=1.1f, detection=5 },
+        new UnitStats { label="Rogacz", maxHp=272, damage=33, moveSpeed=1.7f, attackInterval=1.4f, range=1.1f, detection=5 },
         new UnitStats { label="Czarnoksiężnik", maxHp=55, damage=34, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f },
         new UnitStats { label="Gargulec", maxHp=205, damage=38, moveSpeed=2.6f, attackInterval=1.3f, range=1.4f, detection=6, flying=true },
         new UnitStats { label="Przywoływacz", maxHp=80, damage=31, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f },
-        new UnitStats { label="Demon z portalu", maxHp=360, damage=44, moveSpeed=1.8f, attackInterval=1.5f, range=1.4f, detection=6, splash=.9f }
+        new UnitStats { label="Demon z portalu", maxHp=360, damage=44, moveSpeed=1.8f, attackInterval=1.5f, range=1.4f, detection=6, splash=.9f },
+        // The monster that wakes up in the middle of the map, Battle.BeastStats.
+        new UnitStats { label="Prastary", maxHp=1500, damage=42, armor=3, moveSpeed=1.6f, attackInterval=1.6f, range=1.9f, detection=6, splash=1.6f }
     };
 }

@@ -9,6 +9,9 @@ public enum Spell { Rally, Heal }
 public sealed class Magic
 {
     public Perk Choice { get; internal set; }
+    // Chosen halfway through the match from the remaining perks of the race.
+    public Perk Second { get; internal set; }
+    public bool Has(Perk perk) => perk!=Perk.None && (Choice==perk || Second==perk);
     public int Mana { get; internal set; } = 60;
     public int Regen => 2;
     public int Casts { get; internal set; }
@@ -34,14 +37,7 @@ public partial class Battle
            !Available(perk) || magic[team].Choice!=Perk.None) return false;
         magic[team].Choice=economies[team].perk=perk;
         var slot=Races.Slot(perk);
-        if(Races.WarCamps(perk)) economies[team].Muster();
-        if(slot==Perk.Banner)
-        {
-            heroes[team].Limit=Hero.BannerLevel;
-            if(heroes[team+4]!=null) heroes[team+4].Limit=Hero.BannerLevel;
-            if(perk==Perk.Twins)
-                for(int i=1;i<TwinStart;i++) { heroes[team].Rise(); heroes[team+4].Rise(); }
-        }
+        Embrace(team,perk);
         foreach(var f in units) if(f.team==team) f.perk=perk;
         if(slot<Perk.Banner)
         {
@@ -52,6 +48,36 @@ public partial class Battle
         }
         return true;
     }
+
+    // Lasting effects that do not depend on when the perk was chosen.
+    void Embrace(int team,Perk perk)
+    {
+        if(Races.WarCamps(perk)) economies[team].Muster();
+        if(Races.Slot(perk)!=Perk.Banner) return;
+        foreach(int i in new[]{ team,team+4 })
+        {
+            var hero=heroes[i];
+            if(hero==null) continue;
+            hero.Limit=Hero.BannerLevel;
+            if(perk==Perk.Twins) while(hero.Level<TwinStart) hero.Rise();
+        }
+    }
+
+    // Halfway through the match every side picks one more perk. Troops already in the field stay as they are.
+    public const int SecondPerkTime=360;
+    public bool CanChooseSecond(int team) => economies!=null && !Ended && team>=0 && team<Sides && hp[team]>0 && !Off("perk") &&
+        ticks>=30*SecondPerkTime && magic[team].Choice!=Perk.None && magic[team].Second==Perk.None;
+    public bool ChooseSecond(int team,Perk perk)
+    {
+        if(!CanChooseSecond(team) || perk<=Perk.None || perk>Perk.Twins || Races.Of(perk)!=races[team] ||
+           perk==magic[team].Choice || !Available(perk)) return false;
+        magic[team].Second=economies[team].extra=perk;
+        Embrace(team,perk);
+        for(int i=team;i<8;i+=4) if(heroes[i]?.Body!=null) heroes[i].Body.extra=perk;
+        ApplyUpgrades(team);
+        return true;
+    }
+    public bool WarCamps(int team) => Races.WarCamps(magic[team].Choice) || Races.WarCamps(magic[team].Second);
 
     // A priest picks the most wounded ally in reach and heals everyone around that spot.
     // Mana limits healing, while attacks keep their own rhythm.
@@ -89,7 +115,7 @@ public partial class Battle
     {
         foreach(var f in units)
         {
-            var hero=f.perk==Perk.Banner && f.kind!=Hero.Kind ? heroes[f.team].Body : null;
+            var hero=f.team<Sides && magic[f.team].Has(Perk.Banner) && f.kind!=Hero.Kind ? heroes[f.team].Body : null;
             f.banner=hero!=null && hero.hp>0 && Distance2(f,hero.x,hero.z)<=BannerRadius*BannerRadius ? BannerPower(f.team) : 0;
         }
     }
@@ -150,6 +176,7 @@ public partial class Battle
     void AutoCast(int t)
     {
         if(hp[t]<=0 || Ended) return;
+        AutoWard(t);
         int heal=-1,rally=-1,bestHeal=59,bestAttack=2;
         for(int l=0;l<Lanes;l++)
         {

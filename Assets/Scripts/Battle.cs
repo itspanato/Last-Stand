@@ -7,7 +7,11 @@ public class Fighter
     public float x, z, hit, attack, buff;
     public int armorBonus, mana;
     public float healFlash;
-    public Perk perk;
+    // The perk of the side and the second one, chosen halfway through the match.
+    public Perk perk, extra;
+    public bool Has(Perk p) => perk==p || extra==p;
+    // The monster from the middle of the map, and a hero on the way back to change the line.
+    public bool beast, recall;
     public Race race;
     // Grown from a spore. Royal sprouts come up near the king.
     public bool sprout, royal;
@@ -15,15 +19,15 @@ public class Fighter
     internal int venomTeam;
     internal bool plague;
     internal Fighter sower;
-    public bool Puffball => perk==Perk.Puffballs && kind==0 && !sprout;
-    public bool Stump => perk==Perk.Stumps && kind==2;
-    public bool Morel => perk==Perk.Morels && kind==1;
-    public bool Deathcap => perk==Perk.Deathcaps && kind==3;
+    public bool Puffball => Has(Perk.Puffballs) && kind==0 && !sprout;
+    public bool Stump => Has(Perk.Stumps) && kind==2;
+    public bool Morel => Has(Perk.Morels) && kind==1;
+    public bool Deathcap => Has(Perk.Deathcaps) && kind==3;
     // Demons: a guest from the portal, possibly without chains, and the second hero of the pair.
     public bool fiend, wild, twin, scorched, close, apart;
     public int owner, bond, guard;
     public float burn;
-    public bool Summoner => perk==Perk.Summoner && kind==2+1;
+    public bool Summoner => Has(Perk.Summoner) && kind==2+1;
     // The stone circle. Layers of the four auras around this soldier and what they add up to.
     public int rage, ward, haste, life, spark, gloom;
     public int fury { get; internal set; }
@@ -32,18 +36,18 @@ public class Fighter
     public int mend { get; internal set; }
     internal float sparkTime;
     public int Runes => rage+ward+haste+life;
-    public bool Lodestone => perk==Perk.Lodestones && kind==0;
-    public bool Dolmen => perk==Perk.Dolmens && kind==2;
-    public bool Resonator => perk==Perk.Resonators && kind==1;
-    public bool Dimmer => perk==Perk.Dimmers && kind==3;
-    public bool Halberdier => perk==Perk.Halberds && kind==0;
-    public bool Knight => perk==Perk.Order && kind==2;
-    public bool Crossbowman => perk==Perk.Crossbows && kind==1;
-    public bool Priest => perk==Perk.Priests && kind==3;
+    public bool Lodestone => Has(Perk.Lodestones) && kind==0;
+    public bool Dolmen => Has(Perk.Dolmens) && kind==2;
+    public bool Resonator => Has(Perk.Resonators) && kind==1;
+    public bool Dimmer => Has(Perk.Dimmers) && kind==3;
+    public bool Halberdier => Has(Perk.Halberds) && kind==0;
+    public bool Knight => Has(Perk.Order) && kind==2;
+    public bool Crossbowman => Has(Perk.Crossbows) && kind==1;
+    public bool Priest => Has(Perk.Priests) && kind==3;
     public bool Large => kind==2 || kind==Hero.Kind;
     // Perk troops follow the hero: halberdier, knight, crossbowman, priest. The mushroom folk start at 10.
-    public const int FungiModels=10, SproutModel=20, StoneModels=21, DemonModels=31;
-    public int Model => race==Race.Demons ? DemonModels+(fiend ? 8 : Summoner ? 7 : twin ? 6 : kind) : race==Race.Stones ? StoneModels+(Lodestone ? 6 : Dolmen ? 7 : Resonator ? 8 : Dimmer ? 9 : kind) : race==Race.Fungi ? sprout ? SproutModel : FungiModels+(Puffball ? 6 : Stump ? 7 : Morel ? 8 : Deathcap ? 9 : kind) : Halberdier ? Hero.Kind+1 : Knight ? Hero.Kind+2 : Crossbowman ? Hero.Kind+3 : Priest ? Hero.Kind+4 : kind;
+    public const int FungiModels=10, SproutModel=20, StoneModels=21, DemonModels=31, BeastModel=40;
+    public int Model => beast ? BeastModel : race==Race.Demons ? DemonModels+(fiend ? 8 : Summoner ? 7 : twin ? 6 : kind) : race==Race.Stones ? StoneModels+(Lodestone ? 6 : Dolmen ? 7 : Resonator ? 8 : Dimmer ? 9 : kind) : race==Race.Fungi ? sprout ? SproutModel : FungiModels+(Puffball ? 6 : Stump ? 7 : Morel ? 8 : Deathcap ? 9 : kind) : Halberdier ? Hero.Kind+1 : Knight ? Hero.Kind+2 : Crossbowman ? Hero.Kind+3 : Priest ? Hero.Kind+4 : kind;
     public float stun, chargeWait, slow;
     public bool Charging => Knight && run>=3 && chargeWait<=0;
     internal float run, daze;
@@ -147,6 +151,7 @@ public partial class Battle
         spores.Clear();
         taints.Clear();
         echoes.Clear();
+        beast = null;
         selected = null;
     }
 
@@ -178,6 +183,7 @@ public partial class Battle
         ResetSpores();
         ResetDemons();
         ResetAuras();
+        ResetPowers();
         for(int t=0;t<Sides;t++)
             for(int l=0;l<Lanes;l++) Spawn(t,false,l);
         if(economies!=null) StartCommanders();
@@ -225,7 +231,7 @@ public partial class Battle
 
     public void Spawn(int team) => Spawn(team,false);
 
-    public int Footmen(int team) => Stony(team) ? magic[team].Choice==Perk.Lodestones ? 2 : 3 : Fungal(team) ? magic[team].Choice==Perk.Puffballs ? 3 : 4 : (magic[team].Choice==Perk.Halberds ? 2 : 3)+(economies[team].Skill(0)==2 ? 1 : 0);
+    public int Footmen(int team) => Stony(team) ? magic[team].Has(Perk.Lodestones) ? 2 : 3 : Fungal(team) ? magic[team].Has(Perk.Puffballs) ? 3 : 4 : (magic[team].Has(Perk.Halberds) ? 2 : 3)+(economies[team].Skill(0)==2 ? 1 : 0);
 
     // The ability reaches every soldier sent from now on.
     public bool Train(int team,int kind,int choice)
@@ -241,31 +247,31 @@ public partial class Battle
     // The Order starts fast: a knight rides with every early wave.
     bool Vanguard(int team,int kind,int l,bool opening)
     {
-        var perk=magic[team].Choice;
+        var m=magic[team];
         if(Stony(team))
-            return perk==Perk.Dolmens && kind==2 && (opening || economies!=null && waves[Slot(team,l)]<=DolmenWaves) ||
-                opening && (perk==Perk.Dimmers && kind==3 || perk==Perk.Menhirs && kind==2);
-        return perk==Perk.Order && kind==2 && (opening || economies!=null && waves[Slot(team,l)]<=KnightWaves) ||
-            perk==Perk.Stumps && kind==2 && (opening || economies!=null && waves[Slot(team,l)]<=StumpWaves && waves[Slot(team,l)]%2==1) ||
-            opening && ((perk==Perk.Priests || perk==Perk.Deathcaps || perk==Perk.Summoner) && kind==3 || (perk==Perk.Camps || perk==Perk.Rings) && kind==2);
+            return m.Has(Perk.Dolmens) && kind==2 && (opening || economies!=null && waves[Slot(team,l)]<=DolmenWaves) ||
+                opening && (m.Has(Perk.Dimmers) && kind==3 || m.Has(Perk.Menhirs) && kind==2);
+        return m.Has(Perk.Order) && kind==2 && (opening || economies!=null && waves[Slot(team,l)]<=KnightWaves) ||
+            m.Has(Perk.Stumps) && kind==2 && (opening || economies!=null && waves[Slot(team,l)]<=StumpWaves && waves[Slot(team,l)]%2==1) ||
+            opening && ((m.Has(Perk.Priests) || m.Has(Perk.Deathcaps) || m.Has(Perk.Summoner)) && kind==3 || (m.Has(Perk.Camps) || m.Has(Perk.Rings)) && kind==2);
     }
     public const int KnightWaves = 20, DolmenWaves = 10;
-    public bool RidesEarly(int team,int l) => magic[team].Choice==Perk.Dolmens && economies[team].Level(l)==1 && waves[Slot(team,l)]<DolmenWaves ||
-        magic[team].Choice==Perk.Stumps && economies[team].Level(l)==1 && waves[Slot(team,l)]<StumpWaves ||
-        magic[team].Choice==Perk.Order && economies[team].Level(l)==1 &&
+    public bool RidesEarly(int team,int l) => magic[team].Has(Perk.Dolmens) && economies[team].Level(l)==1 && waves[Slot(team,l)]<DolmenWaves ||
+        magic[team].Has(Perk.Stumps) && economies[team].Level(l)==1 && waves[Slot(team,l)]<StumpWaves ||
+        magic[team].Has(Perk.Order) && economies[team].Level(l)==1 &&
         waves[Slot(team,l)]<KnightWaves;
 
     // Position of the replacement unit in the profile list.
     int Profile(int team,int kind)
     {
-        var perk=magic[team].Choice;
-        if(Infernal(team)) return perk==Perk.Summoner && kind==3 ? SummonerStats : DemonStats+kind;
-        if(Stony(team)) return StoneStats+(perk==Perk.Lodestones && kind==0 ? 5 : perk==Perk.Dolmens && kind==2 ? 6 :
-            perk==Perk.Resonators && kind==1 ? 7 : perk==Perk.Dimmers && kind==3 ? 8 : kind);
-        if(Fungal(team)) return FungiStats+(perk==Perk.Puffballs && kind==0 ? 5 : perk==Perk.Stumps && kind==2 ? 6 :
-            perk==Perk.Morels && kind==1 ? 7 : perk==Perk.Deathcaps && kind==3 ? 8 : kind);
-        return perk==Perk.Halberds && kind==0 ? HalberdStats : perk==Perk.Order && kind==2 ? HalberdStats+1 :
-            perk==Perk.Crossbows && kind==1 ? HalberdStats+2 : perk==Perk.Priests && kind==3 ? HalberdStats+3 : kind;
+        var m=magic[team];
+        if(Infernal(team)) return m.Has(Perk.Summoner) && kind==3 ? SummonerStats : DemonStats+kind;
+        if(Stony(team)) return StoneStats+(m.Has(Perk.Lodestones) && kind==0 ? 5 : m.Has(Perk.Dolmens) && kind==2 ? 6 :
+            m.Has(Perk.Resonators) && kind==1 ? 7 : m.Has(Perk.Dimmers) && kind==3 ? 8 : kind);
+        if(Fungal(team)) return FungiStats+(m.Has(Perk.Puffballs) && kind==0 ? 5 : m.Has(Perk.Stumps) && kind==2 ? 6 :
+            m.Has(Perk.Morels) && kind==1 ? 7 : m.Has(Perk.Deathcaps) && kind==3 ? 8 : kind);
+        return m.Has(Perk.Halberds) && kind==0 ? HalberdStats : m.Has(Perk.Order) && kind==2 ? HalberdStats+1 :
+            m.Has(Perk.Crossbows) && kind==1 ? HalberdStats+2 : m.Has(Perk.Priests) && kind==3 ? HalberdStats+3 : kind;
     }
 
     void Spawn(int team, bool reinforcement,int l=0,bool opening=false)
@@ -295,7 +301,7 @@ public partial class Battle
             units.Add(new Fighter {
                 id = ++nextId, team = team, race = races[team], kind = kind, stats = profile, camps = camps, attacker=four?team:1-team,
                 hp = profile.maxHp, bonus = bonus[team],
-                perk=magic[team].Choice, mana=economies!=null && kind==3 ? 30 : 0,
+                perk=magic[team].Choice, extra=magic[team].Second, mana=economies!=null && kind==3 ? 30 : 0,
                 x = (team == 0 ? -1 : 1) * (12f - i / 7 * 0.74f),
                 z = (i % 7 - (columns - 1) * 0.5f) * 0.79f
                     + (float)random.NextDouble() * 0.16f - 0.08f
@@ -357,6 +363,7 @@ public partial class Battle
             RaiseAuras();
             BurnOut();
             BindPair();
+            Powers();
             if (ticks % 30 == 0)
             {
                 Fester();
@@ -377,6 +384,7 @@ public partial class Battle
             int loss = Math.Min(u.hp, u.incoming);
             u.hp -= loss;
             dealt[u.attacker] += loss;
+            if (u.beast && u.team==Wild && u.attacker<Wild) claws[u.attacker] += loss;
             u.incoming = 0;
             if (u.mending > 0)
             {
@@ -404,7 +412,7 @@ public partial class Battle
                     team = u.team, kind = u.Model, death = true });
                 if (selected == u) selected = null;
                 units.RemoveAt(i);
-                if (economies != null) { Decay(u); Reap(u); }
+                if (economies != null) { Decay(u); Reap(u); if (u.beast && u.team==Wild) Slain(); }
             }
             else Move(u, u.moveX, u.moveZ);
         }
@@ -457,10 +465,13 @@ public partial class Battle
         var candidates=four && !defend ? grid.Candidates(u,units) : units;
         foreach (var v in candidates)
         {
+            if (u.recall) break;
             if (v.team == u.team || (v.stats.flying && !s.HitsAir)) continue;
             float dx = v.x - u.x, dz = v.z - u.z;
             if (four && !defend && (dx>s.detection || dx< -s.detection || dz>s.detection || dz< -s.detection)) continue;
             float d = dx * dx + dz * dz;
+            // The monster guards the crossing and never leaves it.
+            if (u.beast && u.team==Wild && v.x*v.x+v.z*v.z>BeastLeash*BeastLeash) continue;
             bool urgent = defend && (four ? Distance2(v,X(u.team),Z(u.team))<100 : Intruder(u.team,v));
             if(four && !urgent && u.dest!=v.team && v.dest!=u.team &&
                 !(u.viaCenter || u.lane==1 && u.x*u.x+u.z*u.z<64) && !AtHome(v)) continue;
@@ -486,7 +497,7 @@ public partial class Battle
         if (distance > reach)
         {
             u.state = guarding ? "Obrona" : target == null ? "Marsz" : "Pościg";
-            float scale = Math.Min(s.moveSpeed * (u.slow>0 ? .6f : 1) * Dt, distance - reach + 0.001f) / distance;
+            float scale = Math.Min(s.moveSpeed * (u.slow>0 ? .6f : 1) * (u.recall ? RecallHaste : 1) * Dt, distance - reach + 0.001f) / distance;
             u.moveX = x * scale;
             u.moveZ = z * scale;
             u.run += distance * scale;
@@ -516,7 +527,7 @@ public partial class Battle
             {
                 damage *= 2;
                 u.chargeWait = 8;
-                if (target != null && target.kind != Hero.Kind) target.daze = 1;
+                if (target != null && target.kind != Hero.Kind && !target.beast) target.daze = 1;
             }
             if (target == null && s.trait==UnitStats.Trait.Ram) damage *= 2;
             u.run = 0;
@@ -597,27 +608,10 @@ public partial class Battle
             if (gate)
             {
                 if (gateHp[slot]==0) return;
-                int hit = Math.Min(gateHp[slot], damage);
-                gateHp[slot] -= hit;
-                dealt[team] += hit;
-                wounded[slot] = ticks;
-                if (gateHp[slot]==0)
-                {
-                    if (Fungal(enemy)) burst.Add(slot);
-                    if (team!=Wild) economies[team].Capture(Salvage,elapsed);
-                    CallLevy(slot);
-                    if (team!=Wild) Creep(team,slot);
-                }
+                HitGate(team,slot,damage);
                 return;
             }
-            int loss = Math.Min(hp[enemy], damage);
-            dealt[team] += immortal ? damage : loss;
-            if (!immortal)
-            {
-                hp[enemy] -= loss;
-                hurt[enemy] = ticks;
-                if (loss > 0 && hp[enemy] == 0 && team!=Wild) economies?[team].Capture(CastleSalvage,elapsed);
-            }
+            HitCastle(team,enemy,damage);
         }
         if (target != null && target.hp > 0) Hurt(target, damage, type,team,shot);
         if (splash <= 0) return;
@@ -627,6 +621,29 @@ public partial class Battle
             float dx = v.x - x, dz = v.z - z;
             if (dx * dx + dz * dz <= splash * splash) Hurt(v, damage, type,team,shot);
         }
+    }
+
+    void HitGate(int team,int slot,int damage)
+    {
+        int hit = Math.Min(gateHp[slot], damage);
+        gateHp[slot] -= hit;
+        dealt[team] += hit;
+        wounded[slot] = ticks;
+        if (gateHp[slot]>0) return;
+        if (Fungal(slot%Sides)) burst.Add(slot);
+        if (team!=Wild) economies[team].Capture(Salvage,elapsed);
+        CallLevy(slot);
+        if (team!=Wild) Creep(team,slot);
+    }
+
+    void HitCastle(int team,int enemy,int damage)
+    {
+        int loss = Math.Min(hp[enemy], damage);
+        dealt[team] += immortal ? damage : loss;
+        if (immortal) return;
+        hp[enemy] -= loss;
+        hurt[enemy] = ticks;
+        if (loss > 0 && hp[enemy] == 0 && team!=Wild) economies?[team].Capture(CastleSalvage,elapsed);
     }
 
     static void Hurt(Fighter v, int damage, DamageType type,int team,Shot shot)

@@ -20,11 +20,11 @@ public partial class Battle
     public bool Stony(int team) => races[team]==Race.Stones;
     // The gate opens half as often, but lets out two waves at once.
     public int WaveTimes(int team) => economies!=null && Stony(team) ? 2 : 1;
-    public int Layers(int team) => LayerLimit+economies[team].Tech(Upgrade.Depth)+(magic[team].Choice==Perk.Heart ? 1 : 0);
+    public int Layers(int team) => LayerLimit+economies[team].Tech(Upgrade.Depth)+(magic[team].Has(Perk.Heart) ? 1 : 0);
     public float Reach(int team) => AuraRadius+.4f*economies[team].Tech(Upgrade.Reach);
-    public float HeartReach(int team) => magic[team].Choice==Perk.Heart ? WideHeart : HeartRadius;
+    public float HeartReach(int team) => magic[team].Has(Perk.Heart) ? WideHeart : HeartRadius;
     // Layers shared by the hero, spread over four auras: attack, armour, healing, pace.
-    public int HeartLayers(int team) => magic[team].Choice==Perk.Heart ? 4+heroes[team].Level : 1+heroes[team].Level/2;
+    public int HeartLayers(int team) => magic[team].Has(Perk.Heart) ? 4+heroes[team].Level : 1+heroes[team].Level/2;
     // Layers that every standing gate gives to soldiers around it.
     public int GateLayers(int team,int l) => (economies[team].Level(l)+1)/2;
 
@@ -67,7 +67,7 @@ public partial class Battle
         var heart=heroes[t].Body;
         int shared=heart!=null && heart.hp>0 ? HeartLayers(t) : 0;
         float wide=HeartReach(t);
-        int holy=magic[t].Choice==Perk.Menhirs ? Owned(t) : 0;
+        int holy=magic[t].Has(Perk.Menhirs) ? Owned(t) : 0;
         int rage=7+3*e.Tech(Upgrade.Rage), haste=3+e.Tech(Upgrade.Haste), ward=3+e.Tech(Upgrade.Ward), life=2+e.Tech(Upgrade.Life);
         foreach(var u in all)
         {

@@ -84,7 +84,7 @@ public partial class Battle
         {
             var s=spores[i];
             if(hp[s.team]<=0) { spores.RemoveAt(i); continue; }
-            if(magic[s.team].Choice==Perk.Court)
+            if(magic[s.team].Has(Perk.Court))
             {
                 var king=heroes[s.team].Body;
                 s.royal=king!=null && king.hp>0 && Distance2(king,s.x,s.z)<=CourtRadius*CourtRadius;
@@ -133,7 +133,7 @@ public partial class Battle
         int steps=economies[s.team].Tech(Upgrade.Sprouts)+(s.royal ? 2+heroes[s.team].Level : 0);
         if(steps>0) profile=profile.Strengthened(steps);
         var f=new Fighter { id=++nextId,team=s.team,race=Race.Fungi,sprout=true,royal=s.royal,kind=0,stats=profile,hp=profile.maxHp,
-            perk=magic[s.team].Choice,attacker=four?s.team:1-s.team,lane=s.lane,dest=s.dest,entry=s.entry,viaCenter=s.viaCenter,
+            perk=magic[s.team].Choice,extra=magic[s.team].Second,attacker=four?s.team:1-s.team,lane=s.lane,dest=s.dest,entry=s.entry,viaCenter=s.viaCenter,
             x=s.x+(k==0?0:k==1?.4f:-.4f),z=s.z+(k==0?0:.3f) };
         Equip(f);
         units.Add(f);
@@ -195,7 +195,7 @@ public partial class Battle
         for(int i=0;i<4;i++)
         {
             var c=camps[i];
-            if(c.Owner<0 || c.Contested || magic[c.Owner].Choice!=Perk.Rings) { ringWork[i]=0; continue; }
+            if(c.Owner<0 || c.Contested || !magic[c.Owner].Has(Perk.Rings)) { ringWork[i]=0; continue; }
             if(++ringWork[i]<RingPeriod) continue;
             ringWork[i]=0;
             // A camp joins two bases. Sprouts march on the enemy one, or on the next living base.

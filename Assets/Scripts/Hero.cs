@@ -68,7 +68,7 @@ public partial class Battle
     // The second hero of the pair stands four places further. Other races have none.
     public int ReturnIn(int team,bool twin=false) => System.Math.Max(0,(heroes[team+(twin ? 4 : 0)].ready-ticks+29)/30);
 
-    public int ReturnDelay(int team) => Races.Slot(magic[team].Choice)==Perk.Banner ? Hero.BannerReturn : Hero.ReturnSeconds;
+    public int ReturnDelay(int team) => Races.Slot(magic[team].Choice)==Perk.Banner || Races.Slot(magic[team].Second)==Perk.Banner ? Hero.BannerReturn : Hero.ReturnSeconds;
 
     public bool CanSummon(int team,int line,bool twin=false)
     {
@@ -85,7 +85,7 @@ public partial class Battle
         var h=heroes[team+(twin ? 4 : 0)];
         if(!economies[team].Spend(h.Price)) return false;
         var f=new Fighter {
-            id=++nextId,team=team,race=races[team],perk=magic[team].Choice,kind=Hero.Kind,twin=twin,stats=h.Stats,hp=h.Stats.maxHp,
+            id=++nextId,team=team,race=races[team],perk=magic[team].Choice,extra=magic[team].Second,kind=Hero.Kind,twin=twin,stats=h.Stats,hp=h.Stats.maxHp,
             x=team==0?-12:12
         };
         Equip(f);
@@ -93,6 +93,26 @@ public partial class Battle
         h.Body=f;
         h.Recruited=true;
         units.Add(f);
+        return true;
+    }
+
+    // The player points the hero to another line. He runs home first, without stopping for a fight.
+    public const float RecallHaste=1.35f;
+    public bool CanOrder(int team,int line,bool twin=false)
+    {
+        if(!four || Ended || team<0 || team>=Sides || line<0 || line>=Lanes || Off("linia")) return false;
+        var f=heroes[team+(twin ? 4 : 0)]?.Body;
+        return f!=null && f.hp>0 && f.lane!=line;
+    }
+    public bool Order(int team,int line,bool twin=false)
+    {
+        if(!CanOrder(team,line,twin)) return false;
+        var f=heroes[team+(twin ? 4 : 0)].Body;
+        f.lane=line;
+        f.dest=Destination(team,line);
+        f.entry=2-line;
+        f.viaCenter=line==1;
+        f.recall=!AtHome(f);
         return true;
     }
 

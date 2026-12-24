@@ -19,7 +19,7 @@ public sealed class Economy
     public int Gold { get; private set; }
     public int Market { get; private set; }
     readonly int[] levels = new int[3], tech = new int[RaceTree.Upgrades], skills = new int[5];
-    internal Perk perk;
+    internal Perk perk, extra;
     public int Barracks => levels[0];
     public int Level(int lane) => levels[lane];
     public int Tech(Upgrade item) => tech[(int)item];
@@ -31,13 +31,14 @@ public sealed class Economy
         if(item==Upgrade.Market) return MaxMarket;
         if(item==Upgrade.Barracks) return MaxBarracks;
         int i=tree.Find(item);
-        return i<0 ? 0 : tree.techs[i].limit+(tree.Branch(perk)==item ? PerkLevels : 0);
+        return i<0 ? 0 : System.Math.Min(tree.techs[i].costs.Length,
+            tree.techs[i].limit+(tree.Branch(perk)==item ? PerkLevels : 0)+(tree.Branch(extra)==item ? PerkLevels : 0));
     }
     // Learned abilities of a unit kind: 1 the first, 2 the second, 3 both where the race allows it.
     public int Skill(int kind) => skills[kind];
     public int SkillPrice => Bargain(tree.skillCost);
     // Blood Pact lowers every price.
-    int Bargain(int cost) => perk==Perk.Pact ? (cost*(100-Battle.PactDiscount)/100+4)/5*5 : cost;
+    int Bargain(int cost) => perk==Perk.Pact || extra==Perk.Pact ? (cost*(100-Battle.PactDiscount)/100+4)/5*5 : cost;
     public bool CanTrain(int kind,int choice) => skills[kind]==0 || tree.bothSkills && (skills[kind]&choice)==0;
     internal bool Train(int kind,int choice)
     {
@@ -90,6 +91,7 @@ public sealed class Economy
             case Fighter.DemonModels+2:
             case Fighter.DemonModels+4: return 3*Tech(Upgrade.Melee);
             case Fighter.DemonModels+8: return 4*Tech(Upgrade.Melee);
+            case Fighter.BeastModel: return 4*Tech(Upgrade.Melee);
             default: return 2*Tech(Upgrade.Melee);
         }
     }
@@ -103,11 +105,11 @@ public sealed class Economy
         levels[0]=levels[1]=levels[2]=1;
         System.Array.Clear(tech,0,tech.Length);
         System.Array.Clear(skills,0,skills.Length);
-        perk = Perk.None;
+        perk = extra = Perk.None;
     }
 
     // Camps start with the first reinforcement level.
-    internal void Muster() => tech[(int)Upgrade.Guards]=1;
+    internal void Muster() => tech[(int)Upgrade.Guards]=System.Math.Max(1,Tech(Upgrade.Guards));
 
     internal bool Spend(int cost)
     {
@@ -123,6 +125,9 @@ public sealed class Economy
         Gold += gold;
         Earned += gold;
     }
+    // The prize for the monster counts as earned gold, a returned payment does not.
+    internal void Prize(int gold) => Earn(gold);
+    internal void Refund(int gold) => Gold+=gold;
     internal void CampIncome(int gold) => Earn(gold);
     // The latest demolition stays readable on the wallet bar for a few seconds.
     public int Loot { get; private set; }
