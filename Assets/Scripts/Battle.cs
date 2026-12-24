@@ -22,16 +22,28 @@ public class Fighter
     // Demons: a guest from the portal, possibly without chains, and the second hero of the pair.
     public bool fiend, wild, twin, scorched, close, apart;
     public int owner, bond, guard;
-    public float life;
+    public float burn;
     public bool Summoner => perk==Perk.Summoner && kind==2+1;
+    // The stone circle. Layers of the four auras around this soldier and what they add up to.
+    public int rage, ward, haste, life, spark, gloom;
+    public int fury { get; internal set; }
+    public int swift { get; internal set; }
+    public int shell { get; internal set; }
+    public int mend { get; internal set; }
+    internal float sparkTime;
+    public int Runes => rage+ward+haste+life;
+    public bool Lodestone => perk==Perk.Lodestones && kind==0;
+    public bool Dolmen => perk==Perk.Dolmens && kind==2;
+    public bool Resonator => perk==Perk.Resonators && kind==1;
+    public bool Dimmer => perk==Perk.Dimmers && kind==3;
     public bool Halberdier => perk==Perk.Halberds && kind==0;
     public bool Knight => perk==Perk.Order && kind==2;
     public bool Crossbowman => perk==Perk.Crossbows && kind==1;
     public bool Priest => perk==Perk.Priests && kind==3;
     public bool Large => kind==2 || kind==Hero.Kind;
     // Perk troops follow the hero: halberdier, knight, crossbowman, priest. The mushroom folk start at 10.
-    public const int FungiModels=10, SproutModel=20, DemonModels=31;
-    public int Model => race==Race.Demons ? DemonModels+(fiend ? 8 : Summoner ? 7 : twin ? 6 : kind) : race==Race.Fungi ? sprout ? SproutModel : FungiModels+(Puffball ? 6 : Stump ? 7 : Morel ? 8 : Deathcap ? 9 : kind) : Halberdier ? Hero.Kind+1 : Knight ? Hero.Kind+2 : Crossbowman ? Hero.Kind+3 : Priest ? Hero.Kind+4 : kind;
+    public const int FungiModels=10, SproutModel=20, StoneModels=21, DemonModels=31;
+    public int Model => race==Race.Demons ? DemonModels+(fiend ? 8 : Summoner ? 7 : twin ? 6 : kind) : race==Race.Stones ? StoneModels+(Lodestone ? 6 : Dolmen ? 7 : Resonator ? 8 : Dimmer ? 9 : kind) : race==Race.Fungi ? sprout ? SproutModel : FungiModels+(Puffball ? 6 : Stump ? 7 : Morel ? 8 : Deathcap ? 9 : kind) : Halberdier ? Hero.Kind+1 : Knight ? Hero.Kind+2 : Crossbowman ? Hero.Kind+3 : Priest ? Hero.Kind+4 : kind;
     public float stun, chargeWait, slow;
     public bool Charging => Knight && run>=3 && chargeWait<=0;
     internal float run, daze;
@@ -48,10 +60,10 @@ public class Fighter
     internal int lane, dest, entry, attacker;
     internal float yaw;
     internal bool viaCenter;
-    public int Armor => stats.armor + armorBonus + PerkArmor + (Fortified?2:0);
+    public int Armor => stats.armor + armorBonus + PerkArmor + shell + (Fortified?2:0);
     public UnitStats stats;
     public string state = "Marsz";
-    public int Damage { get { return Math.Max(0, ((stats.damage + bonus + PerkAttack + (buff > 0 ? 5 : 0))*(100+4*mastery+zeal+bond)*(numb>0 ? 3 : 4)+200)/400); } }
+    public int Damage { get { return Math.Max(0, ((stats.damage + bonus + PerkAttack + (buff > 0 ? 5 : 0) + (Resonator ? Runes/2 : 0))*(100+4*mastery+zeal+fury+bond)*(numb>0 ? 3 : 4)+200)/400)*(100-Battle.GloomStep*gloom)/100; } }
     internal float cooldown, moveX, moveZ;
     internal int incoming;
 }
@@ -75,7 +87,7 @@ public class Shot
 public class Impact
 {
     public float x, z, radius, life = 1;
-    public bool death;
+    public bool death, wave;
     public int kind, team;
 }
 
@@ -134,6 +146,7 @@ public partial class Battle
         impacts.Clear();
         spores.Clear();
         taints.Clear();
+        echoes.Clear();
         selected = null;
     }
 
@@ -164,6 +177,7 @@ public partial class Battle
         ResetDefense();
         ResetSpores();
         ResetDemons();
+        ResetAuras();
         for(int t=0;t<Sides;t++)
             for(int l=0;l<Lanes;l++) Spawn(t,false,l);
         if(economies!=null) StartCommanders();
@@ -205,13 +219,13 @@ public partial class Battle
         u.armorBonus = e.Armor;
         u.zeal = Zeal(u.team);
         bool fungi = u.race==Race.Fungi;
-        u.mastery = u.kind == Hero.Kind || fungi ? 0 : e.Mastery;
-        u.regrow = fungi ? RegrowHp*e.Mastery : 0;
+        u.mastery = u.kind == Hero.Kind || u.race==Race.Fungi || u.race==Race.Stones ? 0 : e.Mastery;
+        u.regrow = fungi ? RegrowHp*e.Tech(Upgrade.Regrowth) : 0;
     }
 
     public void Spawn(int team) => Spawn(team,false);
 
-    public int Footmen(int team) => Fungal(team) ? magic[team].Choice==Perk.Puffballs ? 3 : 4 : (magic[team].Choice==Perk.Halberds ? 2 : 3)+(economies[team].Skill(0)==2 ? 1 : 0);
+    public int Footmen(int team) => Stony(team) ? magic[team].Choice==Perk.Lodestones ? 2 : 3 : Fungal(team) ? magic[team].Choice==Perk.Puffballs ? 3 : 4 : (magic[team].Choice==Perk.Halberds ? 2 : 3)+(economies[team].Skill(0)==2 ? 1 : 0);
 
     // The ability reaches every soldier sent from now on.
     public bool Train(int team,int kind,int choice)
@@ -228,12 +242,16 @@ public partial class Battle
     bool Vanguard(int team,int kind,int l,bool opening)
     {
         var perk=magic[team].Choice;
+        if(Stony(team))
+            return perk==Perk.Dolmens && kind==2 && (opening || economies!=null && waves[Slot(team,l)]<=DolmenWaves) ||
+                opening && (perk==Perk.Dimmers && kind==3 || perk==Perk.Menhirs && kind==2);
         return perk==Perk.Order && kind==2 && (opening || economies!=null && waves[Slot(team,l)]<=KnightWaves) ||
             perk==Perk.Stumps && kind==2 && (opening || economies!=null && waves[Slot(team,l)]<=StumpWaves && waves[Slot(team,l)]%2==1) ||
             opening && ((perk==Perk.Priests || perk==Perk.Deathcaps || perk==Perk.Summoner) && kind==3 || (perk==Perk.Camps || perk==Perk.Rings) && kind==2);
     }
-    public const int KnightWaves = 20;
-    public bool RidesEarly(int team,int l) => magic[team].Choice==Perk.Stumps && economies[team].Level(l)==1 && waves[Slot(team,l)]<StumpWaves ||
+    public const int KnightWaves = 20, DolmenWaves = 10;
+    public bool RidesEarly(int team,int l) => magic[team].Choice==Perk.Dolmens && economies[team].Level(l)==1 && waves[Slot(team,l)]<DolmenWaves ||
+        magic[team].Choice==Perk.Stumps && economies[team].Level(l)==1 && waves[Slot(team,l)]<StumpWaves ||
         magic[team].Choice==Perk.Order && economies[team].Level(l)==1 &&
         waves[Slot(team,l)]<KnightWaves;
 
@@ -242,6 +260,8 @@ public partial class Battle
     {
         var perk=magic[team].Choice;
         if(Infernal(team)) return perk==Perk.Summoner && kind==3 ? SummonerStats : DemonStats+kind;
+        if(Stony(team)) return StoneStats+(perk==Perk.Lodestones && kind==0 ? 5 : perk==Perk.Dolmens && kind==2 ? 6 :
+            perk==Perk.Resonators && kind==1 ? 7 : perk==Perk.Dimmers && kind==3 ? 8 : kind);
         if(Fungal(team)) return FungiStats+(perk==Perk.Puffballs && kind==0 ? 5 : perk==Perk.Stumps && kind==2 ? 6 :
             perk==Perk.Morels && kind==1 ? 7 : perk==Perk.Deathcaps && kind==3 ? 8 : kind);
         return perk==Perk.Halberds && kind==0 ? HalberdStats : perk==Perk.Order && kind==2 ? HalberdStats+1 :
@@ -255,8 +275,8 @@ public partial class Battle
         foreach (var u in units)
             if (u.team == team && u.lane==l) free--;
 
-        int Count(int k) => (k>=2 && !reinforcement && Vanguard(team,k,l,opening) ? 1 : 0)+(reinforcement ? Guards(team,k) : !four ? counts[team,k] :
-            k==0 ? Footmen(team) : k==1 ? 2 : economies[team].Level(l)>=k ? 1 : 0);
+        int Count(int k) => (k>=2 && !reinforcement && Vanguard(team,k,l,opening) ? 1 : 0)+(reinforcement ? Guards(team,k) : WaveTimes(team)*(!four ? counts[team,k] :
+            k==0 ? Footmen(team) : k==1 ? 2 : economies[team].Level(l)>=k ? 1 : 0));
         int camps = reinforcement ? CampBonus(team) : 0;
         int total = 0;
         for (int k = 0; k <= Griffin; k++)
@@ -325,7 +345,7 @@ public partial class Battle
         for (int i = impacts.Count - 1; i >= 0; i--)
         {
             var e = impacts[i];
-            e.life -= Dt * (e.death ? 2 : 4);
+            e.life -= Dt * (e.death ? 2 : e.wave ? 1.6f : 4);
             if (e.life <= 0) impacts.RemoveAt(i);
         }
         foreach (var u in units)
@@ -334,6 +354,7 @@ public partial class Battle
         {
             RecoverGuards();
             RaiseBanners();
+            RaiseAuras();
             BurnOut();
             BindPair();
             if (ticks % 30 == 0)
@@ -378,7 +399,7 @@ public partial class Battle
             {
                 kills[u.attacker]++;
                 if(u.team==0) playerLosses++;
-                if(!u.sprout && u.attacker!=Wild) economies?[u.attacker].Reward(u.kind,(elapsed<HomeGold && NearHome(u.attacker,u) ? 2 : 1)*(u.team==Leader ? Bounty : 1));
+                if(!u.sprout && u.attacker!=Wild) economies?[u.attacker].Reward(u.kind,(elapsed<HomeGold && NearHome(u.attacker,u) ? 2 : 1)*(u.team==Leader ? Bounty : 1),u.race==Race.Stones);
                 impacts.Add(new Impact { x = u.x, z = u.z, radius = 0.55f,
                     team = u.team, kind = u.Model, death = true });
                 if (selected == u) selected = null;
@@ -476,11 +497,12 @@ public partial class Battle
         u.targetId = gate ? -2 : target == null ? 0 : target.id;
         u.state = gate ? "Atak koszar" : guarding ? "Obrona" : target == null ? "Atak bazy" : "Atak";
         if (u.cooldown > 0.00001f) return;
-        u.cooldown = s.attackInterval;
+        u.cooldown = u.swift>0 ? s.attackInterval*100/(100+u.swift) : s.attackInterval;
         u.attack = 1;
         bool empowered = u.kind==3 && !u.Priest && u.mana>=30 && target!=null;
         if(empowered) u.mana-=30;
-        if (s.projectileSpeed > 0)
+        if (target!=null && u.kind==Hero.Kind && u.race==Race.Stones) Throb(u);
+        else if (s.projectileSpeed > 0)
             shots.Add(new Shot { x = u.x, z = u.z, team = u.team, kind = u.kind,
                 target = target, gate = gate, slot=slot, tx=tx, tz=tz, damage = u.Damage+(empowered?15:0), type = s.damageType, empowered=empowered,
                 speed = s.projectileSpeed, splash = s.splash, pierce = u.Crossbowman, frost = s.trait==UnitStats.Trait.Frost, race = u.race,
@@ -571,14 +593,17 @@ public partial class Battle
         {
             int enemy = slot%Sides;
             damage = SiegeDamage(enemy,damage);
+            if (!gate) damage = Bound(enemy,damage);
             if (gate)
             {
                 if (gateHp[slot]==0) return;
                 int hit = Math.Min(gateHp[slot], damage);
                 gateHp[slot] -= hit;
                 dealt[team] += hit;
+                wounded[slot] = ticks;
                 if (gateHp[slot]==0)
                 {
+                    if (Fungal(enemy)) burst.Add(slot);
                     if (team!=Wild) economies[team].Capture(Salvage,elapsed);
                     CallLevy(slot);
                     if (team!=Wild) Creep(team,slot);
@@ -590,6 +615,7 @@ public partial class Battle
             if (!immortal)
             {
                 hp[enemy] -= loss;
+                hurt[enemy] = ticks;
                 if (loss > 0 && hp[enemy] == 0 && team!=Wild) economies?[team].Capture(CastleSalvage,elapsed);
             }
         }
@@ -608,6 +634,8 @@ public partial class Battle
         // Shields stop projectiles only. Frost never freezes a shielded march completely.
         if (shot!=null && (v.stats.trait==UnitStats.Trait.Shield || v.stats.bark)) damage = damage*7/10;
         if (v.guard>0) damage = damage*(100-v.guard)/100;
+        // Fire barely touches stone.
+        if (shot!=null && shot.race==Race.Demons && v.race==Race.Stones) damage = damage*(100-Battle.StoneCool)/100;
         if (shot?.frost==true) v.chilled = true;
         if (v.incoming<v.hp)
         {
@@ -616,7 +644,8 @@ public partial class Battle
         }
         if (shot!=null)
         {
-            if (shot.venom>0) Poison(v,shot.venom,3,team,shot.plague);
+            // Stone does not burn.
+            if (shot.venom>0 && !(shot.race==Race.Demons && v.race==Race.Stones)) Poison(v,shot.venom,3,team,shot.plague);
             if (shot.numb) v.numb=3;
         }
         if (damage > 0)

@@ -35,7 +35,7 @@ public sealed class ShotRunner : MonoBehaviour
         var g=FindFirstObjectByType<Prototype>();
         if(Want("menu")) yield return Shot("01-menu",40);
         // -rasa grzyby robi te same zdjęcia drugą rasą.
-        var race=Arg("-rasa","ludzie") switch { "grzyby"=>Race.Fungi, "demony"=>Race.Demons, _=>Race.Humans };
+        var race=Arg("-rasa","ludzie") switch { "grzyby"=>Race.Fungi, "kamienie"=>Race.Stones, "demony"=>Race.Demons, _=>Race.Humans };
         void New(Opening? rival,bool four) { g.Play(rival,four); g.Pick(race); }
         if(Want("zblizenia"))
         {
@@ -56,7 +56,7 @@ public sealed class ShotRunner : MonoBehaviour
             Perk[] slots={ Perk.Order,Perk.Order,Perk.Banner,Perk.Banner,Perk.Banner,Perk.Halberds,Perk.Crossbows,Perk.Order,Perk.Priests };
             int[] kinds={ 0,1,2,3,4,0,1,2,3 };
             for(int i=0;i<9;i++)
-                m.units.Add(new Fighter { id=70000+i,race=race,kind=kinds[i],perk=Races.Pick(race,slots[i]),stats=m.stats[race==Race.Demons?Battle.DemonStats+(i<5?i:i<8?i-5:5):race==Race.Fungi?Battle.FungiStats+i:i],hp=999,
+                m.units.Add(new Fighter { id=70000+i,race=race,kind=kinds[i],perk=Races.Pick(race,slots[i]),stats=m.stats[race==Race.Demons?Battle.DemonStats+(i<5?i:i<8?i-5:5):race==Race.Stones?Battle.StoneStats+i:race==Race.Fungi?Battle.FungiStats+i:i],hp=999,
                     x=i<5?-3.6f+1.8f*i:-3.6f+2.4f*(i-5),z=i<5?1:-1.6f,yaw=90 });
             m.units.Add(new Fighter { id=70010,race=race,kind=Hero.Kind,perk=Races.Pick(race,Perk.Order),stats=m.heroes[0].Stats,hp=999,x=0,z=3.6f,yaw=90 });
             if(race==Race.Fungi)
@@ -94,6 +94,16 @@ public sealed class ShotRunner : MonoBehaviour
             }
             g.Speed=1;
             Debug.Log($"DEMONY wyszło {m.portals[0].Summoned}, uciekło {m.portals[0].Escaped}, poziom {seen}");
+        }
+        if(Want("budynki"))
+        {
+            // Baza po 0, 4 i 9 minutach, a na końcu zburzone koszary, które odrastają.
+            New(null,true); var m=g.Sim; m.Choose(0,Races.Pick(race,Perk.Order)); var lead=new Commander(0,Opening.Army);
+            g.Paused=false; g.Base(); yield return Shot("50-start",150);
+            Advance(m,240,lead); yield return Shot("51-srodek",60);
+            Advance(m,300,lead); yield return Shot("52-koniec",60);
+            for(int l=0;l<3;l++) if(l!=1) m.gateHp[m.Slot(0,l)]=0;
+            Advance(m,35,lead); yield return Shot("53-ruiny",60);
         }
         if(Want("blisko"))
         {
@@ -189,15 +199,18 @@ public sealed class ShotRunner : MonoBehaviour
         var b=g.Sim;
         for(int i=0;i<5;i++) yield return null;
         float x=(Skin.W-836)/2;
-        float tab=472f/3; Rect Tab(int i) => Skin.At(x+236+i*tab,5,tab-5,46);
+        Rect Tab(int i) => Skin.At(x+158+i*138,5,134,46);
         yield return Click(Tab(1));
         Expect("rasa Lud Grzybni",g.Race==Race.Fungi && g.Sim.races[0]==Race.Fungi && g.Sim.Choosing && Races.All.All(r=>g.Sim.races.Contains(r)));
         yield return Click(Tab(2));
+        Expect("rasa Kamienny Krąg",g.Race==Race.Stones && g.Sim.races[0]==Race.Stones && Races.All.All(r=>g.Sim.races.Contains(r)));
+        yield return Click(Tab(3));
         Expect("rasa Demony",g.Race==Race.Demons && g.Sim.races[0]==Race.Demons && Races.All.All(r=>g.Sim.races.Contains(r)));
         yield return Click(Tab(0));
         Expect("powrót do ludzi",g.Race==Race.Humans && g.Sim.races[0]==Race.Humans);
         if(Arg("-rasa","ludzie")=="grzyby") yield return Click(Tab(1));
-        if(Arg("-rasa","ludzie")=="demony") yield return Click(Tab(2));
+        if(Arg("-rasa","ludzie")=="kamienie") yield return Click(Tab(2));
+        if(Arg("-rasa","ludzie")=="demony") yield return Click(Tab(3));
         b=g.Sim;
         yield return Click(Skin.At(x+280,78+Skin.H/2-39,276,Skin.H/2-45));
         Expect("perk na miejscu obozów",b.magic[0].Choice==Races.Pick(g.Race,Perk.Camps));
@@ -212,8 +225,9 @@ public sealed class ShotRunner : MonoBehaviour
         yield return Click(Skin.At(Skin.W-84,Skin.H-84,76,75));
         Expect("otwarcie ulepszeń",Page()=="Army");
         float dx=Skin.W-376; int gold=b.economies[0].Gold;
-        yield return Click(Skin.At(dx+10,4+109+60,352,58));
-        Expect("zakup broni białej za "+(gold-b.economies[0].Gold),b.economies[0].Tech(Upgrade.Melee)==1);
+        bool tiles=b.economies[0].tree.techs.Length>6; // kafelki w dwóch kolumnach
+        yield return Click(tiles ? Skin.At(dx+187,4+108,175,57) : Skin.At(dx+10,4+109+60,352,58));
+        Expect("zakup ulepszenia za "+(gold-b.economies[0].Gold),b.economies[0].tree.techs.Any(q=>b.economies[0].Tech(q.item)==1) && b.economies[0].Gold<gold);
         string[] pages={ "Army","Units","Gate","Defence","Hero" };
         for(int i=4;i>=0;i--) { yield return Click(Skin.At(dx+10+i*70.6f,58,68,50)); Expect("zakładka "+pages[i],Page()==pages[i]); }
         for(int i=0;i<120 && b.economies[0].Gold<300;i++) b.Step(1);

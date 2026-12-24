@@ -26,7 +26,7 @@ public sealed class Taint
 
 public partial class Battle
 {
-    public const int DemonStats=SproutStats+1, SummonerStats=DemonStats+5, FiendStats=DemonStats+6;
+    public const int DemonStats=StoneStats+9, SummonerStats=DemonStats+5, FiendStats=DemonStats+6;
     // Index of a wild demon's side. It has no castle, gold or hero, only kills and damage.
     public const int Wild=4;
     public const int PortalPeriod=30, GatesPeriod=20, SummonerPeriod=19, PortalWarning=3, WildLife=15;
@@ -35,6 +35,8 @@ public partial class Battle
     public const int PactDiscount=22, PactBlood=8;
     // Tainted ground: health per second, the gain for each level of walls and its reach.
     public const int TaintBase=7, TaintStep=3;
+    // Percent of fire that stone soldiers shrug off.
+    public const int StoneCool=50;
     public const float TaintRadius=9.5f, CreepRadius=5;
     // The pair of heroes: percent of damage dealt, damage taken and healed health.
     public const float PairRadius=6;
@@ -105,7 +107,7 @@ public partial class Battle
             // It turns against its own castle and burns out after a short while.
             f.wild=true;
             f.owner=team;
-            f.life=WildLife;
+            f.burn=WildLife;
             f.team=f.attacker=four ? Wild : 1-team;
             f.perk=Perk.None;
             if(four) { f.dest=team; f.entry=l; f.viaCenter=false; }
@@ -123,7 +125,7 @@ public partial class Battle
         for(int i=units.Count-1;i>=0;i--)
         {
             var f=units[i];
-            if(!f.wild || (f.life-=Dt)>0 && hp[f.owner]>0) continue;
+            if(!f.wild || (f.burn-=Dt)>0 && hp[f.owner]>0) continue;
             impacts.Add(new Impact { x=f.x,z=f.z,radius=1.2f,team=f.team,kind=3 });
             if(selected==f) selected=null;
             units.RemoveAt(i);
@@ -157,6 +159,7 @@ public partial class Battle
                     foreach(var g in taints)
                         if(g.team==t && Distance2(f,g.x,g.z)<=CreepRadius*CreepRadius) { burn=away; break; }
                 if(burn==0) continue;
+                if(f.race==Race.Stones) burn=(burn+1)/2;
                 f.scorched=true;
                 if(f.incoming<f.hp) f.attacker=t;
                 f.incoming+=burn;

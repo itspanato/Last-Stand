@@ -20,7 +20,9 @@ PAL=dict(
  # Demony
  Hide='2b1c36 4d3560 7a5a8c',Flesh='4b3a4c 7b6377 ab92a0',Horn='a58c6c e0cda6 fff3d8',Lava='c8330d ff7a1f ffd84f',Taint='1d1420 33233a 4a3452',TaintB='2a1b2e 443049 5d4562',Claw='1c1418 372a30 5a4850',
  # Lud Grzybni
- Stem='c79a68 f1d9ac fff3d6',Gill='a9784a dcb27c f7d7a4',Root='5a3a22 8a5e38 b58350',Bark='4a3022 74503a 9c7250',Venom='6f9a12 b9e02c f0ff8c',Cream='d8bf95 fbeccb fffaea',
+ # Kamienny Krąg
+ Basalt='2f3b52 56688a 8fa3c0',Slate='4a566c 5f6e86 77879e',Rune='1fb5c9 6ff2f2 e6ffff',
+ Stem='c79a68 f1d9ac fff3d6',Gill='a9784a dcb27c f7d7a4',Root='5a3a22 8a5e38 b58350',Bark='4a3022 74503a 9c7250',Venom='6f9a12 b9e02c f0ff8c',Cream='d8bf95 fbeccb fffaea',Mycel='b1845c b1845c b1845c',
 ).items()
 PAL=dict(PAL)
 def lin(h):return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4))+(1,)

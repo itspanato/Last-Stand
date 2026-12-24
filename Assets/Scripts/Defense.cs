@@ -7,10 +7,10 @@ public partial class Battle
     // Strong attack is paid for with weaker buildings.
     public const int DemonCastle = 2200, DemonBarracks = 1000;
     // The free sandbox keeps its original single base.
-    public int CastleMax(int t) => economies==null ? 1200 : (Infernal(t) ? DemonCastle : CastleBase)*(10+economies[t].Walls)/10;
-    public int BarracksMax(int t) => economies==null ? 600 : (Infernal(t) ? DemonBarracks : BarracksBase)*(10+economies[t].Walls)/10;
+    public int CastleMax(int t) => economies==null ? 1200 : Base(t,CastleBase)*(10+economies[t].Walls)/10;
+    public int BarracksMax(int t) => economies==null ? 600 : Base(t,BarracksBase)*(10+economies[t].Walls)/10;
 
-    // Castle archers cover the barracks. They tire between minutes 12 and 14, so a match cannot stall.
+    // Castle archers cover the barracks. They tire between minutes 10 and 11:30, so a match cannot stall.
     public const int TowerDamage = 55, TowerTargets = 3;
     // Double gold for defenders helps to survive the opening, later it would only delay the end.
     public const int HomeGold = 300;
@@ -58,12 +58,14 @@ public partial class Battle
     void SendLevies()
     {
         foreach(int slot in levies)
-            for(int i=0;i<LevyWaves;i++) Spawn(slot%Sides,false,slot/Sides);
+            for(int i=0;i<LevyWaves/WaveTimes(slot%Sides);i++) Spawn(slot%Sides,false,slot/Sides);
         levies.Clear();
     }
 
     public float TowerRange => four ? 11 : 8;
-    float Fatigue => System.Math.Max(0,(ticks/30f-720)/120);
+    // From this second on the castle archers tire and buildings fall faster. It ends the match in time.
+    public const int SiegeStart = 600;
+    float Fatigue => System.Math.Max(0,(ticks/30f-SiegeStart)/90);
     // Repairs weaken together with the castle archers.
     public int RepairPower => (int)(Repair*System.Math.Max(.25f,1-Fatigue));
     public int TowerPower(int t) =>
@@ -78,6 +80,11 @@ public partial class Battle
         {
             // Demons have no archers. Tainted ground and the portal do their work.
             if(Infernal(t)) continue;
+            if(Stony(t))
+            {
+                if(hp[t]>0) Pulse(t);
+                continue;
+            }
             int damage=TowerPower(t);
             if(hp[t]<=0 || damage<=0) continue;
             float x=HomeX(t), z=HomeZ(t), limit=TowerRange*TowerRange, after=-1;
@@ -116,9 +123,9 @@ public partial class Battle
 
     void Reinforce(int t)
     {
-        hp[t]+=(Infernal(t) ? DemonCastle : CastleBase)/10;
+        hp[t]+=Base(t,CastleBase)/10;
         for(int l=0;l<Lanes;l++)
-            if(gateHp[Slot(t,l)]>0) gateHp[Slot(t,l)]+=(Infernal(t) ? DemonBarracks : BarracksBase)/10;
+            if(gateHp[Slot(t,l)]>0) gateHp[Slot(t,l)]+=Base(t,BarracksBase)/10;
     }
 
     public const float GateX = 10.5f, GateZ = 2.45f;
@@ -136,7 +143,7 @@ public partial class Battle
     public int Wave => waves[Active];
     public float UntilWave => SecondsLeft(Active);
     public float SecondsLeft(int t) => Period(t) - waveTicks[t]/30f;
-    float Period(int t) => economies != null && gateHp[t]==0 ? interval+7 : interval;
+    public float Period(int t) => (economies != null && gateHp[t]==0 ? interval+7 : interval)*WaveTimes(t%Sides);
     public int Price(int t,Aid aid) => aid != Aid.Guards ? 40 :
         (magic[t].Choice == Perk.Halberds ? 85 : 75)+45*(economies[t].Tech(Upgrade.Guards)-(Races.WarCamps(magic[t].Choice) ? 1 : 0));
     int Timer(int t,Aid aid,int l) => aid==Aid.Barracks ? Slot(t,l) : t;

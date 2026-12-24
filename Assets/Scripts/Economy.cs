@@ -1,7 +1,6 @@
 public enum Opening { Market, Army, Research }
-public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guards,
-    // Numbers 8-13 belong to the runes of the stone circle.
-    Portal=14 }
+public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guards, Spores, Sprouts, Mycelium, Regrowth,
+    Rage, Ward, Haste, Life, Depth, Reach, Portal }
 
 public sealed class Economy
 {
@@ -74,6 +73,8 @@ public sealed class Economy
             case Hero.Kind+2:
             case Battle.Griffin: return 3*Tech(Upgrade.Melee);
             case Hero.Kind: return 0;
+            // The stones grow through auras only.
+            case int stone when stone>=Fighter.StoneModels && stone<Fighter.DemonModels: return 0;
             // The mushroom folk, in the order of Fighter.Model.
             case 11: return 2*Tech(Upgrade.Ranged);
             case 14: return 3*Tech(Upgrade.Ranged);
@@ -134,9 +135,10 @@ public sealed class Economy
         LootTime = time;
     }
     // Demons live from plunder: a poorer castle, but twice the gold for the fallen and half more for buildings.
+    // Stone has no blood, so its soldiers pay them the usual price.
     internal void PayIncome() => Earn(Income);
-    internal void Reward(int kind,int times=1) =>
-        Earn((kind < 2 ? 1 : kind == Battle.Griffin ? 3 : 2) * times * (demons ? 2 : 1));
+    internal void Reward(int kind,int times=1,bool stone=false) =>
+        Earn((kind < 2 ? 1 : kind == Battle.Griffin ? 3 : 2) * times * (demons && !stone ? 2 : 1));
 
     // Zero means that nothing is left to buy.
     public int Cost(Upgrade item,int lane=0)

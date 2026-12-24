@@ -3,7 +3,7 @@
 [[00 Projekt gry|Spis treści]] · [[19 Perki ludzi|Perki ludzi]] · [[22 Lud Grzybni|Lud Grzybni]]
 
 > [!note] Czwarta rasa · 24 grudnia 2026
-> Gałąź `feature/rasa-demonow`, oparta na `feature/ulepszenia-ras`. Pomysł rasy jest Piotra. Liczby i drobne decyzje poniżej są propozycjami do oceny po graniu.
+> Gałąź `feature/rasa-demonow`, połączona z `feature/trzecia-rasa` w jedną wersję z czterema rasami. Pomysł rasy jest Piotra. Liczby i drobne decyzje poniżej są propozycjami do oceny po graniu.
 
 ## Pomysł
 
@@ -66,7 +66,7 @@ Azar walczy wręcz, Nerga strzela. Każde kosztuje 75 złota, a powrót 40.
 
 ## Rywale
 
-Na mapie czterech stron gra teraz każda inna rasa po razie, a ostatnie miejsce co mecz bierze kolejna rasa. W pojedynku rywal na zmianę ma inną rasę i tę samą co gracz.
+Na mapie czterech stron gra każda z czterech ras po razie, a miejsca rywali co mecz się przesuwają. W pojedynku rywal na zmianę ma inną rasę i tę samą co gracz.
 
 ## Pomiary
 
@@ -86,4 +86,4 @@ Mecze samych ludzi oraz ludzi z grzybami dają dokładnie te same wyniki co prze
 - Teksty: `Assets/Scripts/Ui/Folk.cs`. Efekty na mapie: `Hell` w `Assets/Scripts/View/Battlefield.cs`.
 - Modele: `Art/Blender/Demony/jednostki.py` i `budynki.py`.
 - Zdjęcia i test klikania: `Shots.Player`, potem gra z `-rasa demony -only demony` albo `-only klik`.
-- Numery zostawione Kamiennemu Kręgowi: rasa 2, perki 13–18, modele 21–30.
+- Numery demonów: rasa 3, perki 19–24, modele 31–39, profile od `Battle.DemonStats`.

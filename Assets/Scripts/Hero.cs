@@ -29,6 +29,13 @@ public sealed class Hero
             growHp=twin ? 42 : 65;
             growDamage=5;
         }
+        if(race==Race.Stones)
+        {
+            // The Heart of the Circle does not fight. It shares auras and pulses at everyone around.
+            Stats=new UnitStats { label="Serce Kręgu",maxHp=260,damage=12,moveSpeed=1.75f,attackInterval=2.4f,range=3,detection=6 };
+            growHp=75;
+            growDamage=4;
+        }
         if(race!=Race.Fungi) return;
         // King Bolete fights in the first row and strikes everyone around his target.
         Stats=new UnitStats { label="Król Borowik",maxHp=260,damage=20,moveSpeed=1.95f,attackInterval=1.2f,

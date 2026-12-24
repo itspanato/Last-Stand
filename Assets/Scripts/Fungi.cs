@@ -1,15 +1,14 @@
 using System;
 using System.Collections.Generic;
 
-// Number 2 belongs to the stone circle, which grows on its own branch.
-public enum Race { Humans, Fungi, Demons=3 }
+public enum Race { Humans, Fungi, Stones, Demons }
 
 // Every race has six perks in the same order, so upgrades and limits share one set of rules.
 public static class Races
 {
     public const int Count=4, PerksEach=6;
     // Playable races in the order of the selection screen.
-    public static readonly Race[] All={ Race.Humans, Race.Fungi, Race.Demons };
+    public static readonly Race[] All={ Race.Humans, Race.Fungi, Race.Stones, Race.Demons };
     public static Race Of(Perk perk) => perk==Perk.None ? Race.Humans : (Race)(((int)perk-1)/PerksEach);
     // The human perk with the same place in the progression.
     public static Perk Slot(Perk perk) => perk==Perk.None ? perk : (Perk)(((int)perk-1)%PerksEach+1);
@@ -23,7 +22,7 @@ public sealed class Spore
 {
     public int team, id;
     public float x, z, age;
-    public bool royal;
+    public bool royal, rooted;
     public float Growth => Math.Min(1,age/Battle.SporeTime);
     internal int lane, dest, entry, count=1;
     internal bool viaCenter;
@@ -32,8 +31,8 @@ public sealed class Spore
 public partial class Battle
 {
     public const int FungiStats=9, SproutStats=FungiStats+9;
-    public const float SporeTime=4, TrampleRadius=.6f, HoofRadius=1.4f, BurstRadius=1.8f, RootRadius=2.2f, ShadeRadius=2.5f, CourtRadius=6, PlagueRadius=2.2f;
-    public const int SporeLimit=60, BurstDamage=30, RegrowHp=2, RingPeriod=6, RingSprouts=3, StumpSprouts=3, StumpWaves=20;
+    public const float SporeTime=4, SporeHaste=.1f, TrampleRadius=.6f, HoofRadius=1.4f, BurstRadius=1.8f, RootRadius=2.2f, ShadeRadius=2.5f, CourtRadius=6, PlagueRadius=2.2f;
+    public const int SporeLimit=60, BurstDamage=30, RegrowHp=1, RingPeriod=6, RingSprouts=3, StumpSprouts=3, StumpWaves=20;
     public readonly Race[] races=new Race[4];
     public readonly List<Spore> spores=new List<Spore>();
     public readonly int[] sprouted=new int[4];
@@ -47,6 +46,7 @@ public partial class Battle
 
     void ResetSpores()
     {
+        ResetGrowth();
         spores.Clear();
         bursts.Clear();
         Array.Clear(ringWork,0,ringWork.Length);
@@ -61,6 +61,7 @@ public partial class Battle
             Seed(u.team,u.x,u.z,u,u.Stump ? StumpSprouts : u.stats.trait==UnitStats.Trait.Twin ? 2 : 1);
             if(u.Puffball) bursts.Add(new Burst { team=u.team,x=u.x,z=u.z,damage=BurstDamage+2*u.bonus });
         }
+        else if(u.Lodestone) echoes.Add(new Echo { team=u.team,x=u.x,z=u.z,time=EchoTime });
         // A morel sows its own army in the soldier it has killed.
         else if(u.sower!=null && u.sower.team==u.attacker && u.kind!=Hero.Kind) Seed(u.sower.team,u.x,u.z,u.sower,1);
     }
@@ -71,12 +72,13 @@ public partial class Battle
         int n=0;
         foreach(var s in spores) if(s.team==team) n++;
         if(n>=SporeLimit) return;
-        spores.Add(new Spore { id=++nextSpore,team=team,x=x,z=z,count=count,lane=path.lane,dest=path.dest,entry=path.entry,viaCenter=path.viaCenter });
+        spores.Add(new Spore { id=++nextSpore,team=team,x=x,z=z,count=count,rooted=OnMycelium(team,x,z),lane=path.lane,dest=path.dest,entry=path.entry,viaCenter=path.viaCenter });
     }
     int nextSpore;
 
     void GrowSpores()
     {
+        BurstNests();
         bool check=ticks%3==0;
         for(int i=spores.Count-1;i>=0;i--)
         {
@@ -87,7 +89,7 @@ public partial class Battle
                 var king=heroes[s.team].Body;
                 s.royal=king!=null && king.hp>0 && Distance2(king,s.x,s.z)<=CourtRadius*CourtRadius;
             }
-            s.age+=s.royal ? 2*Dt : Dt;
+            s.age+=(s.royal || s.rooted ? 2 : 1)*(1+SporeHaste*economies[s.team].Tech(Upgrade.Spores))*Dt;
             if(check && !s.royal && Trampled(s))
             {
                 impacts.Add(new Impact { x=s.x,z=s.z,radius=.35f,team=s.team,kind=0 });
@@ -128,7 +130,8 @@ public partial class Battle
         if(free<=0) return;
         var profile=stats[SproutStats];
         // The king raises stronger sprouts as he gains levels.
-        if(s.royal) profile=profile.Strengthened(2+heroes[s.team].Level);
+        int steps=economies[s.team].Tech(Upgrade.Sprouts)+(s.royal ? 2+heroes[s.team].Level : 0);
+        if(steps>0) profile=profile.Strengthened(steps);
         var f=new Fighter { id=++nextId,team=s.team,race=Race.Fungi,sprout=true,royal=s.royal,kind=0,stats=profile,hp=profile.maxHp,
             perk=magic[s.team].Choice,attacker=four?s.team:1-s.team,lane=s.lane,dest=s.dest,entry=s.entry,viaCenter=s.viaCenter,
             x=s.x+(k==0?0:k==1?.4f:-.4f),z=s.z+(k==0?0:.3f) };
@@ -144,7 +147,7 @@ public partial class Battle
         foreach(var u in units)
         {
             if(u.numb>0) u.numb--;
-            if(u.race==Race.Fungi && u.hp>0 && u.hp<u.stats.maxHp) u.hp=Math.Min(u.stats.maxHp,u.hp+u.regrow);
+            if(u.race!=Race.Humans && u.hp>0 && u.hp<u.stats.maxHp) u.hp=Math.Min(u.stats.maxHp,u.hp+u.regrow+u.mend+(u.race==Race.Fungi && OnMycelium(u.team,u.x,u.z) ? MyceliumPower(u.team) : 0));
             if(u.venomTime<=0) continue;
             u.venomTime--;
             if(u.incoming<u.hp) u.attacker=u.venomTeam;
@@ -175,6 +178,7 @@ public partial class Battle
                         v.hp=Math.Min(v.stats.maxHp,v.hp+5);
         }
         if(four) GrowRings();
+        MendBuildings();
     }
 
     static void Poison(Fighter v,int strength,int seconds,int team,bool plague)

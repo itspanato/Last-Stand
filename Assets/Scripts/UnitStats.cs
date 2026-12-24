@@ -40,6 +40,9 @@ public class UnitStats
     // Poison per second, and bark that weakens projectiles.
     public int venom;
     public bool bark;
+    // Additional layers and reach of the carried rune.
+    [NonSerialized] public int auraExtra;
+    [NonSerialized] public float auraReach;
     public bool HitsAir => flying || projectileSpeed > 0;
     [UnityEngine.SerializeReference] public DamageType damageType = new MediumDamage();
     [UnityEngine.SerializeReference] public ArmorType armorType = new MediumArmor();
@@ -83,6 +86,20 @@ public class UnitStats
             }
             return s;
         }
+        if(race==Race.Stones)
+        {
+            // Bit 1 and bit 2: both abilities can work together.
+            bool a=(choice&1)!=0, b=(choice&2)!=0;
+            switch(kind)
+            {
+                case 0: if(a) s.maxHp=maxHp*130/100; if(b) s.damage=damage*125/100; break;
+                case 1: if(a) s.splash+=.9f; if(b) { s.range+=1.2f; s.detection+=1; } break;
+                case 2: if(a) s.auraExtra++; if(b) s.trait=Trait.Ram; break;
+                case 3: if(a) { s.auraExtra++; s.auraReach+=1; } if(b) s.trait=Trait.Frost; break;
+                case Battle.Griffin: if(a) s.splash=1.2f; if(b) s.maxHp=maxHp*140/100; break;
+            }
+            return s;
+        }
         switch(kind)
         {
             case 0: if(first) s.trait=Trait.Shield; break;
@@ -120,16 +137,26 @@ public class UnitStats
         new UnitStats { label="Kusznik", maxHp=80, damage=14, moveSpeed=1.9f, attackInterval=2.1f, range=6, detection=7, projectileSpeed=14 },
         new UnitStats { label="Kapłan", maxHp=75, damage=15, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f },
         // The mushroom folk, from Battle.FungiStats. The same five kinds, then four perk troops and the sprout.
-        new UnitStats { label="Opieńka", maxHp=96, damage=11, moveSpeed=2.1f, attackInterval=.85f, range=.95f, detection=5 },
-        new UnitStats { label="Kurka", maxHp=70, damage=11, moveSpeed=1.9f, attackInterval=1.1f, range=5.6f, detection=7, projectileSpeed=11 },
-        new UnitStats { label="Huba", maxHp=320, damage=23, moveSpeed=1.5f, attackInterval=1.4f, range=1.1f, detection=5, bark=true },
-        new UnitStats { label="Muchomor", maxHp=60, damage=14, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=6 },
-        new UnitStats { label="Kania", maxHp=200, damage=20, moveSpeed=2.4f, attackInterval=1.4f, range=2.6f, detection=6, projectileSpeed=8, splash=.9f, flying=true },
-        new UnitStats { label="Purchawka", maxHp=135, damage=13, moveSpeed=2.1f, attackInterval=.95f, range=.95f, detection=5 },
-        new UnitStats { label="Pniak", maxHp=480, damage=32, moveSpeed=1.4f, attackInterval=1.6f, range=1.2f, detection=5, bark=true },
-        new UnitStats { label="Smardz", maxHp=75, damage=17, moveSpeed=1.8f, attackInterval=2.1f, range=6.5f, detection=7.9f, projectileSpeed=16 },
-        new UnitStats { label="Sromotnik", maxHp=65, damage=12, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=11 },
-        new UnitStats { label="Grzybek", maxHp=55, damage=8, moveSpeed=2.2f, attackInterval=.85f, range=.9f, detection=5 },
+        new UnitStats { label="Opieńka", maxHp=91, damage=11, moveSpeed=2.1f, attackInterval=.85f, range=.95f, detection=5 },
+        new UnitStats { label="Kurka", maxHp=66, damage=11, moveSpeed=1.9f, attackInterval=1.1f, range=5.6f, detection=7, projectileSpeed=11 },
+        new UnitStats { label="Huba", maxHp=303, damage=23, moveSpeed=1.5f, attackInterval=1.4f, range=1.1f, detection=5, bark=true },
+        new UnitStats { label="Muchomor", maxHp=57, damage=14, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=6 },
+        new UnitStats { label="Kania", maxHp=190, damage=20, moveSpeed=2.4f, attackInterval=1.4f, range=2.6f, detection=6, projectileSpeed=8, splash=.9f, flying=true },
+        new UnitStats { label="Purchawka", maxHp=128, damage=13, moveSpeed=2.1f, attackInterval=.95f, range=.95f, detection=5 },
+        new UnitStats { label="Pniak", maxHp=456, damage=32, moveSpeed=1.4f, attackInterval=1.6f, range=1.2f, detection=5, bark=true },
+        new UnitStats { label="Smardz", maxHp=71, damage=17, moveSpeed=1.8f, attackInterval=2.1f, range=6.5f, detection=7.9f, projectileSpeed=16 },
+        new UnitStats { label="Sromotnik", maxHp=62, damage=12, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=11 },
+        new UnitStats { label="Grzybek", maxHp=51, damage=8, moveSpeed=2.2f, attackInterval=.85f, range=.9f, detection=5 },
+        // The stone circle, from Battle.StoneStats, in the same order.
+        new UnitStats { label="Okruch", maxHp=115, damage=13, moveSpeed=1.9f, attackInterval=.95f, range=1, detection=5 },
+        new UnitStats { label="Miotacz", maxHp=65, damage=12, moveSpeed=1.8f, attackInterval=1.3f, range=5.6f, detection=7, projectileSpeed=10 },
+        new UnitStats { label="Głaz", maxHp=290, damage=22, moveSpeed=1.6f, attackInterval=1.6f, range=1.2f, detection=5 },
+        new UnitStats { label="Runiarz", maxHp=61, damage=22, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.5f },
+        new UnitStats { label="Kometa", maxHp=214, damage=24, moveSpeed=2.4f, attackInterval=1.4f, range=1.4f, detection=6, flying=true },
+        new UnitStats { label="Magnetyt", maxHp=170, damage=18, moveSpeed=1.8f, attackInterval=1.05f, range=1.1f, detection=5 },
+        new UnitStats { label="Dolmen", maxHp=338, damage=24, moveSpeed=1.5f, attackInterval=1.7f, range=1.2f, detection=5, auraExtra=1, auraReach=1 },
+        new UnitStats { label="Rezonator", maxHp=74, damage=10, moveSpeed=1.8f, attackInterval=1.5f, range=6, detection=7, projectileSpeed=13 },
+        new UnitStats { label="Gasiciel", maxHp=100, damage=25, moveSpeed=1.8f, attackInterval=2.2f, range=4.5f, detection=6, projectileSpeed=7, splash=1.5f },
         // Demons, from Battle.DemonStats: the same five kinds, the summoner and the guest from the portal.
         new UnitStats { label="Chochlik", maxHp=118, damage=18, moveSpeed=2.2f, attackInterval=.85f, range=1, detection=5 },
         new UnitStats { label="Podpalacz", maxHp=65, damage=15, moveSpeed=1.9f, attackInterval=1.1f, range=5.6f, detection=7, projectileSpeed=11 },
@@ -137,6 +164,6 @@ public class UnitStats
         new UnitStats { label="Czarnoksiężnik", maxHp=55, damage=34, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f },
         new UnitStats { label="Gargulec", maxHp=205, damage=38, moveSpeed=2.6f, attackInterval=1.3f, range=1.4f, detection=6, flying=true },
         new UnitStats { label="Przywoływacz", maxHp=80, damage=31, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f },
-        new UnitStats { label="Demon z portalu", maxHp=390, damage=44, moveSpeed=1.8f, attackInterval=1.5f, range=1.4f, detection=6, splash=.9f }
+        new UnitStats { label="Demon z portalu", maxHp=360, damage=44, moveSpeed=1.8f, attackInterval=1.5f, range=1.4f, detection=6, splash=.9f }
     };
 }

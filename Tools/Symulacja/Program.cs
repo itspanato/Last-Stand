@@ -1,5 +1,5 @@
 // Mecze komputera z komputerem, do ostatniego zamku. Zasady pochodzą wprost z Assets/Scripts.
-//   dotnet run -c Release -- [liczba meczów] [losowo|mieszane|ludzie|grzyby|demony|trzy|2v2|demony-ludzie|demony-grzyby] [ziarno]
+//   dotnet run -c Release -- [liczba meczów] [mieszane|cztery|ludzie|grzyby|kamienie|demony|2v2|para, np. demony-kamienie] [ziarno]
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -45,10 +45,13 @@ static class Program
         for(int i=0;i<n;i++)
         {
             var races=new Race[4];
-            for(int t=0;t<4;t++) races[t]=mode=="ludzie"?Race.Humans:mode=="grzyby"?Race.Fungi:mode=="demony"?Race.Demons:Races.All[rnd.Next(Races.All.Length)];
-            // Każda rasa raz, a czwarte miejsce bierze kolejna rasa. Miejsca na mapie są losowe.
-            if(mode=="trzy") races=Races.All.Append(Races.All[i%3]).OrderBy(_=>rnd.Next()).ToArray();
-            if(mode.StartsWith("demony-")) { var foe=mode=="demony-ludzie"?Race.Humans:Race.Fungi; int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=(k>>t&1)==1?Race.Demons:foe; }
+            Race Named(string s) => s=="grzyby"?Race.Fungi:s=="kamienie"?Race.Stones:s=="demony"?Race.Demons:Race.Humans;
+            bool solo=mode is "ludzie" or "grzyby" or "kamienie" or "demony";
+            for(int t=0;t<4;t++) races[t]=solo?Named(mode):Races.All[rnd.Next(Races.All.Length)];
+            // Każda rasa raz, miejsca na mapie są losowe.
+            if(mode=="cztery") races=Races.All.OrderBy(_=>rnd.Next()).ToArray();
+            if(mode=="trzy") races=new[]{ Race.Humans,Race.Fungi,Race.Stones,(Race)(i%3) }.OrderBy(_=>rnd.Next()).ToArray();
+            if(mode.Contains('-')) { var pair=mode.Split('-'); int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=Named(pair[1-(k>>t&1)]); }
             if(mode=="2v2") { int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=(Race)(k>>t&1); }
             var slots=Enumerable.Range(1,6).OrderBy(_=>rnd.Next()).ToArray();
             setups.Add((Enumerable.Range(0,4).Select(t=>Races.Pick(races[t],(Perk)slots[t])).ToArray(),Enumerable.Range(0,4).Select(_=>(Opening)rnd.Next(3)).ToArray()));
@@ -59,6 +62,7 @@ static class Program
         var times=all.Select(r=>r.time/60).OrderBy(x=>x).ToArray();
         Console.WriteLine($"{mode}: {n} meczów | mediana {times[n/2]:0.0} min | 10–90%: {times[n/10]:0.0}–{times[n*9/10]:0.0} | ≥20 min {P(times.Count(x=>x>=20)/(double)n)} | bez rozstrzygnięcia {all.Count(r=>r.winner<0)} | pierwszy odpada {all.Select(r=>r.fall.Where(f=>f>0).DefaultIfEmpty(r.time).Min()/60).OrderBy(x=>x).ElementAt(n/2):0.0} min | szczyt {all.Max(r=>r.peak)}");
         Console.WriteLine($"lider z 10. min wygrywa {P(all.Count(r=>r.winner==r.leader)/(double)n)} | miejsca: "+string.Join(" ",Enumerable.Range(0,4).Select(t=>P(all.Count(r=>r.winner==t)/(double)n))));
+        foreach(var r in all.Where(r=>r.winner<0)) Console.WriteLine("bez zwycięzcy: "+string.Join(" ",r.perks)+$" czas {r.time:0} upadki {string.Join(" ",r.fall.Select(f=>f.ToString("0")))}");
         // Strona wygrywa mecz w 25% przy idealnej równowadze.
         void Row(string name,Func<Battle.Result,int,bool> of)
         {

@@ -1,8 +1,9 @@
 using System;
 
-// Perks in the order shown on the selection screen: six for each race. Numbers 13-18 belong to the stone circle.
+// Perks in the order shown on the selection screen: six for each race.
 public enum Perk { None, Order, Crossbows, Priests, Halberds, Camps, Banner, Stumps, Morels, Deathcaps, Puffballs, Rings, Court,
-    Gates=19, Harvest, Summoner, Pact, Creep, Twins }
+    Dolmens, Resonators, Dimmers, Lodestones, Menhirs, Heart,
+    Gates, Harvest, Summoner, Pact, Creep, Twins }
 public enum Spell { Rally, Heal }
 
 public sealed class Magic
