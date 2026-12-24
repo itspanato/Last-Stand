@@ -16,7 +16,7 @@ Ludzie wygrywają szykiem, grzyby miejscem walki, a krąg **skupieniem**. Każdy
 
 | Aura | Kto ją niesie | Jedna warstwa na początku | Każdy poziom runy |
 | --- | --- | --- | --- |
-| atak | Okruch | +4% ataku | +1,5% |
+| atak | Okruch | +3,5% ataku | +1,5% |
 | pancerz | Głaz | +0,6 pancerza | +0,2 |
 | tempo | Miotacz | +3% tempa ciosów | +1% |
 | życie | Runiarz | +0,67 HP/s | +0,33 HP/s |
@@ -67,7 +67,7 @@ Liczbę i ceny ulepszeń każdej rasy opisuje jedna tabela w `RaceTree.cs`. Pane
 | Rezonatory | Rezonator zamiast miotacza. Bije mocniej za każde 2 warstwy, które ma na sobie |
 | Gasiciele | Gasiciel zamiast runiarza. Wrogowie obok mają −10% ataku, do 4 warstw |
 | Magnetyty | 2 magnetyty zamiast 3 okruchów. Po śmierci zostawiają aurę ataku na 8 s |
-| Święte Menhiry | Obóz daje 3 złota, a kolejne obozy dodają całej armii warstwę: atak, pancerz, życie, tempo |
+| Święte Menhiry | Obóz daje 3 złota, a kolejne obozy dodają całej armii warstwę: życie, atak, pancerz, tempo |
 | Serce Kręgu | Bohater do poziomu 11, szerszy krąg i więcej warstw |
 
 ## Rywale

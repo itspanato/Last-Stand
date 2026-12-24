@@ -68,6 +68,16 @@ public sealed class ShotRunner : MonoBehaviour
             foreach(var u in m.units) u.hp=u.stats.maxHp;
             g.Paused=false; g.Speed=0; g.Frame(0,.2f,5.2f); yield return Shot("40-portret",70);
         }
+        if(Want("budynki"))
+        {
+            // Baza po 0, 4 i 9 minutach, a na końcu zburzone koszary, które odrastają.
+            New(null,true); var m=g.Sim; m.Choose(0,Races.Pick(race,Perk.Order)); var lead=new Commander(0,Opening.Army);
+            g.Paused=false; g.Base(); yield return Shot("50-start",150);
+            Advance(m,240,lead); yield return Shot("51-srodek",60);
+            Advance(m,300,lead); yield return Shot("52-koniec",60);
+            for(int l=0;l<3;l++) if(l!=1) m.gateHp[m.Slot(0,l)]=0;
+            Advance(m,35,lead); yield return Shot("53-ruiny",60);
+        }
         if(Want("blisko"))
         {
             // Walka z bliska: kamera nad największym skupiskiem wojsk i zarodników.
@@ -184,8 +194,9 @@ public sealed class ShotRunner : MonoBehaviour
         yield return Click(Skin.At(Skin.W-84,Skin.H-84,76,75));
         Expect("otwarcie ulepszeń",Page()=="Army");
         float dx=Skin.W-376; int gold=b.economies[0].Gold;
-        yield return Click(Skin.At(dx+10,4+109+60,352,58));
-        Expect("zakup broni białej za "+(gold-b.economies[0].Gold),b.economies[0].Tech(Upgrade.Melee)==1);
+        bool tiles=b.economies[0].tree.techs.Length>6; // kafelki w dwóch kolumnach
+        yield return Click(tiles ? Skin.At(dx+187,4+108,175,57) : Skin.At(dx+10,4+109+60,352,58));
+        Expect("zakup ulepszenia za "+(gold-b.economies[0].Gold),b.economies[0].tree.techs.Any(q=>b.economies[0].Tech(q.item)==1) && b.economies[0].Gold<gold);
         string[] pages={ "Army","Units","Gate","Defence","Hero" };
         for(int i=4;i>=0;i--) { yield return Click(Skin.At(dx+10+i*70.6f,58,68,50)); Expect("zakładka "+pages[i],Page()==pages[i]); }
         for(int i=0;i<120 && b.economies[0].Gold<300;i++) b.Step(1);

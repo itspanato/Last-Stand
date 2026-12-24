@@ -21,6 +21,7 @@ public sealed class RaceTree
     public Upgrade[] branches;
 
     static readonly int[] big={ 100, 175, 275, 400, 550, 700, 850, 1000 }, guards={ 150, 250, 400, 550, 700 };
+    static readonly int[] wild={ 90, 160, 250, 360, 490, 640, 780 }, small={ 90, 150, 220, 300 };
     static Tech Line(Upgrade item,int limit,params int[] costs) => new Tech { item=item,limit=limit,costs=costs };
 
     // Six expensive lines and one of two abilities.
@@ -28,6 +29,13 @@ public sealed class RaceTree
         techs=new[]{ Line(Upgrade.Melee,6,big), Line(Upgrade.Ranged,6,big), Line(Upgrade.Magic,6,big),
             Line(Upgrade.Armor,6,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
         branches=new[]{ Upgrade.Melee, Upgrade.Ranged, Upgrade.Magic, Upgrade.Melee, Upgrade.Guards, Upgrade.Market }
+    };
+    // The mushroom folk: many cheap lines with fewer levels, and cheaper abilities.
+    static readonly RaceTree fungi=new RaceTree {
+        techs=new[]{ Line(Upgrade.Melee,5,wild), Line(Upgrade.Ranged,5,wild), Line(Upgrade.Magic,5,wild),
+            Line(Upgrade.Armor,4,big), Line(Upgrade.Walls,4,wild), Line(Upgrade.Spores,4,small), Line(Upgrade.Sprouts,4,small),
+            Line(Upgrade.Mycelium,4,small), Line(Upgrade.Regrowth,4,small), Line(Upgrade.Guards,3,140,230,360,500,650) },
+        skillCost=600, branches=classic.branches
     };
     // Eight cheap runes and both abilities. More to buy than one match allows, but every step costs little.
     static readonly int[] rune={ 90, 150, 220, 300, 390, 480 }, deep={ 150, 275, 425 };
@@ -37,7 +45,7 @@ public sealed class RaceTree
         branches=new[]{ Upgrade.Ward, Upgrade.Haste, Upgrade.Life, Upgrade.Rage, Upgrade.Guards, Upgrade.Market },
         skillCost=400, bothSkills=true
     };
-    static readonly RaceTree[] trees={ classic, classic, stones };
+    static readonly RaceTree[] trees={ classic, fungi, stones };
     public static RaceTree Of(Race race) => trees[(int)race];
 
     readonly int[] places=new int[Enum.GetValues(typeof(Upgrade)).Length];

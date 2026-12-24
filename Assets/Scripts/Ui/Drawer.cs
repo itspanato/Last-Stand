@@ -206,7 +206,7 @@ public sealed partial class BattleHud
         Skin.Text(D(132,y+8,226,30),stands?"Koszary "+Levels[level-1]:"Koszary zburzone",21,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Bar(D(132,y+42,226,16),b.gateHp[slot]/(float)b.BarracksMax(0),Skin.Blue);
         Skin.Bold(D(132,y+41,226,16),$"{b.gateHp[slot]} / {b.BarracksMax(0)}",12,Skin.White);
-        Skin.Text(D(132,y+62,226,40),stands?$"Fala {b.Wave+1} wyrusza za {Mathf.CeilToInt(b.UntilWave)} s":$"Bez koszar fale wychodzą co {b.Period(b.Active):0} s",13.5f,Soft,TextAnchor.MiddleLeft,true);
+        Skin.Text(D(132,y+62,226,40),stands?$"Fala {b.Wave+1} wyrusza za {Mathf.CeilToInt(b.UntilWave)} s":b.RegrowLeft(slot) is int left && left>=0?$"Odrosną za {left} s, jeśli wróg odejdzie od ruin":$"Bez koszar fale wychodzą co {b.Period(b.Active):0} s",13.5f,Soft,TextAnchor.MiddleLeft,true);
         Skin.Text(D(14,y+112,340,20),b.WaveTimes(0)>1?"Dwie fale naraz, ale dwa razy rzadziej":"Skład każdej fali",13.5f,Soft,TextAnchor.MiddleLeft);
         float x=10;
         int twice=b.WaveTimes(0);
@@ -252,7 +252,7 @@ public sealed partial class BattleHud
         Stat(162,214,Fungal?"Wrecz":Stony?"Magia":"Dystans",(h.Body!=null?h.Body.Damage:h.Stats.damage).ToString());
         Stat(162,238,"Pancerz",(h.Body!=null?h.Body.Armor:h.Stats.armor).ToString());
         Skin.Text(D(16,268,340,40),Choice==Perk.Banner?$"Sztandar daje +{b.BannerPower(0)} ataku wojsku wokół bohatera i rośnie z poziomem.":
-            Stony?$"Daje sąsiadom {b.HeartLayers(0)} warstw ponad limit w promieniu {b.HeartReach(0):0} i rani falą wszystkich obok.":Choice==Perk.Court?"W kręgu króla zarodniki rosną 2× szybciej, wyrasta o 1 grzybka więcej i każdy jest silniejszy.":Mine.heroTip,13,Soft,TextAnchor.MiddleLeft,true);
+            Stony?$"Warstwy ponad limit dla sąsiadów: {b.HeartLayers(0)}, w promieniu {b.HeartReach(0):0}. Fala rani wszystkich obok.":Choice==Perk.Court?"W kręgu króla zarodniki rosną 2× szybciej, wyrasta o 1 grzybka więcej i każdy jest silniejszy.":Mine.heroTip,13,Soft,TextAnchor.MiddleLeft,true);
         var big=D(12,b.four?364:318,DW-24,62);
         if(h.Body!=null)
         {
@@ -291,7 +291,7 @@ public sealed partial class BattleHud
             if(c.Challenger>=0) Skin.Bar(Skin.In(r,250,28,90,14),c.Progress/(float)Camp.CaptureTicks,Skin.Side(c.Challenger));
             else if(c.Owner>=0) Skin.Text(Skin.In(r,244,0,100,70),$"+{b.CampPay(c.Owner)}/s",18,new Color32(176,104,20,255));
         }
-        string bonus=Choice==Perk.Menhirs?"Kolejne obozy dają armii po warstwie: atak, pancerz, życie, tempo.":b.CampZeal>0?$"Każdy obóz daje całej armii +{b.CampZeal}% ataku.":Choice==Perk.Rings?$"Czarcie Kręgi: obóz co {Battle.RingPeriod} s wypuszcza {Battle.RingSprouts} grzybki.":Choice==Perk.Camps?
+        string bonus=Choice==Perk.Menhirs?"Kolejne obozy dają armii po warstwie: życie, atak, pancerz, tempo.":b.CampZeal>0?$"Każdy obóz daje całej armii +{b.CampZeal}% ataku.":Choice==Perk.Rings?$"Czarcie Kręgi: obóz co {Battle.RingPeriod} s wypuszcza {Battle.RingSprouts} grzybki.":Choice==Perk.Camps?
             (b.CampBonus(0)==0?"Zdobądź obóz, żeby wzmocnić posiłki.":$"Posiłki: +{10*b.CampBonus(0)}% siły, co {b.GuardPeriod(0):0.0} s.".Replace('.',',')):$"Od {Battle.ZealStart/60}. minuty każdy obóz wzmacnia atak armii.";
         Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(Stony?(Choice==Perk.Dolmens?"dolmen":"głaz"):!Fungal?"ciężka piechota":Choice==Perk.Stumps?"pniak":"huba")+" albo bohater po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
     }

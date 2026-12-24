@@ -51,7 +51,7 @@ public sealed partial class BattleHud
     }
     string StoneSkill(Fighter f)
     {
-        if(f.kind==Hero.Kind) return b.economies!=null?$"Dodaje sąsiadom {b.HeartLayers(f.team)} warstw ponad limit":"Dodaje warstwy ponad limit";
+        if(f.kind==Hero.Kind) return b.economies!=null?$"Warstwy dla sąsiadów: {b.HeartLayers(f.team)}":"Dodaje warstwy ponad limit";
         return f.Lodestone?$"Aura ataku, po śmierci echo na {Battle.EchoTime} s":
             f.Resonator?$"Warstwy dodają mu {f.Runes/2} obrażeń":
             f.Dimmer?$"Wrogowie obok: −{Battle.GloomStep}% ataku":

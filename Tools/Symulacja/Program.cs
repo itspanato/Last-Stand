@@ -57,6 +57,7 @@ static class Program
         var times=all.Select(r=>r.time/60).OrderBy(x=>x).ToArray();
         Console.WriteLine($"{mode}: {n} meczów | mediana {times[n/2]:0.0} min | 10–90%: {times[n/10]:0.0}–{times[n*9/10]:0.0} | ≥20 min {P(times.Count(x=>x>=20)/(double)n)} | bez rozstrzygnięcia {all.Count(r=>r.winner<0)} | pierwszy odpada {all.Select(r=>r.fall.Where(f=>f>0).DefaultIfEmpty(r.time).Min()/60).OrderBy(x=>x).ElementAt(n/2):0.0} min | szczyt {all.Max(r=>r.peak)}");
         Console.WriteLine($"lider z 10. min wygrywa {P(all.Count(r=>r.winner==r.leader)/(double)n)} | miejsca: "+string.Join(" ",Enumerable.Range(0,4).Select(t=>P(all.Count(r=>r.winner==t)/(double)n))));
+        foreach(var r in all.Where(r=>r.winner<0)) Console.WriteLine("bez zwycięzcy: "+string.Join(" ",r.perks)+$" czas {r.time:0} upadki {string.Join(" ",r.fall.Select(f=>f.ToString("0")))}");
         // Strona wygrywa mecz w 25% przy idealnej równowadze.
         void Row(string name,Func<Battle.Result,int,bool> of)
         {

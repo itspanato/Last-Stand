@@ -43,7 +43,7 @@ public sealed partial class BattleHud
             bool on=b.races[0]==race;
             if(Skin.Key(tab,on?Skin.Green:Skin.Sand,out var face) && !on) { game.Pick(race); return; }
             Skin.Icon(Skin.In(face,8,0,42,42),Folk.Of(race).heroFace+"-0");
-            Skin.Text(Skin.In(face,50,0,126,42),Folk.Of(race).name,16.5f,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft);
+            Skin.Text(Skin.In(face,55,0,122,42),Folk.Of(race).name,15.5f,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft);
         }
         var folk=Mine;
         Skin.Bold(Skin.At(x,53,836,22),folk.motto,15,Skin.White);

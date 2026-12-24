@@ -207,7 +207,7 @@ public partial class Battle
         u.zeal = Zeal(u.team);
         bool fungi = u.race==Race.Fungi;
         u.mastery = u.kind == Hero.Kind || u.race!=Race.Humans ? 0 : e.Mastery;
-        u.regrow = fungi ? RegrowHp*e.Mastery : 0;
+        u.regrow = fungi ? RegrowHp*e.Tech(Upgrade.Regrowth) : 0;
     }
 
     public void Spawn(int team) => Spawn(team,false);
@@ -578,8 +578,10 @@ public partial class Battle
                 int hit = Math.Min(gateHp[slot], damage);
                 gateHp[slot] -= hit;
                 dealt[team] += hit;
+                wounded[slot] = ticks;
                 if (gateHp[slot]==0)
                 {
+                    if (Fungal(enemy)) burst.Add(slot);
                     economies[team].Capture(Salvage,elapsed);
                     CallLevy(slot);
                 }
@@ -590,6 +592,7 @@ public partial class Battle
             if (!immortal)
             {
                 hp[enemy] -= loss;
+                hurt[enemy] = ticks;
                 if (loss > 0 && hp[enemy] == 0) economies?[team].Capture(CastleSalvage,elapsed);
             }
         }

@@ -20,7 +20,7 @@ PAL=dict(
  # Lud Grzybni
  # Kamienny Krąg
  Basalt='2f3b52 56688a 8fa3c0',Slate='4a566c 5f6e86 77879e',Rune='1fb5c9 6ff2f2 e6ffff',
- Stem='c79a68 f1d9ac fff3d6',Gill='a9784a dcb27c f7d7a4',Root='5a3a22 8a5e38 b58350',Bark='4a3022 74503a 9c7250',Venom='6f9a12 b9e02c f0ff8c',Cream='d8bf95 fbeccb fffaea',
+ Stem='c79a68 f1d9ac fff3d6',Gill='a9784a dcb27c f7d7a4',Root='5a3a22 8a5e38 b58350',Bark='4a3022 74503a 9c7250',Venom='6f9a12 b9e02c f0ff8c',Cream='d8bf95 fbeccb fffaea',Mycel='b1845c b1845c b1845c',
 ).items()
 PAL=dict(PAL)
 def lin(h):return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4))+(1,)

@@ -8,7 +8,7 @@ public partial class Battle
     public const int StoneStats=SproutStats+1;
     // Layers of one aura that soldiers can stack on each other. Buildings, camps and the hero go beyond it.
     public const int LayerLimit=3;
-    public const float AuraRadius=3, AuraPeriod=1f/3, HeartRadius=5, WideHeart=7, GloomRadius=3.5f, EchoRadius=3, EchoTime=8, GateRadius=6, GateCharge=12, WaveRadius=9;
+    public const float AuraRadius=3, AuraPeriod=1f/3, HeartRadius=5, WideHeart=8, GloomRadius=3.5f, EchoRadius=3, EchoTime=8, GateRadius=6, GateCharge=12, WaveRadius=9;
     public const int GloomLimit=4, GloomStep=10, WavePeriod=4, WaveDamage=70, GateGuard=5;
 
     // The place where a lodestone fell keeps its aura for a while.
@@ -24,7 +24,7 @@ public partial class Battle
     public float Reach(int team) => AuraRadius+.4f*economies[team].Tech(Upgrade.Reach);
     public float HeartReach(int team) => magic[team].Choice==Perk.Heart ? WideHeart : HeartRadius;
     // Layers shared by the hero, spread over four auras: attack, armour, healing, pace.
-    public int HeartLayers(int team) => magic[team].Choice==Perk.Heart ? 3+heroes[team].Level : 1+heroes[team].Level/2;
+    public int HeartLayers(int team) => magic[team].Choice==Perk.Heart ? 4+heroes[team].Level : 1+heroes[team].Level/2;
     // Layers that every standing gate gives to soldiers around it.
     public int GateLayers(int team,int l) => (economies[team].Level(l)+1)/2;
 
@@ -68,7 +68,7 @@ public partial class Battle
         int shared=heart!=null && heart.hp>0 ? HeartLayers(t) : 0;
         float wide=HeartReach(t);
         int holy=magic[t].Choice==Perk.Menhirs ? Owned(t) : 0;
-        int rage=8+3*e.Tech(Upgrade.Rage), haste=3+e.Tech(Upgrade.Haste), ward=3+e.Tech(Upgrade.Ward), life=2+e.Tech(Upgrade.Life);
+        int rage=7+3*e.Tech(Upgrade.Rage), haste=3+e.Tech(Upgrade.Haste), ward=3+e.Tech(Upgrade.Ward), life=2+e.Tech(Upgrade.Life);
         foreach(var u in all)
         {
             u.rage=u.haste=u.ward=u.life=0;
@@ -98,15 +98,15 @@ public partial class Battle
             u.sparkTime=Math.Max(0,u.sparkTime-AuraPeriod);
             if(u.sparkTime<=0) u.spark=0;
             for(int l=0;l<Lanes;l++)
-                if(gateHp[Slot(t,l)]>0 && Distance2(u,HomeGateX(t,l),HomeGateZ(t,l))<=GateRadius*GateRadius && GateLayers(t,l)>=u.spark)
+                if(gateHp[Slot(t,l)]>0 && Distance2(u,GateAtX(t,l),GateAtZ(t,l))<=GateRadius*GateRadius && GateLayers(t,l)>=u.spark)
                 {
                     u.spark=GateLayers(t,l);
                     u.sparkTime=GateCharge;
                 }
             int near=shared>0 && u!=heart && Distance2(heart,u.x,u.z)<=wide*wide ? shared : 0;
-            u.rage+=u.spark+(near+3)/4+(holy>0?1:0);
-            u.ward+=u.spark+(near+2)/4+(holy>1?1:0);
-            u.life+=u.spark+(near+1)/4+(holy>2?1:0);
+            u.rage+=u.spark+(near+3)/4+(holy>1?1:0);
+            u.ward+=u.spark+(near+2)/4+(holy>2?1:0);
+            u.life+=u.spark+(near+1)/4+(holy>0?1:0);
             u.haste+=u.spark+near/4+(holy>3?1:0);
 
             u.fury=u.rage*rage/2+2*e.Mastery;
@@ -115,8 +115,6 @@ public partial class Battle
             u.mend=(u.life*life+1)/3;
         }
     }
-    float HomeGateX(int t,int l) => four ? GX(t,l) : t==0 ? -GateX : GateX;
-    float HomeGateZ(int t,int l) => four ? GZ(t,l) : GateZ;
 
     // The castle circle has no archers. Its wave strikes everyone around at the same time.
     public int WavePower(int t) => (int)((WaveDamage+6*economies[t].Walls)*Math.Max(0,1-Fatigue));
