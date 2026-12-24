@@ -86,23 +86,60 @@ public sealed partial class BattleHud
     string OwnCastle => Mine.Castle(CastleRank(b,0))+"-0";
     string OwnBarracks(int lane) => b.gateHp[b.Slot(0,lane)]>0 ? Mine.Barracks(b.economies[0].Level(lane)-1)+"-0" : Mine.BarracksRuin;
 
-    void Tech(float y,Upgrade item,string icon,string name,string effect)
+    // Rasa z długą listą tanich ulepszeń dostaje kafelki w dwóch kolumnach zamiast szerokich wierszy.
+    const int RowsFit=6;
+    void Tech(int place,int count,Upgrade item,string icon,string name,string effect)
     {
         var e=b.economies[0];
         int level=item==Upgrade.Market?e.Market:e.Tech(item), max=e.Limit(item);
-        if(Offer(y,58,icon,name,level>=max && item!=Upgrade.Market && item!=Upgrade.Guards?Mine.finished:effect,level,max,e.Cost(item))) b.Buy(0,item);
+        if(level>=max && item!=Upgrade.Market && item!=Upgrade.Guards) effect=Mine.finished;
+        if(count<=RowsFit) { if(Offer(109+60*place,58,icon,name,effect,level,max,e.Cost(item))) b.Buy(0,item); return; }
+        int rows=(count+1)/2;
+        float step=362f/rows;
+        if(Tile(D(10+177*(place%2),108+step*(place/2),175,step-3),icon,name,effect,level,max,e.Cost(item))) b.Buy(0,item);
+    }
+    // Kafelek zakupu: to samo co wiersz, tylko węższe.
+    bool Tile(Rect r,string icon,string name,string effect,int level,int max,int cost)
+    {
+        int missing=cost-b.economies[0].Gold;
+        bool open=cost>0 && missing<=0, hit=Skin.Tap(r,out bool down);
+        float h=r.height/Skin.U;
+        Skin.Card(r,down?Skin.Shade:open?new Color32(255,250,234,255):Skin.Sand);
+        Skin.Icon(Skin.In(r,3,3,34,34),icon);
+        Skin.Text(Skin.In(r,40,2,132,20),name,14.5f,Skin.Ink,TextAnchor.MiddleLeft);
+        Skin.Text(Skin.In(r,40,20,132,h-41),effect,11,Soft,TextAnchor.UpperLeft,true);
+        for(int i=0;i<max;i++)
+        {
+            var p=Skin.In(r,7+i*14,h-14,12,7);
+            Skin.Fill(p,Skin.Ink,3); Skin.Fill(Skin.Grow(p,-1.2f),i<level?Skin.Green:new Color32(170,142,108,255),2);
+        }
+        if(cost==0) Skin.Text(Skin.In(r,100,h-22,70,20),"Gotowe",12.5f,new Color32(58,132,44,255),TextAnchor.MiddleRight);
+        else
+        {
+            var tag=Skin.In(r,106,h-23,64,20);
+            Skin.Fill(tag,Skin.Ink,8); Skin.Fill(Skin.Grow(tag,-1.5f),open?Skin.Gold:Skin.Grey,7);
+            Price(tag,cost,13,open);
+        }
+        if(hit && cost>0 && !open) Say($"Brakuje {missing} złota",Skin.Gold);
+        return hit && open;
     }
     void ArmyPage()
     {
         var e=b.economies[0];
-        const float y=109,h=60;
-        Tech(y,Upgrade.Market,"Targ","Targ",e.Market<e.Limit(Upgrade.Market)?$"Dochód {e.Income} → {Economy.IncomeAt(e.Market+1)} złota/s":$"Dochód {e.Income} złota/s");
-        Tech(y+h,Upgrade.Melee,"Wrecz","Broń biała","+2 ataku walczącym wręcz");
-        Tech(y+2*h,Upgrade.Ranged,"Dystans","Dystans",Choice==Perk.Crossbows?"+3 kusznikom, +4 wieży":Choice==Perk.Morels?"+3 smardzom, +4 wieży":Fungal?"+2 kurkom, +4 wieży":"+2 łucznikom, +4 wieży");
-        Tech(y+3*h,Upgrade.Magic,"Magia","Magia",Choice==Perk.Priests?"+4 leczenia i ataku kapłanów":Fungal?"+3 ataku i +1 jadu muchomorom":"+5 ataku magom");
-        Tech(y+4*h,Upgrade.Armor,"Pancerz","Pancerz","+1 pancerza całej armii");
-        Tech(y+5*h,Upgrade.Walls,"Mury","Mury","+10% HP budynków, −8% obrażeń");
+        var techs=e.tree.techs;
+        int count=0, place=1;
+        foreach(var t in techs) if(OnArmyPage(t.item,techs.Length)) count++;
+        count++;
+        Tech(0,count,Upgrade.Market,"Targ","Targ",e.Market<e.Limit(Upgrade.Market)?$"Dochód {e.Income} → {Economy.IncomeAt(e.Market+1)} złota/s":$"Dochód {e.Income} złota/s");
+        foreach(var t in techs)
+        {
+            if(!OnArmyPage(t.item,techs.Length)) continue;
+            var words=Mine.Tech(t.item,Choice);
+            Tech(place++,count,t.item,words.icon,words.name,words.effect);
+        }
     }
+    // Posiłki mają własne miejsce w obronie. W długiej liście kafelków widać je także tutaj.
+    static bool OnArmyPage(Upgrade item,int all) => item!=Upgrade.Guards || all>RowsFit;
 
     bool Fungal => b.races[0]==Race.Fungi;
     static string Kind(Battle b,int kind) => Folk.Of(b,0).Name(b.magic[0].Choice,kind);
@@ -110,19 +147,19 @@ public sealed partial class BattleHud
     void UnitsPage()
     {
         var e=b.economies[0];
-        Skin.Text(D(16,106,340,20),"Każdy oddział uczy się jednej z dwóch umiejętności.",12.5f,Soft,TextAnchor.MiddleLeft);
+        Skin.Text(D(16,106,340,20),e.tree.bothSkills?"Każdy oddział może poznać obie umiejętności.":"Każdy oddział uczy się jednej z dwóch umiejętności.",12.5f,Soft,TextAnchor.MiddleLeft);
         for(int k=0;k<=Battle.Griffin;k++)
         {
             var r=D(10,129+k*68,DW-20,64);
             int skill=e.Skill(k);
-            bool open=skill==0 && e.Gold>=Economy.SkillCost;
+            bool done=!e.CanTrain(k,1) && !e.CanTrain(k,2), open=!done && e.Gold>=e.SkillPrice;
             if(Skin.Tap(r,out bool down)) unit=k;
             Skin.Card(r,down?Skin.Shade:open?new Color32(255,250,234,255):Skin.Sand);
             Skin.Icon(Skin.In(r,4,2,60,60),Face(b,k));
             Skin.Text(Skin.In(r,70,8,160,24),Kind(b,k),17,Skin.Ink,TextAnchor.MiddleLeft);
-            Skin.Text(Skin.In(r,70,33,164,20),skill>0?Mine.skills[2*k+skill-1,0]:$"{Mine.skills[2*k,0]} albo {Mine.skills[2*k+1,0].ToLower()}",12.5f,skill>0?new Color32(58,132,44,255):Soft,TextAnchor.MiddleLeft);
-            if(skill>0) Skin.Icon(Skin.In(r,284,12,40,40),"Gwiazda");
-            else Price(Skin.In(r,236,11,108,42),Economy.SkillCost,18,open);
+            Skin.Text(Skin.In(r,70,33,164,20),skill>0 && skill<3?Mine.skills[2*k+skill-1,0]:$"{Mine.skills[2*k,0]} {(e.tree.bothSkills?"i":"albo")} {Mine.skills[2*k+1,0].ToLower()}",12.5f,skill>0?new Color32(58,132,44,255):Soft,TextAnchor.MiddleLeft);
+            if(done) Skin.Icon(Skin.In(r,284,12,40,40),"Gwiazda");
+            else Price(Skin.In(r,236,11,108,42),e.SkillPrice,18,open);
         }
     }
     void SkillPage()
@@ -132,11 +169,11 @@ public sealed partial class BattleHud
         if(Skin.Button(D(12,112,92,44),"Wróć",Skin.Sand)) { unit=-1; return; }
         Skin.Icon(D(120,104,84,84),Face(b,unit));
         Skin.Text(D(206,112,154,40),Kind(b,unit),18,Skin.Ink,TextAnchor.MiddleLeft,true);
-        Skin.Text(D(206,150,154,34),skill>0?"Wyuczone na stałe":"Wybór jest na stałe",13,Soft,TextAnchor.MiddleLeft);
+        Skin.Text(D(206,150,154,34),e.tree.bothSkills?"Możesz poznać obie":skill>0?"Wyuczone na stałe":"Wybór jest na stałe",13,Soft,TextAnchor.MiddleLeft);
         for(int i=0;i<2;i++)
         {
-            bool mine=skill==i+1;
-            if(Offer(196+i*88,82,"Gwiazda",Mine.skills[2*unit+i,0],Mine.skills[2*unit+i,1],0,0,Economy.SkillCost,null,mine?"Działa od następnej fali":skill>0?"Niewybrane":null))
+            bool mine=(skill&i+1)!=0;
+            if(Offer(196+i*88,82,"Gwiazda",Mine.skills[2*unit+i,0],Mine.skills[2*unit+i,1],0,0,e.SkillPrice,null,mine?"Działa od następnej fali":!e.CanTrain(unit,i+1)?"Niewybrane":null))
             { b.Train(0,unit,i+1); return; }
         }
     }
@@ -273,10 +310,10 @@ public sealed partial class BattleHud
         if(!live) return;
         for(int k=0;k<4;k++)
         {
-            var item=k==0?Upgrade.Melee:k==1?Upgrade.Ranged:k==2?Upgrade.Magic:Upgrade.Armor;
+            var item=e.tree.techs[k].item;
             var r=D(10+k*88.6f,190,86,56);
             Skin.Card(r,Skin.Sand);
-            Skin.Icon(Skin.In(r,6,8,40,40),k==0?"Wrecz":k==1?"Dystans":k==2?"Magia":"Pancerz");
+            Skin.Icon(Skin.In(r,6,8,40,40),Folk.Of(b,rival).Tech(item,m.Choice).icon);
             Skin.Text(Skin.In(r,46,0,36,56),e.Tech(item).ToString(),22,Skin.Ink);
         }
         bool saved=c.LastTime==(int)b.elapsed && c.Goal==c.Last;

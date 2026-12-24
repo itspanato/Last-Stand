@@ -3,32 +3,38 @@ public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guar
 
 public sealed class Economy
 {
-    public const int StartGold=150, MaxTech=6, MaxBarracks=4, MaxMarket=3, MaxGuards=3, PerkLevels=2, SkillCost=700;
+    public const int StartGold=150, MaxBarracks=4, MaxMarket=3, PerkLevels=2;
     static readonly int[] incomes={ 5, 7, 10, 14 }, marketCosts={ 120, 210, 350 };
-    static readonly int[] barracksCosts={ 150, 300, 500 }, techCosts={ 100, 175, 275, 400, 550, 700, 850, 1000 };
-    static readonly int[] guardCosts={ 150, 250, 400, 550, 700 };
+    static readonly int[] barracksCosts={ 150, 300, 500 };
+
+    public readonly RaceTree tree;
+    public Economy(Race race=Race.Humans) => tree=RaceTree.Of(race);
 
     public int Gold { get; private set; }
     public int Market { get; private set; }
-    readonly int[] levels = new int[3], tech = new int[6], skills = new int[5];
+    readonly int[] levels = new int[3], tech = new int[System.Enum.GetValues(typeof(Upgrade)).Length], skills = new int[5];
     internal Perk perk;
     public int Barracks => levels[0];
     public int Level(int lane) => levels[lane];
-    public int Tech(Upgrade item) => tech[(int)item-(int)Upgrade.Melee];
+    public int Tech(Upgrade item) => tech[(int)item];
     public int Armor => Tech(Upgrade.Armor);
     public int Walls => Tech(Upgrade.Walls);
     // Every perk lifts the limit of the branch it belongs to. The banner does it for the hero.
-    public static Upgrade Branch(Perk choice) => SlotBranch(Races.Slot(choice));
-    static Upgrade SlotBranch(Perk perk) => perk==Perk.Crossbows ? Upgrade.Ranged : perk==Perk.Priests ? Upgrade.Magic :
-        perk==Perk.Camps ? Upgrade.Guards : perk==Perk.Order || perk==Perk.Halberds ? Upgrade.Melee : Upgrade.Market;
-    public int Limit(Upgrade item) => item==Upgrade.Market ? MaxMarket : item==Upgrade.Barracks ? MaxBarracks :
-        (item==Upgrade.Guards ? MaxGuards : MaxTech)+(Branch(perk)==item ? PerkLevels : 0);
-    // One of two abilities per unit kind. Zero means that the kind is still untrained.
+    public int Limit(Upgrade item)
+    {
+        if(item==Upgrade.Market) return MaxMarket;
+        if(item==Upgrade.Barracks) return MaxBarracks;
+        int i=tree.Find(item);
+        return i<0 ? 0 : tree.techs[i].limit+(tree.Branch(perk)==item ? PerkLevels : 0);
+    }
+    // Learned abilities of a unit kind: 1 the first, 2 the second, 3 both where the race allows it.
     public int Skill(int kind) => skills[kind];
+    public int SkillPrice => tree.skillCost;
+    public bool CanTrain(int kind,int choice) => skills[kind]==0 || tree.bothSkills && (skills[kind]&choice)==0;
     internal bool Train(int kind,int choice)
     {
-        if(skills[kind]!=0 || !Spend(SkillCost)) return false;
-        skills[kind]=choice;
+        if(!CanTrain(kind,choice) || !Spend(SkillPrice)) return false;
+        skills[kind]|=choice;
         return true;
     }
     // Humans peak late: every finished technology strengthens the entire army.
@@ -37,7 +43,7 @@ public sealed class Economy
         get
         {
             int n=0;
-            for(int i=0;i<5;i++) if(tech[i]>=MaxTech) n++;
+            foreach(var t in tree.techs) if(t.item!=Upgrade.Guards && Tech(t.item)>=t.limit) n++;
             return n;
         }
     }
@@ -85,7 +91,7 @@ public sealed class Economy
     }
 
     // Camps start with the first reinforcement level.
-    internal void Muster() => tech[(int)Upgrade.Guards-(int)Upgrade.Melee]=1;
+    internal void Muster() => tech[(int)Upgrade.Guards]=1;
 
     internal bool Spend(int cost)
     {
@@ -122,7 +128,7 @@ public sealed class Economy
         {
             case Upgrade.Market: return Market < MaxMarket ? marketCosts[Market] : 0;
             case Upgrade.Barracks: return levels[lane] < MaxBarracks ? barracksCosts[levels[lane]-1] : 0;
-            default: return Tech(item) >= Limit(item) ? 0 : (item==Upgrade.Guards ? guardCosts : techCosts)[Tech(item)];
+            default: return Tech(item) >= Limit(item) ? 0 : tree.techs[tree.Find(item)].costs[Tech(item)];
         }
     }
 
@@ -133,7 +139,7 @@ public sealed class Economy
         {
             case Upgrade.Market: Market++; break;
             case Upgrade.Barracks: levels[lane]++; break;
-            default: tech[(int)item-(int)Upgrade.Melee]++; break;
+            default: tech[(int)item]++; break;
         }
         return true;
     }

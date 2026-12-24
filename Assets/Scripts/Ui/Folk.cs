@@ -27,6 +27,21 @@ public sealed class Folk
     }
     public string Name(Perk perk,int kind) { int c=Change(perk,kind); return army[c==0?kind:4+c]; }
     public string Face(Perk perk,int kind) { int c=Change(perk,kind); return faces[c==0?kind:4+c]; }
+    // Ikona, nazwa i skutek ulepszenia w słowach rasy.
+    public (string icon,string name,string effect) Tech(Upgrade item,Perk perk)
+    {
+        bool fungi=this==Fungi;
+        switch(item)
+        {
+            case Upgrade.Melee: return ("Wrecz","Broń biała","+2 ataku walczącym wręcz");
+            case Upgrade.Ranged: return ("Dystans","Dystans",perk==Perk.Crossbows?"+3 kusznikom, +4 wieży":perk==Perk.Morels?"+3 smardzom, +4 wieży":fungi?"+2 kurkom, +4 wieży":"+2 łucznikom, +4 wieży");
+            case Upgrade.Magic: return ("Magia","Magia",perk==Perk.Priests?"+4 leczenia i ataku kapłanów":fungi?"+3 ataku i +1 jadu muchomorom":"+5 ataku magom");
+            case Upgrade.Armor: return ("Pancerz","Pancerz","+1 pancerza całej armii");
+            case Upgrade.Walls: return ("Mury","Mury","+10% HP budynków, −8% obrażeń");
+            case Upgrade.Guards: return ("Posilki","Większe posiłki","+1 żołnierz w posiłkach");
+        }
+        return ("Gwiazda",item.ToString(),"");
+    }
     public string Join(Perk perk,int level) => "Dołącza "+(Change(perk,level+1)==0 ? join[level-1] : join[level+2]);
 
     static readonly Folk Humans=new Folk {

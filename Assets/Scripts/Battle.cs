@@ -115,7 +115,7 @@ public partial class Battle
         if (four || opponent.HasValue)
         {
             economies=new Economy[Sides];
-            for(int t=0;t<Sides;t++) economies[t]=new Economy();
+            for(int t=0;t<Sides;t++) economies[t]=new Economy(this.races[t]);
             interval=10;
         }
         Reset();
@@ -609,24 +609,32 @@ public partial class Battle
         u.z = Math.Max(-2.6f, Math.Min(2.6f, u.z + dz));
     }
 
+    // Positions copied side by side: most pairs are far apart, so the scan must not visit every soldier.
+    float[] rowX = new float[512], rowZ = new float[512];
     void Separate(float strength)
     {
-        for (int i = 0; i < units.Count; i++)
+        int n = units.Count;
+        if (rowX.Length < n) { rowX = new float[2*n]; rowZ = new float[2*n]; }
+        float[] xs = rowX, zs = rowZ;
+        for (int i = 0; i < n; i++) { xs[i] = units[i].x; zs[i] = units[i].z; }
+        for (int i = 0; i < n; i++)
         {
             var a = units[i];
-            for (int j = i + 1; j < units.Count; j++)
+            for (int j = i + 1; j < n; j++)
             {
+                float x = xs[j] - xs[i];
+                if (x >= Diameter || x <= -Diameter) continue;
+                float z = zs[j] - zs[i];
+                if (z >= Diameter || z <= -Diameter) continue;
                 var b = units[j];
                 if (a.stats.flying != b.stats.flying) continue;
-                float x = b.x - a.x;
-                if (Math.Abs(x) >= Diameter) continue;
-                float z = b.z - a.z;
                 float d2 = x * x + z * z;
                 if (d2 >= Diameter * Diameter) continue;
                 if (d2 < 0.000001f) { x = 0.001f; z = 0; d2 = x * x; }
                 float scale = 0.5f * strength * (Diameter / (float)Math.Sqrt(d2) - 1);
                 Move(a, -x * scale, -z * scale);
                 Move(b, x * scale, z * scale);
+                xs[i] = a.x; zs[i] = a.z; xs[j] = b.x; zs[j] = b.z;
             }
         }
     }
