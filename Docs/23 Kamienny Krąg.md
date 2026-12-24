@@ -3,7 +3,7 @@
 [[00 Projekt gry|Spis treści]] · [[22 Lud Grzybni|Lud Grzybni]] · [[20 Ulepszenia ludzi|Ulepszenia ludzi]]
 
 > [!note] Propozycja trzeciej rasy · 24 grudnia 2026
-> Wersja 0.4.0, gałąź `feature/trzecia-rasa`, oparta na 0.3.0. Decyzje poniżej są propozycjami do oceny po graniu.
+> Wersja 0.4.0, gałąź `feature/trzecia-rasa`, oparta na 0.3.0 i na nowych budynkach grzybów. Decyzje poniżej są propozycjami do oceny po graniu.
 
 ## Pomysł
 
@@ -68,7 +68,7 @@ Liczbę i ceny ulepszeń każdej rasy opisuje jedna tabela w `RaceTree.cs`. Pane
 | Gasiciele | Gasiciel zamiast runiarza. Wrogowie obok mają −10% ataku, do 4 warstw |
 | Magnetyty | 2 magnetyty zamiast 3 okruchów. Po śmierci zostawiają aurę ataku na 8 s |
 | Święte Menhiry | Obóz daje 3 złota, a kolejne obozy dodają całej armii warstwę: życie, atak, pancerz, tempo |
-| Serce Kręgu | Bohater do poziomu 11, szerszy krąg i więcej warstw |
+| Serce Kręgu | Limit warstw +1. Bohater do poziomu 11, szerszy krąg i więcej warstw |
 
 ## Rywale
 
@@ -80,7 +80,13 @@ Z Survival Chaos pochodzą tylko ogólne zasady: rasy różnią się liczbą i c
 
 ## Pomiary
 
-@POMIARY@
+Komputer grał sam ze sobą 180 meczów, w których była każda z trzech ras, a czwarte miejsce brała kolejna (równy wynik to 25%):
+
+- ludzie wygrywali 29% ±3, grzyby 23% ±3, krąg 23% ±3,
+- mecz trwał zwykle 16,6 minuty, a co dziesiąty ponad 19,6 minuty, czyli dłużej niż zakładane 12–15,
+- perki kręgu wygrywały od 18% (Dolmeny) do 32% (Magnetyty), przy niepewności ±7.
+
+Mecze samych ludzi dają dokładnie te same wyniki co w 0.3.0. Przy łączeniu z nowymi budynkami grzybów ich wojsko dostało około 3% HP, bo w meczach trzech ras przegrywało częściej od pozostałych.
 
 Symulator: `dotnet run -c Release -- 72 trzy 3` w `Tools/Symulacja`. Są też tryby `kamienie`, `kamienie-ludzie` i `kamienie-grzyby`.
 
