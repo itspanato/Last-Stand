@@ -16,7 +16,7 @@ Ludzie wygrywają szykiem i jakością. Grzyby wygrywają **miejscem, na którym
 
 ## Wojsko
 
-Rozwój idzie tą samą drogą co u ludzi: koszary I–IV, sześć ulepszeń, dwie umiejętności do wyboru na oddział.
+Rozwój idzie tą samą drogą co u ludzi: koszary I–IV, ulepszenia armii, dwie umiejętności do wyboru na oddział.
 
 | Koszary | Oddział | Czym się wyróżnia | Umiejętności do wyboru |
 | --- | --- | --- | --- |
@@ -28,13 +28,28 @@ Rozwój idzie tą samą drogą co u ludzi: koszary I–IV, sześć ulepszeń, dw
 
 **Król Borowik** walczy wręcz i uderza wszystkich obok celu. Rośnie do poziomu 8, z perkiem do 11.
 
-Każde ulepszenie doprowadzone do poziomu VI daje całej armii 2 HP/s odzyskiwania zdrowia. Ludzie dostają za to 4% ataku.
+## Ulepszenia
+
+Grzyby mają **10 ulepszeń zamiast 6**. Są zwykle tańsze i mają mniej poziomów, za to żołnierz na starcie jest o 8% słabszy niż w 0.3.0. Armia rośnie często i po trochu, a ludzie rzadziej i dużymi krokami. Nauka umiejętności kosztuje 600 zamiast 700 złota.
+
+| Ulepszenie | Poziomy | Skutek jednego poziomu |
+| --- | --- | --- |
+| Broń biała, Dystans, Magia | 5, z perkiem 7 | jak u ludzi, od 90 złota |
+| Pancerz | 4 | jak u ludzi, w tej samej cenie |
+| Mury | 4 | jak u ludzi, od 90 złota |
+| Płodność | 4 | zarodniki dojrzewają o 10% szybciej |
+| Bujny wzrost | 4 | grzybki +10% HP i ataku |
+| Grzybnia | 4 | większy zasięg i +1 HP/s leczenia |
+| Odrastanie | 4 | cała armia odzyskuje +1 HP/s, wszędzie |
+| Większe posiłki | 3, z perkiem 5 | jak u ludzi, od 140 złota |
+
+Ludzie za każde ukończone ulepszenie dostają 4% ataku. Grzyby tej premii nie mają.
 
 ## Żywe budynki
 
 Budynki grzybów nie są domami, tylko organizmami. Mają 80% zdrowia ludzkich murów, ale działają inaczej:
 
-- **Grzybnia** porasta ziemię wokół zamku i koszar, a zasięg rośnie z poziomem koszar. Wojsko grzybów odzyskuje na niej 2 HP/s, a zarodniki rosną 2× szybciej.
+- **Grzybnia** porasta ziemię wokół zamku i koszar, a zasięg rośnie z poziomem koszar. Wojsko grzybów odzyskuje na niej 1 HP/s, a z ulepszeniem do 5 HP/s, a zarodniki rosną 2× szybciej.
 - **Gojenie.** Budynek, który od 8 s nie dostał ciosu, odzyskuje 3 HP/s. Nie zastępuje to płatnej naprawy w czasie oblężenia.
 - **Pęknięcie.** Zburzone koszary wypuszczają od razu 5 grzybków.
 - **Odrastanie.** Każde koszary raz w meczu odrastają same po 90 s, z 40% zdrowia i na tym samym poziomie. Wróg stojący przy ruinach zatrzymuje licznik, więc warto ich pilnować.
@@ -63,11 +78,10 @@ Na mapie czterech stron zawsze grają dwie strony każdej rasy. Rywal tej samej 
 
 ## Pomiary
 
-Komputer grał sam ze sobą 480 meczów po dwie strony każdej rasy (równy wynik to 25%):
+Komputer grał sam ze sobą 180 meczów po dwie strony każdej rasy, już z żywymi budynkami i własnymi ulepszeniami (równy wynik to 25%):
 
-- ludzie wygrywali 26% ±1,5, grzyby 24% ±1,5,
-- mecz trwał zwykle około 16 minut, a co dziesiąty ponad 19 minut,
-- najsłabsze były perki obozowe obu ras i Gwardia Królewska, a najmocniejsi Kusznicy i Sztandar Króla.
+- ludzie wygrywali 27% ±2, grzyby 23% ±2,
+- mecz trwał zwykle około 16 minut, a co dziesiąty ponad 20 minut.
 
 Symulator jest w `Tools/Symulacja`: `dotnet run -c Release -- 40 2v2 7`. Mecze samych ludzi dają dokładnie te same wyniki co w 0.2.0.
 

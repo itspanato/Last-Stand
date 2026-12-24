@@ -4,7 +4,7 @@ using System.Collections.Generic;
 // Mushroom buildings are alive: thinner walls, but they heal, spread mycelium and barracks grow back once.
 public partial class Battle
 {
-    public const int LivingWalls=80, MyceliumHeal=2, CastleMend=3, BarracksMend=3, MendRest=8, RegrowSeconds=90, RegrowShare=40, NestSprouts=5;
+    public const int LivingWalls=80, MyceliumHeal=1, CastleMend=3, BarracksMend=3, MendRest=8, RegrowSeconds=90, RegrowShare=40, NestSprouts=5;
     public const float NestRadius=1.7f, SiegeRadius=5;
     readonly int[] wounded=new int[12], hurt=new int[4], regrowth=new int[12];
     readonly bool[] regrown=new bool[12];
@@ -24,8 +24,10 @@ public partial class Battle
     float GateAtX(int t,int l) => four ? GX(t,l) : t==0 ? -GateX : GateX;
     float GateAtZ(int t,int l) => four ? GZ(t,l) : GateZ;
     // Reach of the mycelium grows with the barracks. Zero means there is none.
-    public float CastleMycelium(int t) => economies!=null && Fungal(t) && hp[t]>0 ? 5 : 0;
-    public float BarracksMycelium(int t,int l) => economies!=null && Fungal(t) && gateHp[Slot(t,l)]>0 ? 3+.5f*economies[t].Level(l) : 0;
+    public float CastleMycelium(int t) => economies!=null && Fungal(t) && hp[t]>0 ? 5+Spread(t) : 0;
+    public float BarracksMycelium(int t,int l) => economies!=null && Fungal(t) && gateHp[Slot(t,l)]>0 ? 3+.5f*economies[t].Level(l)+Spread(t) : 0;
+    float Spread(int t) => .4f*economies[t].Tech(Upgrade.Mycelium);
+    public int MyceliumPower(int t) => MyceliumHeal+economies[t].Tech(Upgrade.Mycelium);
 
     public bool OnMycelium(int t,float x,float z)
     {

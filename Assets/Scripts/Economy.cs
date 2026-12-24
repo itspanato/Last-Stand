@@ -1,5 +1,5 @@
 public enum Opening { Market, Army, Research }
-public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guards }
+public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guards, Spores, Sprouts, Mycelium, Regrowth }
 
 public sealed class Economy
 {

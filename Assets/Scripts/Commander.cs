@@ -19,7 +19,7 @@ public sealed class Commander
     readonly Front[] fronts = new Front[3];
     readonly int team;
     bool supported;
-    static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków", "Ulepszenie posiłków" };
+    static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków", "Ulepszenie posiłków", "Szybkie zarodniki", "Silne grzybki", "Grzybnia", "Odrastanie" };
     static readonly string[] Troops = { "Piechota", "Strzelcy", "Ciężka jazda", "Magia", "Gryfy" };
     static readonly string[] FungiTroops = { "Opieńki", "Kurki", "Huby", "Muchomory", "Kanie" };
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
@@ -162,6 +162,14 @@ public sealed class Commander
         if(mages>=3) Study(Upgrade.Magic,72,"Atak magów");
         Study(Upgrade.Armor,74+(danger>=0?12:0),"Ochrona całej armii");
         Study(Upgrade.Walls,58+(danger>=0?20:0),"Mocniejsze budynki");
+
+        if(b.races[team]==Race.Fungi)
+        {
+            Study(Upgrade.Spores,72,"Szybsze odrastanie wojska");
+            Study(Upgrade.Regrowth,70,"Wytrzymalsza armia");
+            Study(Upgrade.Sprouts,68,"Mocniejsze grzybki");
+            Study(Upgrade.Mycelium,58+(danger>=0?16:0),"Obrona na własnej ziemi");
+        }
 
         bool warCamps=Races.Slot(b.magic[team].Choice)==Perk.Camps;
         Study(Upgrade.Guards,62+(warCamps?14:0),"Mocniejsze posiłki");

@@ -33,11 +33,15 @@ public sealed class Folk
         bool fungi=this==Fungi;
         switch(item)
         {
+            case Upgrade.Spores: return ("Zarodnik-0","Płodność","Zarodniki +10% tempa");
+            case Upgrade.Sprouts: return ("Grzybek-0","Bujny wzrost","+10% HP i ataku grzybków");
+            case Upgrade.Mycelium: return ("Grzybnia","Grzybnia","Zasięg i +1 HP/s na niej");
+            case Upgrade.Regrowth: return ("Leczenie","Odrastanie","+1 HP/s całej armii");
             case Upgrade.Melee: return ("Wrecz","Broń biała","+2 ataku walczącym wręcz");
             case Upgrade.Ranged: return ("Dystans","Dystans",perk==Perk.Crossbows?"+3 kusznikom, +4 wieży":perk==Perk.Morels?"+3 smardzom, +4 wieży":fungi?"+2 kurkom, +4 wieży":"+2 łucznikom, +4 wieży");
-            case Upgrade.Magic: return ("Magia","Magia",perk==Perk.Priests?"+4 leczenia i ataku kapłanów":fungi?"+3 ataku i +1 jadu muchomorom":"+5 ataku magom");
+            case Upgrade.Magic: return ("Magia","Magia",perk==Perk.Priests?"+4 leczenia i ataku kapłanów":fungi?"+3 ataku, +1 jadu":"+5 ataku magom");
             case Upgrade.Armor: return ("Pancerz","Pancerz","+1 pancerza całej armii");
-            case Upgrade.Walls: return ("Mury","Mury","+10% HP budynków, −8% obrażeń");
+            case Upgrade.Walls: return ("Mury","Mury",fungi?"+10% HP, −8% obrażeń":"+10% HP budynków, −8% obrażeń");
             case Upgrade.Guards: return ("Posilki","Większe posiłki","+1 żołnierz w posiłkach");
         }
         return ("Gwiazda",item.ToString(),"");
@@ -70,7 +74,7 @@ public sealed class Folk
     };
     static readonly Folk Fungi=new Folk {
         name="Lud Grzybni", motto="Z poległych po 4 s wyrastają grzybki, chyba że wróg zdepcze zarodnik.", castle="Zamek-Grzyby-", barracks="Koszary-Grzyby-",
-        hero="Król Borowik", heroFace="Borowik", finished="Ukończone: armia odzyskuje +2 HP/s",
+        hero="Król Borowik", heroFace="Borowik", finished="Ukończone",
         heroTip="Uderza buławą wszystkich obok celu. Doświadczenie zdobywa za wrogów pokonanych w pobliżu.",
         army=new[]{ "Opieńki","Kurki","Huby","Muchomory","Kanie","Purchawki","Pniaki","Smardze","Sromotniki" },
         faces=new[]{ "Opienka","Kurka","Huba","Muchomor","Kania","Purchawka","Pniak-Wojak","Smardz","Sromotnik" },
@@ -79,10 +83,10 @@ public sealed class Folk
         perks=new[]{ "Pradawne Pniaki","Smardze","Sromotniki","Purchawki","Czarcie Kręgi","Dwór Borowika" },
         perkFaces=new[]{ "Pniak-Wojak-0","Smardz-0","Sromotnik-0","Purchawka-0","Grzybek-0","Borowik-0" },
         effects=new[]{
-            "Pniak spowalnia korzeniami, a po śmierci zostawia 3 grzybki. Broń biała do VIII.",
-            "Ofiary smardzów odrastają jako twoje grzybki. Dystans do VIII.",
-            "Jad zabitego przeskakuje na sąsiadów. Magia do VIII.",
-            "3 purchawki zamiast 4 opieniek. Po śmierci wybuchają. Broń biała do VIII.",
+            "Pniak spowalnia korzeniami, a po śmierci zostawia 3 grzybki. Broń biała do VII.",
+            "Ofiary smardzów odrastają jako twoje grzybki. Dystans do VII.",
+            "Jad zabitego przeskakuje na sąsiadów. Magia do VII.",
+            "3 purchawki zamiast 4 opieniek. Po śmierci wybuchają. Broń biała do VII.",
             "Obóz daje 4 złota i co 6 s wypuszcza 3 grzybki. Posiłki do V.",
             "Przy królu zarodniki rosną 2× szybciej i nikt ich nie zdepcze. Król do poziomu 11." },
         skills=new[,]{

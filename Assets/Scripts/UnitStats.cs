@@ -107,15 +107,15 @@ public class UnitStats
         new UnitStats { label="Kusznik", maxHp=80, damage=14, moveSpeed=1.9f, attackInterval=2.1f, range=6, detection=7, projectileSpeed=14 },
         new UnitStats { label="Kapłan", maxHp=75, damage=15, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f },
         // The mushroom folk, from Battle.FungiStats. The same five kinds, then four perk troops and the sprout.
-        new UnitStats { label="Opieńka", maxHp=96, damage=11, moveSpeed=2.1f, attackInterval=.85f, range=.95f, detection=5 },
-        new UnitStats { label="Kurka", maxHp=70, damage=11, moveSpeed=1.9f, attackInterval=1.1f, range=5.6f, detection=7, projectileSpeed=11 },
-        new UnitStats { label="Huba", maxHp=320, damage=23, moveSpeed=1.5f, attackInterval=1.4f, range=1.1f, detection=5, bark=true },
-        new UnitStats { label="Muchomor", maxHp=60, damage=14, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=6 },
-        new UnitStats { label="Kania", maxHp=200, damage=20, moveSpeed=2.4f, attackInterval=1.4f, range=2.6f, detection=6, projectileSpeed=8, splash=.9f, flying=true },
-        new UnitStats { label="Purchawka", maxHp=135, damage=13, moveSpeed=2.1f, attackInterval=.95f, range=.95f, detection=5 },
-        new UnitStats { label="Pniak", maxHp=480, damage=32, moveSpeed=1.4f, attackInterval=1.6f, range=1.2f, detection=5, bark=true },
-        new UnitStats { label="Smardz", maxHp=75, damage=17, moveSpeed=1.8f, attackInterval=2.1f, range=6.5f, detection=7.9f, projectileSpeed=16 },
-        new UnitStats { label="Sromotnik", maxHp=65, damage=12, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=11 },
-        new UnitStats { label="Grzybek", maxHp=55, damage=8, moveSpeed=2.2f, attackInterval=.85f, range=.9f, detection=5 }
+        new UnitStats { label="Opieńka", maxHp=88, damage=11, moveSpeed=2.1f, attackInterval=.85f, range=.95f, detection=5 },
+        new UnitStats { label="Kurka", maxHp=64, damage=11, moveSpeed=1.9f, attackInterval=1.1f, range=5.6f, detection=7, projectileSpeed=11 },
+        new UnitStats { label="Huba", maxHp=294, damage=23, moveSpeed=1.5f, attackInterval=1.4f, range=1.1f, detection=5, bark=true },
+        new UnitStats { label="Muchomor", maxHp=55, damage=14, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=6 },
+        new UnitStats { label="Kania", maxHp=184, damage=20, moveSpeed=2.4f, attackInterval=1.4f, range=2.6f, detection=6, projectileSpeed=8, splash=.9f, flying=true },
+        new UnitStats { label="Purchawka", maxHp=124, damage=13, moveSpeed=2.1f, attackInterval=.95f, range=.95f, detection=5 },
+        new UnitStats { label="Pniak", maxHp=442, damage=32, moveSpeed=1.4f, attackInterval=1.6f, range=1.2f, detection=5, bark=true },
+        new UnitStats { label="Smardz", maxHp=69, damage=17, moveSpeed=1.8f, attackInterval=2.1f, range=6.5f, detection=7.9f, projectileSpeed=16 },
+        new UnitStats { label="Sromotnik", maxHp=60, damage=12, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=11 },
+        new UnitStats { label="Grzybek", maxHp=51, damage=8, moveSpeed=2.2f, attackInterval=.85f, range=.9f, detection=5 }
     };
 }

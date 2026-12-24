@@ -138,13 +138,29 @@ public static class BattleChecks
         int grown=b.sprouted[0];
         b.Step(2.2f);
         Require(b,b.sprouted[0]==grown+1,"Zarodnik na grzybni rośnie dwa razy szybciej");
+        // Własne ulepszenia: dziesięć tańszych zamiast sześciu, a skutki liczą się od razu.
+        var purse=b.economies[0];
+        Require(b,purse.tree.techs.Length==10 && b.economies[1].tree.techs.Length==6 && purse.Cost(Upgrade.Melee)==90 &&
+            b.economies[1].Cost(Upgrade.Spores)==0 && !b.Buy(1,Upgrade.Spores),"Ulepszenia rasy");
+        for(int i=0;i<400 && purse.Gold<900;i++) purse.PayIncome();
+        Require(b,!b.OnMycelium(0,gx+3.7f,gz) && b.Buy(0,Upgrade.Mycelium) && b.OnMycelium(0,gx+3.7f,gz) && b.MyceliumPower(0)==Battle.MyceliumHeal+1,"Ulepszona grzybnia");
+        b.ClearUnits();
+        Require(b,b.Buy(0,Upgrade.Regrowth) && b.Buy(0,Upgrade.Spores) && b.Buy(0,Upgrade.Sprouts),"Zakup ulepszeń grzybów");
+        var healed=Recruit(b,0,0,0,0); healed.hp=20;
+        b.Buy(0,Upgrade.Melee);
+        b.Step(1.05f);
+        Require(b,healed.hp==20+Battle.RegrowHp,"Odrastanie leczy poza grzybnią");
+        Slay(healed);
+        b.Step(3.75f);
+        Require(b,b.units.Count==1 && b.units[0].sprout && b.units[0].stats.maxHp==(b.stats[Battle.SproutStats].maxHp*11+5)/10,"Szybszy i silniejszy grzybek");
+        grown=b.sprouted[0];
         int nest=b.Slot(0,1);
         b.ClearUnits();
         b.gateHp[nest]=1;
         var raider=Recruit(b,1,0,gx+.8f,gz+.8f); raider.dest=0; raider.entry=1; raider.hp=9999;
         for(int i=0;i<90 && b.gateHp[nest]>0;i++) b.Step(Dt);
         b.Step(Dt);
-        Require(b,b.gateHp[nest]==0 && b.sprouted[0]>=grown+1+Battle.NestSprouts && b.RegrowLeft(nest)>0,"Pęknięcie koszar");
+        Require(b,b.gateHp[nest]==0 && b.sprouted[0]>=grown+Battle.NestSprouts && b.RegrowLeft(nest)>0,"Pęknięcie koszar");
         b.ClearUnits();
         for(int i=0;i<Battle.RegrowSeconds+2 && b.gateHp[nest]==0;i++) { b.Step(1); b.ClearUnits(); }
         Require(b,b.gateHp[nest]==b.BarracksMax(0)*Battle.RegrowShare/100,"Koszary odrastają");

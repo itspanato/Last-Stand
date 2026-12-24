@@ -193,7 +193,7 @@ public partial class Battle
         u.zeal = Zeal(u.team);
         bool fungi = u.race==Race.Fungi;
         u.mastery = u.kind == Hero.Kind || fungi ? 0 : e.Mastery;
-        u.regrow = fungi ? RegrowHp*e.Mastery : 0;
+        u.regrow = fungi ? RegrowHp*e.Tech(Upgrade.Regrowth) : 0;
     }
 
     public void Spawn(int team) => Spawn(team,false);

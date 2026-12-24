@@ -18,6 +18,8 @@ public static class IconBaker
             if(m.name.StartsWith("Ikona-")) Shoot(m,m.name.Substring(6),0,0,0,0);
             else if(m.frames>0) for(int t=0;t<4;t++) Shoot(m,m.name+"-"+t,t,14,m.name=="Gryf"?0:24,24);
             else if(m.name.StartsWith("Zamek") || m.name.StartsWith("Koszary") || m.name=="Oboz" || m.name=="Wieza") for(int t=0;t<5;t++) Shoot(m,m.name+"-"+t,t,34,0,0);
+            else if(m.name=="Zarodnik") Shoot(m,"Zarodnik-0",0,30,20,0);
+            else if(m.name=="Grzybnia") Shoot(m,m.name,4,75,0,0);
             else if(m.name.StartsWith("Ruiny")) Shoot(m,m.name,4,40,0,0);
         }
         MiniMap(art);

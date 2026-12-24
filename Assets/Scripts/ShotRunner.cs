@@ -190,7 +190,8 @@ public sealed class ShotRunner : MonoBehaviour
         yield return Click(Skin.At(Skin.W-84,Skin.H-84,76,75));
         Expect("otwarcie ulepszeń",Page()=="Army");
         float dx=Skin.W-376; int gold=b.economies[0].Gold;
-        yield return Click(Skin.At(dx+10,4+109+60,352,58));
+        bool tiles=b.economies[0].tree.techs.Length>6; // kafelki w dwóch kolumnach
+        yield return Click(tiles ? Skin.At(dx+187,4+108,175,57) : Skin.At(dx+10,4+109+60,352,58));
         Expect("zakup broni białej za "+(gold-b.economies[0].Gold),b.economies[0].Tech(Upgrade.Melee)==1);
         string[] pages={ "Army","Units","Gate","Defence","Hero" };
         for(int i=4;i>=0;i--) { yield return Click(Skin.At(dx+10+i*70.6f,58,68,50)); Expect("zakładka "+pages[i],Page()==pages[i]); }
