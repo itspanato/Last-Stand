@@ -23,7 +23,7 @@ public partial class BattleHud
                          612 * scale, 386 * scale);
         Fill(r, Slate);
         Fill(Box(r,0,0,612,3),Gold);
-        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.6", Gold, 28);
+        Text(Box(r,0,16,612,46),"LAST STAND   /   0.1.7", Gold, 28);
         if (Button(Box(r,18,70,576,58),"Last Stand   ·   4 strony, 3 linie", Gold)) start(null,true);
         Text(Box(r,0,144,612,32),"Pojedynek   ·   wybierz otwarcie rywala", Color.white, 19);
         for (int i = 0; i < 3; i++)
@@ -37,7 +37,8 @@ public partial class BattleHud
     {
         var e = b.economies[0];
         Fill(Box(bar,10,66,852,1),Key);
-        Text(Box(bar,8,66,222,34),$"Złoto {e.Gold}   +{e.Income+b.CampPay(0)*b.Owned(0)}/s",Gold,18);
+        int help=b.Relief(0), income=e.Income+b.CampPay(0)*b.Owned(0)+help;
+        Text(Box(bar,8,66,222,34),help>0?$"Złoto {e.Gold}  +{income}/s  (pomoc {help})":$"Złoto {e.Gold}   +{income}/s",Gold,help>0?15:18);
         string status = ended ? b.Outcome
                               : $"Fala {b.Wave+1} za {b.UntilWave:0.0} s";
         bool loot = !ended && b.elapsed-e.LootTime < 4;
@@ -51,7 +52,9 @@ public partial class BattleHud
         if(news) status = leader==0 ? "Prowadzisz: cel rywali" : $"{Teams[leader]}: {Battle.Bounty}× złota";
         bool zeal = !ended && !loot && !news && b.CampZeal>0 && b.elapsed-Battle.ZealStart<8;
         if(zeal) status = "Obozy wzmacniają atak";
-        Text(Box(bar,230,66,216,34),status,loot||news||zeal?Gold:Color.white,18);
+        bool levy = !ended && b.elapsed-b.LevyTime<5;
+        if(levy) status = "Pospolite ruszenie!";
+        Text(Box(bar,230,66,216,34),status,loot||news||zeal||levy?Gold:Color.white,18);
         if (!ended && b.Threat(0))
         {
             if (Button(Box(bar,446,66,180,34),b.four?"!  "+FrontNames[b.Danger(0)]:"!   Do obrony",Red))

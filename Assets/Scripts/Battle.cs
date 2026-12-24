@@ -271,7 +271,12 @@ public partial class Battle
                 }
         if (economies != null && ticks % 30 == 0)
         {
-            for(int t=0;t<Sides;t++) if(hp[t]>0) economies[t].PayIncome();
+            for(int t=0;t<Sides;t++)
+            {
+                if(hp[t]>0) economies[t].PayIncome();
+                relief[t]=Relief(t);
+            }
+            for(int t=0;t<Sides;t++) economies[t].CampIncome(relief[t]);
             Regenerate();
             FindLeader();
             InspireArmies();
@@ -334,7 +339,11 @@ public partial class Battle
             }
             else Move(u, u.moveX, u.moveZ);
         }
-        if(four) ResolveFronts();
+        if(four)
+        {
+            ResolveFronts();
+            SendLevies();
+        }
         if(economies!=null && ticks%30==0)
             for(int t=1;t<Sides;t++)
             {
@@ -511,7 +520,11 @@ public partial class Battle
                 int hit = Math.Min(gateHp[slot], damage);
                 gateHp[slot] -= hit;
                 dealt[team] += hit;
-                if (gateHp[slot]==0) economies[team].Capture(Salvage,elapsed);
+                if (gateHp[slot]==0)
+                {
+                    economies[team].Capture(Salvage,elapsed);
+                    CallLevy(slot);
+                }
                 return;
             }
             int loss = Math.Min(hp[enemy], damage);

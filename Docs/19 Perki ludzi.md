@@ -2,10 +2,10 @@
 
 [[00 Projekt gry|Spis treści]] · [[18 Ludzie]] · [[14 Mana i perki 0.0.8]] · [[15 Obozy i balans 0.0.9]]
 
-> [!note] Wersja 0.1.6 · 24 grudnia 2026
+> [!note] Wersja 0.1.7 · 24 grudnia 2026
 > Na gałęzi `feature/perki-ludzi` działa wszystkie **sześć perków**. Od 0.1.6 każdy pasuje do innej części meczu i podnosi limit ulepszeń w swojej gałęzi. Opis stanu gry i braków na końcu notatki dotyczy wersji 0.1.0, sprzed tych zmian.
 >
-> Wojenne Obozy działają tylko w Last Stand, bo w pojedynku nie ma obozów. Rywale grają na zmianę dwoma zestawami: Kapłani (czerwoni), Kusznicy (złoci) i Zakon (zieloni) oraz Sztandar, Gwardia i Obozy w tej samej kolejności stron. Pierwszy mecz po uruchomieniu gry to zestaw z Zakonem.
+> Wojenne Obozy działają tylko w Last Stand, bo w pojedynku nie ma obozów. Rywale grają na zmianę dwoma zestawami: Kusznicy (czerwoni), Kapłani (złoci) i Zakon (zieloni) oraz Obozy, Sztandar i Gwardia w tej samej kolejności stron. Pierwszy mecz po uruchomieniu gry to zestaw z Zakonem.
 
 ## Zasady wspólne
 
@@ -28,13 +28,13 @@
 
 | | Ciężka piechota (jest) | Rycerz |
 | --- | ---: | ---: |
-| Życie | 350 | 330 |
-| Obrażenia / odstęp ataku | 25 / 1,4 s | 34 / 1,4 s |
+| Życie | 350 | 380 |
+| Obrażenia / odstęp ataku | 25 / 1,4 s | 36 / 1,4 s |
 | Szybkość marszu | 1,6 | 2,6 |
 
-- **Szarża.** Po przejściu co najmniej 3 jednostek mapy bez walki pierwszy cios zadaje podwójne obrażenia (68) i ogłusza cel na 1 s. Kolejna szarża jest możliwa po 8 s.
+- **Szarża.** Po przejściu co najmniej 3 jednostek mapy bez walki pierwszy cios zadaje podwójne obrażenia (72) i ogłusza cel na 1 s. Kolejna szarża jest możliwa po 8 s.
 - Podwójny cios działa też na budynki i bohaterów, ale ogłuszenie nie.
-- **Mocny od startu, słabiej rośnie.** Rycerz wychodzi na każdej linii w pierwszych 20 falach bez ulepszania koszar, ale Walka wręcz daje mu tylko +1 obrażeń za poziom (ciężkiej piechocie +3).
+- **Mocny od startu.** Rycerz wychodzi na każdej linii w pierwszych 20 falach bez ulepszania koszar. Walka wręcz daje mu +3 obrażeń za poziom, tak jak ciężkiej piechocie. W 0.1.6 było to +1 i perk wygrywał najrzadziej.
 - Rycerz jest na razie konny.
 - Rycerz **przejmuje obozy** tak jak ciężka piechota, ale traci jej zdolność Hart (+2 pancerza przy połowie życia).
 
@@ -59,7 +59,7 @@ Pierwsze liczby (18 obrażeń i przebicie 100%, 70% i 50%) dawały za dużą prz
 | | Mag (jest) | Kapłan |
 | --- | ---: | ---: |
 | Życie / zasięg | 60 / 5 | 75 / 5 |
-| Atak co 2,2 s | 30 obrażeń w promieniu 1,6 | 14 obrażeń w promieniu 1,6 |
+| Atak co 2,2 s | 30 obrażeń w promieniu 1,6 | 15 obrażeń w promieniu 1,6 |
 | Na co idzie mana (30, +3/s) | +15 obrażeń wybuchu za 30 many | Leczenie za 10 many |
 
 - **Leczenie.** Przywraca 30 HP najciężej rannemu i wszystkim rannym w promieniu 2 od niego.
@@ -141,20 +141,20 @@ W czacie padło +15% ataku i pancerza. Podstawowy pancerz każdej jednostki wyno
 
 - **Wspólne dla wszystkich perków:** nowa lista perków, ekran wyboru na 6 kart (dziś mieści 3 wiersze) i wybór perków dla trzech rywali.
 
-## Siła perków w symulacji 0.1.6
+## Siła perków w symulacji 0.1.7
 
-184 mecze, w każdym 4 losowe perki. Wszystkimi stronami grał komputer, do ostatniego zamku.
+92 mecze, w każdym 4 losowe perki i losowe otwarcia. Wszystkimi stronami grał komputer, do ostatniego zamku. 25% oznacza idealną równowagę.
 
-| Perk | Przeżywa innych | Odpada przed 10. minutą | Wygrywa, jeśli dotrwał do 10. minuty |
-| --- | ---: | ---: | ---: |
-| Wojenne Obozy | 57% | 17% | 37% |
-| Kusznicy | 56% | 23% | 40% |
-| Sztandar Króla | 50% | 30% | 38% |
-| Zakon Rycerski | 48% | 15% | 16% |
-| Gwardia Królewska | 48% | 35% | 41% |
-| Kapłani | 41% | 42% | 37% |
+| Perk | Wygrywa | Odpada pierwszy |
+| --- | ---: | ---: |
+| Kapłani | 32% | 27% |
+| Sztandar Króla | 29% | 14% |
+| Zakon Rycerski | 24% | 15% |
+| Kusznicy | 23% | 19% |
+| Wojenne Obozy | 20% | 49% |
+| Gwardia Królewska | 19% | 27% |
 
-Zakon i Obozy rzadko odpadają na początku. Kapłani, Gwardia i Sztandar odpadają częściej, ale po 10. minucie wygrywają dużo częściej niż Zakon. Różnice kilku punktów procentowych mieszczą się w błędzie pomiaru.
+Każdy perk zagrał 55–66 razy, więc błąd pomiaru to około 5 punktów procentowych.
 
 ## Kolejność wdrażania
 

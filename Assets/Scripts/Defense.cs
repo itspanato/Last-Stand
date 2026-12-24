@@ -28,6 +28,38 @@ public partial class Battle
         }
         Leader=best>=0 && ticks>=30*120 && ticks<30*BountyEnd && economies[best].Earned*100>=second*(100+BountyLead) ? best : -1;
     }
+    // Comeback rules of Last Stand. A side that earned less than the richest one gets help
+    // from the people: 1 gold a second for every 5% of the gap.
+    public const int ReliefMax = 5, ReliefStart = 60;
+    readonly int[] relief = new int[4];
+    public int Relief(int t)
+    {
+        if(!four || ticks<30*ReliefStart || hp[t]<=0) return 0;
+        int best=0;
+        for(int i=0;i<Sides;i++) if(hp[i]>0) best=System.Math.Max(best,economies[i].Earned);
+        return System.Math.Min(ReliefMax,(100-100*economies[t].Earned/System.Math.Max(1,best))/5);
+    }
+
+    // The loss of barracks calls two extra waves at once, one time on every line.
+    public const int LevyWaves = 2;
+    readonly bool[] called = new bool[12];
+    readonly System.Collections.Generic.List<int> levies = new System.Collections.Generic.List<int>();
+    public float LevyTime { get; private set; } = -100;
+    void CallLevy(int slot)
+    {
+        if(!four || called[slot]) return;
+        called[slot]=true;
+        levies.Add(slot);
+        if(slot%Sides==0) LevyTime=elapsed;
+    }
+    // Soldiers join after the fight of this tick, never while units are being counted.
+    void SendLevies()
+    {
+        foreach(int slot in levies)
+            for(int i=0;i<LevyWaves;i++) Spawn(slot%Sides,false,slot/Sides);
+        levies.Clear();
+    }
+
     public float TowerRange => four ? 11 : 8;
     float Fatigue => System.Math.Max(0,(ticks/30f-720)/120);
     // Repairs weaken together with the castle archers.
@@ -69,8 +101,8 @@ public partial class Battle
         }
     }
 
-    // Fresh buildings withstand early rushes. The protection fades until about minute 12.
-    float Shelter => System.Math.Min(1,.3f+ticks/30f/1000);
+    // Fresh buildings withstand early rushes. The protection fades until minute 10.
+    float Shelter => System.Math.Min(1,.3f+ticks/30f/860);
     // Walls absorb a share of every hit. Exhausted defenders let buildings fall faster.
     int SiegeDamage(int t,int damage)
     {
@@ -123,6 +155,9 @@ public partial class Battle
     {
         System.Array.Clear(ready,0,ready.Length);
         Leader=-1;
+        LevyTime=-100;
+        levies.Clear();
+        System.Array.Clear(called,0,called.Length);
         System.Array.Clear(guardWork,0,guardWork.Length);
         for(int t=0;t<Sides*Lanes;t++)
         {

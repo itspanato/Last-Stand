@@ -88,8 +88,8 @@ public class UnitStats
         // Replaces the footman when the side picks the Royal Guard.
         new UnitStats { label="Włócznik", maxHp=190, damage=21, moveSpeed=1.9f, attackInterval=1.1f, range=1.6f, detection=5 },
         // The Knightly Order, the Crossbowmen and the Priests, in the order of Fighter.Model.
-        new UnitStats { label="Rycerz", maxHp=330, damage=34, moveSpeed=2.6f, attackInterval=1.4f, range=1.1f, detection=5 },
+        new UnitStats { label="Rycerz", maxHp=380, damage=36, moveSpeed=2.6f, attackInterval=1.4f, range=1.1f, detection=5 },
         new UnitStats { label="Kusznik", maxHp=80, damage=14, moveSpeed=1.9f, attackInterval=2.1f, range=6, detection=7, projectileSpeed=14 },
-        new UnitStats { label="Kapłan", maxHp=75, damage=14, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f }
+        new UnitStats { label="Kapłan", maxHp=75, damage=15, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f }
     };
 }
