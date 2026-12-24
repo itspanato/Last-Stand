@@ -4,6 +4,7 @@ using UnityEngine;
 public sealed partial class BattleHud
 {
     static readonly string[] Troops={ "Piechur","Lucznik","Ciezka","Mag","Gryf","Straznik","Halabardnik","Rycerz","Kusznik","Kaplan" };
+    Rect CardArea => Skin.At(6,H-(b.economies==null?304:254),286,b.economies==null?298:248);
     void UnitCard()
     {
         var f=b.selected;
@@ -11,7 +12,7 @@ public sealed partial class BattleHud
         var v=f.stats;
         const float w=286;
         bool lab=b.economies==null;
-        var r=Skin.At(6,H-254-(lab?50:0),w,248+(lab?50:0));
+        var r=CardArea;
         Skin.Zone(r); Skin.Sheet(r);
         bool hero=f.kind==Hero.Kind;
         Skin.Card(Skin.In(r,10,10,78,78),Color.Lerp(Skin.Side(f.team),Skin.Paper,.5f),12);

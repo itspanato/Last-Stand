@@ -220,7 +220,7 @@ public sealed partial class BattleHud
         var h=b.heroes[0];
         int line=h.Body?.lane??b.lane;
         Skin.Card(D(12,112,140,150),Skin.Sand,14);
-        Skin.Icon(D(18,114,128,128),"Straznik-0",1,h.Body==null && h.Recruited);
+        Skin.Icon(D(18,114,128,128),"Straznik-0",h.Body==null && h.Recruited?.5f:1);
         Skin.Text(D(162,112,198,30),"Strażnik",22,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(D(162,140,198,22),$"Poziom {h.Level}",16,new Color32(176,104,20,255),TextAnchor.MiddleLeft);
         Skin.Bar(D(162,166,196,14),h.Required==0?1:h.Xp/(float)h.Required,Skin.Gold);

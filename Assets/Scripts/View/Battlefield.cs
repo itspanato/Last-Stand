@@ -7,12 +7,13 @@ public sealed class Battlefield
     static readonly Color32[] Sides={ new Color32(48,132,240,255),new Color32(230,62,52,255),new Color32(250,166,30,255),new Color32(38,184,112,255),new Color32(240,232,214,255) };
     static readonly Color32 Gold=new Color32(255,205,72,255), Ink=new Color32(43,28,20,255), White=new Color32(255,250,236,255),
         Mint=new Color32(120,246,170,255), Violet=new Color32(182,112,255,255), Sky=new Color32(120,200,255,255);
+    public long Triangles => scenery.Triangles+stage.Triangles;
     public static Color32 Side(int t) => Sides[t<0?4:t];
     static readonly string[] Levels={ "I","II","III","IV" };
     static readonly string[] Troops={ "Piechur","Lucznik","Ciezka","Mag","Gryf","Straznik","Halabardnik","Rycerz","Kusznik","Kaplan" };
     static readonly float[] Heights={ 1.5f,1.5f,1.75f,1.8f,3.0f,2.3f,1.75f,2.2f,1.5f,1.75f };
     public static readonly Vector3 BarracksCenter=new Vector3(-Battle.GateX,1,Battle.GateZ+1.15f);
-    const float Size=.74f, Stride=1.15f, Altitude=1.35f, Guard=24;
+    const float Size=.82f, Stride=1.15f, Altitude=1.35f, Guard=24;
 
     struct Prop { public GameArt.Model model; public Matrix4x4 matrix; public Vector3 at; public float reach,shadow; public int team; }
     sealed class View
@@ -160,7 +161,7 @@ public sealed class Battlefield
             if(Sees(view,new Vector3(x,0,z),6))
             {
                 Place(live?castles[level]:castleRuin,x,z,live?t:4,Pop(keep[t],live?level:9),live?2.9f:0);
-                if(live) overlay.Bar(new Vector3(x,0,z)+up*(5.2f+.35f*level),right*2.1f,up*.2f,b.hp[t]/(float)b.CastleMax(t),Sides[t]);
+                if(live && b.hp[t]<b.CastleMax(t)) overlay.Bar(new Vector3(x,0,z)-up*2.35f,right*2.1f,up*.2f,b.hp[t]/(float)b.CastleMax(t),Sides[t]);
             }
             if(b.economies==null) continue;
             for(int l=0;l<b.Lanes;l++)
@@ -234,7 +235,7 @@ public sealed class Battlefield
             }
             float lift=flying?Altitude+.12f*Mathf.Sin(3*b.elapsed+f.id):0;
             pos.y=lift;
-            stage.Draw(m,Matrix4x4.TRS(pos,Quaternion.Euler(0,v.yaw,0),Vector3.one*Size),f.team,Mathf.Clamp(pose,0,m.frames-1),Mathf.Clamp01(f.hit*.8f));
+            stage.Draw(m,Matrix4x4.TRS(pos,Quaternion.Euler(0,v.yaw,0),Vector3.one*Size),f.team,Mathf.Clamp(pose,0,m.frames-1),Mathf.Clamp01(f.hit*.5f));
             stage.Shadow(pos.x,pos.z,flying?.75f:hero?.62f:f.Knight?.7f:big?.5f:.38f);
             pos.y=0;
 

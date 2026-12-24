@@ -18,6 +18,7 @@ public sealed class Prototype : MonoBehaviour, IGame
 
     public Battle Sim => sim;
     public BattleHud Hud => hud;
+    public Battlefield Field => field;
     public Camera View => cam;
     public bool Paused { get => paused; set => paused=value; }
     public float Speed { get => speed; set => speed=value; }
@@ -134,7 +135,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     public void CampAt(int i) => Fly(sim.camps[i].TentX*.96f+5,sim.camps[i].TentZ*.96f,11);
     public void HeroView() { var f=sim.heroes[0].Body; if(f!=null) Fly(f.x,f.z,9); }
     public void Jump(Vector2 p) => Fly(p.x,p.y,Mathf.Min(goal,Near));
-    public void Overview() { if(Wide) Base(); else Fly(0,0,25); }
+    public void Overview() { if(Wide) Base(); else Fly(0,-2,25); }
 
     Vector3 Ground(Vector2 pos)
     {

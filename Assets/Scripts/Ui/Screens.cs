@@ -12,7 +12,7 @@ public sealed partial class BattleHud
         "Bełt przebija do 3 wrogów w linii. Dystans do poziomu VIII.",
         "Kapłani zamiast magów leczą rannych. Magia do poziomu VIII.",
         "2 włóczników: +50% na ciężkich i bohaterów. Broń biała do VIII.",
-        "Obóz daje 4 złota i wzmacnia posiłki o 10%. Posiłki do poziomu V.",
+        "Obóz daje 4 złota i wzmacnia posiłki o 10%. Posiłki do V.",
         "Atak wokół bohatera +1, na końcu +6. Bohater do poziomu 11."
     };
     void Dim(float a) { Skin.Fill(new Rect(0,0,Screen.width,Screen.height),new Color(.09f,.05f,.03f,a)); Skin.Zone(new Rect(0,0,Screen.width,Screen.height)); }
@@ -65,7 +65,7 @@ public sealed partial class BattleHud
                 Skin.Fill(p,Skin.Ink,6); Skin.Fill(Skin.Grow(p,-1.5f),on?Skin.Green:new Color32(196,166,126,255),6);
             }
             Skin.Text(Skin.In(r,116,84,152,34),open?"Najmocniejszy: "+Phases[i]:"Tylko na 4 strony",12,Soft,TextAnchor.UpperLeft);
-            Skin.Text(Skin.In(r,14,124,250,r.height/Skin.U-134),Effects[i],14,Skin.Ink,TextAnchor.UpperLeft,true);
+            Skin.Text(Skin.In(r,14,124,250,r.height/Skin.U-134),Effects[i],16,Skin.Ink,TextAnchor.UpperLeft,true);
             if(!open) Skin.Fill(r,new Color(.2f,.15f,.1f,.45f),16);
             if(hit && open) { b.Choose(0,perk); game.Base(); return; }
         }
@@ -89,7 +89,7 @@ public sealed partial class BattleHud
     {
         Dim(.45f);
         int n=b.Sides;
-        float h=236+n*44;
+        float h=204+n*44;
         var r=Skin.At(W/2-330,(H-h)/2,660,h);
         Skin.Sheet(r,20);
         bool won=b.hp[0]>0;

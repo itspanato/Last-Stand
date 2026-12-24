@@ -83,6 +83,7 @@ public sealed partial class BattleHud
             slide=Mathf.MoveTowards(slide,page==Page.None?0:1,Time.unscaledDeltaTime*6);
             if(page!=Page.None) shown=page;
         }
+        Skin.Cover=results ? new Rect(0,0,Screen.width,Screen.height) : page!=Page.None || slide>0 ? Skin.At(W-(DW+4)*Mathf.SmoothStep(0,1,slide),0,DW+40,H) : b.selected!=null ? CardArea : default;
         TopBar();
         if(slide<1) Actions(1-Mathf.Clamp01(slide*1.6f));
         if(b.four)
@@ -97,8 +98,10 @@ public sealed partial class BattleHud
             }
         }
         News();
+        if(!results) Skin.Cover=default;
         if(slide>0) Drawer(Mathf.SmoothStep(0,1,slide));
         UnitCard();
+        Skin.Cover=default;
         if(results) Results();
         else if(b.Ended)
         {
@@ -157,7 +160,7 @@ public sealed partial class BattleHud
         }
 
         float chip=b.four?92:150, clock=100, gap=4, total=b.Sides*(chip+gap)+clock, x=(W-total)/2;
-        if(x+total>W-164) x=W-164-total;
+        x=Mathf.Max(176,Mathf.Min(x,Mathf.Lerp(W-164,W-380,slide)-total));
         for(int t=0;t<b.Sides;t++)
         {
             if(t==b.Sides/2) { Timer(Skin.At(x,6,clock,50)); x+=clock+gap; }
@@ -251,7 +254,7 @@ public sealed partial class BattleHud
     // Trzy linie gracza. Karta wybiera linię, a kolejne dotknięcie otwiera koszary.
     void LaneCards()
     {
-        float right=Mathf.Lerp(W-216,W-380,slide), left=213, room=right-left, w=Mathf.Min(140,(room-8)/3), x=left+(room-3*w-8)/2;
+        float right=Mathf.Lerp(W-216,W-380,slide), left=b.selected!=null?298:213, room=right-left, w=Mathf.Min(140,(room-8)/3), x=left+(room-3*w-8)/2;
         bool threat=b.Threat(0);
         int danger=threat?b.Danger(0):-1;
         for(int l=0;l<3;l++,x+=w+4)
@@ -274,7 +277,7 @@ public sealed partial class BattleHud
             if(!slim) Skin.Text(Skin.In(r,tx,6,tw,20),Fronts[l],16,mine?Skin.Gold:Skin.White,TextAnchor.MiddleLeft);
             Skin.Text(Skin.In(r,slim?w-24:tx,slim?3:6,slim?20:tw,20),stands?Levels[level-1]:"×",14,Skin.Sand,TextAnchor.MiddleRight);
             Skin.Bar(Skin.In(r,slim?7:tx,slim?41:33,slim?w-14:tw,10),b.gateHp[b.Slot(0,l)]/(float)b.BarracksMax(0),stands?Skin.Blue:Skin.Grey);
-            if(danger==l) Skin.Icon(Skin.In(r,w-20,-10,26,26),"Czaszka");
+            if(danger==l) Skin.Icon(Skin.In(r,-7,-11,26,26),"Czaszka");
         }
     }
 
@@ -298,7 +301,7 @@ public sealed partial class BattleHud
 
         if(Skin.Key(Skin.At(W-150,H-76+y,62,67),Skin.Sand,out face,14)) Open(Page.Hero);
         int wait=b.ReturnIn(0);
-        Skin.Icon(Skin.In(face,5,-4,48,48),"Straznik-0",1,h.Body==null);
+        Skin.Icon(Skin.In(face,5,-4,48,48),"Straznik-0",h.Body==null && wait>0?.4f:1);
         if(h.Body!=null) Skin.Bar(Skin.In(face,6,47,46,9),h.Body.hp/(float)h.Stats.maxHp,Skin.Green);
         else if(wait>0) Skin.Bold(Skin.In(face,0,10,58,30),wait+" s",19,Skin.White);
         else { Price(Skin.In(face,2,43,54,18),h.Price,13,e.Gold>=h.Price); }

@@ -71,9 +71,87 @@ public sealed class ShotRunner : MonoBehaviour
             g.Play(null,true); b=g.Sim; b.Choose(0,Perk.Camps); p=new Commander(0,Opening.Army); Advance(b,600,p); g.Paused=false; g.Overview();
             for(int i=0;i<60;i++) yield return null;
             float t=Time.realtimeSinceStartup; int n=0; while(Time.realtimeSinceStartup-t<5) { n++; yield return null; }
-            Debug.Log($"TEMPO {n/(Time.realtimeSinceStartup-t):0} FPS, jednostek {b.units.Count}");
+            Debug.Log($"TEMPO {n/(Time.realtimeSinceStartup-t):0} FPS, jednostek {b.units.Count}, trójkątów {g.Field.Triangles}");
         }
+        if(Want("klik")) yield return Clicks(g);
         Application.Quit();
+    }
+
+    // Prawdziwe zdarzenia dotyku podane interfejsowi, bez ruszania myszą komputera.
+    Prototype target; Rect? press; bool up;
+    void OnGUI()
+    {
+        if(press==null || Event.current.type!=EventType.Repaint) return;
+        var real=Event.current;
+        Event.current=new Event { type=up?EventType.MouseUp:EventType.MouseDown,button=0,mousePosition=press.Value.center };
+        target.Hud.Draw(target);
+        Event.current=real;
+        press=null;
+    }
+    IEnumerator Click(Rect r)
+    {
+        for(int i=0;i<2;i++) { up=i==1; press=r; while(press!=null) yield return null; }
+        for(int i=0;i<20;i++) yield return null;
+    }
+    static object Get(object o,string name) => o.GetType().GetField(name,System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(o);
+    static void Expect(string what,bool ok) => Debug.Log("KLIK "+(ok?"OK ":"BLAD ")+what);
+    IEnumerator Clicks(Prototype g)
+    {
+        target=g;
+        g.Play(null,true);
+        var b=g.Sim;
+        for(int i=0;i<5;i++) yield return null;
+        float x=(Skin.W-836)/2;
+        yield return Click(Skin.At(x+280,60+Skin.H/2-30,276,Skin.H/2-36));
+        Expect("perk Wojenne Obozy",b.magic[0].Choice==Perk.Camps);
+        yield return Click(Skin.At(Skin.W/2-95,Skin.H/2-34,190,68));
+        Expect("start bitwy",!g.Paused);
+        yield return Click(Skin.At(Skin.W-158,8,48,46));
+        Expect("pauza",g.Paused);
+        yield return Click(Skin.At(Skin.W-106,8,48,46));
+        Expect("tempo 2x",g.Speed==2);
+        for(int i=0;i<60;i++) b.Step(1);
+        string Page() => Get(g.Hud,"page").ToString();
+        yield return Click(Skin.At(Skin.W-84,Skin.H-84,76,75));
+        Expect("otwarcie ulepszeń",Page()=="Army");
+        float dx=Skin.W-376; int gold=b.economies[0].Gold;
+        yield return Click(Skin.At(dx+10,4+109+60,352,58));
+        Expect("zakup broni białej za "+(gold-b.economies[0].Gold),b.economies[0].Tech(Upgrade.Melee)==1);
+        string[] pages={ "Army","Units","Gate","Defence","Hero" };
+        for(int i=4;i>=0;i--) { yield return Click(Skin.At(dx+10+i*70.6f,58,68,50)); Expect("zakładka "+pages[i],Page()==pages[i]); }
+        for(int i=0;i<120 && b.economies[0].Gold<300;i++) b.Step(1);
+        g.Hud.OpenGate(); b.lane=1; yield return null;
+        yield return Click(Skin.At(dx+10+2*118,4+110,115,44));
+        Expect("linia prawa",b.lane==2);
+        yield return Click(Skin.At(dx+10,4+160+206,352,66));
+        Expect("koszary II na prawej",b.economies[0].Level(2)==2);
+        yield return Click(Skin.At(dx+318,12,46,44));
+        Expect("zamknięcie szuflady",Page()=="None");
+        for(int i=0;i<200 && b.economies[0].Gold<120;i++) b.Step(1);
+        yield return Click(Skin.At(Skin.W-150,Skin.H-76,62,67));
+        yield return Click(Skin.At(dx+12,4+364,348,62));
+        Expect("bohater",b.heroes[0].Body!=null);
+        g.Hud.Close(); for(int i=0;i<30;i++) yield return null;
+        int casts=b.magic[0].Casts;
+        yield return Click(Skin.At(Skin.W-150,Skin.H-140,69,59));
+        Expect("okrzyk",b.magic[0].Casts==casts+1);
+        yield return Click(Skin.At(8,60,104,40)); Expect("obozy",Page()=="Camps"); g.Hud.Close();
+        var pick=g.GetType().GetMethod("Pick",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+        void Touch(Vector3 w) => pick.Invoke(g,new object[]{ (Vector2)g.View.WorldToScreenPoint(w) });
+        g.Base(); for(int i=0;i<90;i++) yield return null;
+        b.ClearUnits();
+        Touch(new Vector3(Battle.X(0),1.6f,Battle.Z(0))); Expect("dotknięcie zamku",Page()=="Army");
+        Touch(new Vector3(Battle.GX(0,0),.8f,Battle.GZ(0,0))); Expect("dotknięcie lewych koszar",Page()=="Gate" && b.lane==0);
+        Touch(new Vector3(-27,0,-8)); Expect("dotknięcie trawy zamyka",Page()=="None");
+        yield return Click(Skin.At(9,Skin.H-157,148,148));
+        for(int i=0;i<90;i++) yield return null;
+        var look=g.View.transform.position+g.View.transform.forward*70;
+        Expect("minimapa prowadzi na środek",new Vector2(look.x,look.z).magnitude<1);
+        yield return Click(Skin.At(Skin.W-54,8,46,46)); Expect("menu pauzy",(bool)Get(g,"confirmExit"));
+        // Karta żołnierza i szuflada nie przepuszczają dotyku do przycisków pod spodem.
+        g.Resume(); b.Step(12); b.selected=b.units.First(u=>u.team==0); b.lane=2; g.Paused=true; yield return null;
+        yield return Click(Skin.At(230,Skin.H-60,40,40)); Expect("karta zasłania",b.lane==2 && b.selected!=null);
+        yield return Click(Skin.At(6+286-54,Skin.H-254+8,46,44)); Expect("zamknięcie karty",b.selected==null);
     }
 }
 #endif

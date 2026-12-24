@@ -21,6 +21,7 @@ public static class IconBaker
             else if(m.name.StartsWith("Ruiny")) Shoot(m,m.name,4,40,0,0);
         }
         MiniMap(art);
+        Shoot(art["Straznik"],"../Znak-Gry",0,10,20,24,512);
         AssetDatabase.Refresh();
         foreach(var f in Directory.GetFiles(Folder,"*.png"))
         {
@@ -38,9 +39,8 @@ public static class IconBaker
         Debug.Log("Ikony: "+art.icons.Length);
     }
 
-    static void Shoot(GameArt.Model m,string name,int team,float pitch,float yaw,int frame)
+    static void Shoot(GameArt.Model m,string name,int team,float pitch,float yaw,int frame,int N=160)
     {
-        const int N=160;
         var o=new GameObject(m.name);
         o.transform.rotation=Quaternion.Euler(0,yaw,0);
         o.AddComponent<MeshFilter>().sharedMesh=m.mesh;
@@ -68,7 +68,8 @@ public static class IconBaker
             if(x1<0) throw new System.Exception("Pusta ikona "+name);
             float unit=2*size/n;
             center+=cam.transform.right*(((x0+x1+1)*.5f-n*.5f)*unit)+cam.transform.up*(((y0+y1+1)*.5f-n*.5f)*unit);
-            size=Mathf.Max(x1-x0+1,y1-y0+1)*unit*.5f*1.06f;
+            size=Mathf.Max(x1-x0+1,y1-y0+1)*unit*.5f*(N>400?1.35f:1.06f);
+            if(N>400) cam.backgroundColor=new Color32(64,140,240,255);
         }
         File.WriteAllBytes(Folder+"/"+name+".png",shot.EncodeToPNG());
         Object.DestroyImmediate(shot); Object.DestroyImmediate(cam.gameObject); Object.DestroyImmediate(o);

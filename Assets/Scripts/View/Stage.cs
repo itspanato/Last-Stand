@@ -62,5 +62,6 @@ public sealed class Stage
         foreach(var b in batches.Values) if(b.count>0) b.Render(false);
         if(shadows.count>0) shadows.Render(true);
     }
+    public long Triangles { get { long n=0; foreach(var b in batches.Values) n+=b.count*(long)b.mesh.GetIndexCount(0)/3; return n; } }
     public static void Lens(Camera cam) => Shader.SetGlobalFloat(Ink,2*cam.orthographicSize/Mathf.Max(1,cam.pixelHeight));
 }

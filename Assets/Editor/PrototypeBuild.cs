@@ -31,6 +31,7 @@ public static class PrototypeBuild
         PlayerSettings.allowedAutorotateToLandscapeLeft = true;
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
         EditorUserBuildSettings.buildAppBundle = false;
+        PlayerSettings.SetIcons(NamedBuildTarget.Unknown,new[]{AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Znak-Gry.png")},IconKind.Any);
         var pipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
         if (!pipeline) throw new Exception("Mobile URP asset missing");
         GraphicsSettings.defaultRenderPipeline = pipeline;

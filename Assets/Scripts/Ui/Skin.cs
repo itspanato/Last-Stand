@@ -11,6 +11,8 @@ public static class Skin
     static readonly Color[] sides={ new Color32(74,150,246,255),new Color32(236,82,68,255),new Color32(250,176,44,255),new Color32(52,190,116,255) };
     public static Color Side(int t) => t<0||t>3 ? Grey : sides[t];
 
+    // Obszar panelu, który leży nad rysowanymi teraz przyciskami i zabiera im dotyk.
+    public static Rect Cover;
     public static float U=1;
     public static float W, H;
     static Vector2 origin;
@@ -23,6 +25,7 @@ public static class Skin
         var safe=Screen.safeArea;
         U=Mathf.Min(safe.height/480f,safe.width/853f);
         W=safe.width/U; H=safe.height/U;
+        Cover=default;
         origin=new Vector2(safe.x,Screen.height-safe.yMax);
         style ??= new GUIStyle { font=Resources.Load<Font>("Roboto-Black"),wordWrap=false,clipping=TextClipping.Overflow,richText=false };
         if(Event.current.type==EventType.Repaint && zoneFrame!=Time.frameCount)
@@ -77,7 +80,8 @@ public static class Skin
         style.fontSize=Mathf.Max(1,Mathf.RoundToInt(size*U));
         style.alignment=align;
         style.wordWrap=wrap;
-        style.normal.textColor=color;
+        // Shader napisów przelicza barwę o raz za dużo w przestrzeni liniowej.
+        style.normal.textColor=QualitySettings.activeColorSpace==ColorSpace.Linear ? color.gamma : color;
         if(!wrap)
         {
             // Zbyt długi napis maleje, zamiast wychodzić poza ramkę.
@@ -114,7 +118,7 @@ public static class Skin
     {
         int id=GUIUtility.GetControlID(FocusType.Passive);
         var e=Event.current;
-        bool inside=r.Contains(e.mousePosition);
+        bool inside=r.Contains(e.mousePosition) && !Cover.Contains(e.mousePosition);
         Zone(r);
         down=GUIUtility.hotControl==id && inside;
         if(!GUI.enabled) return false;

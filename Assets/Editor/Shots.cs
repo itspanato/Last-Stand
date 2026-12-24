@@ -31,7 +31,7 @@ public static class Shots
         Debug.Log("Shot player "+r.summary.result);
         if(r.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(3);
     }
-    public static void BakeAndPlayer() { MapBuilder.BakeAll(); Player(); }
+    public static void BakeAndPlayer() { IconBaker.Bake(); PlayerSettings.bundleVersion="0.2.0"; Player(); }
     static void PrepareScene()
     {
         var p=AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
