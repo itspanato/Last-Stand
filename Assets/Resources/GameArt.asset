@@ -1,0 +1,609 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cd7eceb3db2f2c46a5f36e64cef158b, type: 3}
+  m_Name: GameArt
+  m_EditorClassIdentifier: Assembly-CSharp::GameArt
+  models:
+  - name: Beczki
+    mesh: {fileID: 4300000, guid: 02ea27eb6c9969547adb58f21f4cdd6f, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Chata-A
+    mesh: {fileID: 4300000, guid: 065d200b3c00f3c45ae01cdfa289ce8e, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Chata-B
+    mesh: {fileID: 4300000, guid: db7a125192f91ad43b8db03fc912c2f4, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ciezka
+    mesh: {fileID: 4300000, guid: ab9d7d052d6ccd1439dc80e8a5cf9167, type: 2}
+    material: {fileID: 2100000, guid: 152b1e4ee1275734eb12018a04b6cd7e, type: 2}
+    walk: 24
+    hit: 39
+    frames: 55
+  - name: Drewno
+    mesh: {fileID: 4300000, guid: 46ab409ce378b5346ab83bba1dc1c61c, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Drogowskaz
+    mesh: {fileID: 4300000, guid: 6ce5abb0ce3d71c4eb4bb3d585dfe09b, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Drzewo-A
+    mesh: {fileID: 4300000, guid: 46042cebef967494b8703e293d09b982, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Drzewo-B
+    mesh: {fileID: 4300000, guid: ed2d153c23827e9499c41127d601b40c, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Drzewo-Jesien
+    mesh: {fileID: 4300000, guid: 00d3008ccdae9b142b3497b5a0bdb0ad, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Gora-A
+    mesh: {fileID: 4300000, guid: c1913cecc8dcfa04cb8daae902f26d7f, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Gora-B
+    mesh: {fileID: 4300000, guid: a7eb4dc2f0d95254d986a90300b95e87, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Gryf
+    mesh: {fileID: 4300000, guid: a0d11d31a47d4f64ca792431f2b3ee9b, type: 2}
+    material: {fileID: 2100000, guid: 38254b25e085d8447b1b74e7c6c7faf5, type: 2}
+    walk: 24
+    hit: 34
+    frames: 50
+  - name: Grzyby
+    mesh: {fileID: 4300000, guid: cfe1ff9233f4a634f9dfa843ea98b11b, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Halabardnik
+    mesh: {fileID: 4300000, guid: 17afbbdf7a433dd4eb975f6880a3dc6f, type: 2}
+    material: {fileID: 2100000, guid: 2e268125401c6fc4aa41084f3c5ab785, type: 2}
+    walk: 24
+    hit: 34
+    frames: 51
+  - name: Ikona-Czaszka
+    mesh: {fileID: 4300000, guid: 1cf7c7bf8a0c2da49b458d5c66ea9037, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Dystans
+    mesh: {fileID: 4300000, guid: 0885f3677c37a01439864030c63a1678, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Gwiazda
+    mesh: {fileID: 4300000, guid: 5f96fe77418efcc44a68ccb3b6c2f62b, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Klepsydra
+    mesh: {fileID: 4300000, guid: af9b25986ad7b5f4eb374e6ed5285b61, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Klodka
+    mesh: {fileID: 4300000, guid: 51ad45e4d386cbe4dbf46b67d2739f48, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Korona
+    mesh: {fileID: 4300000, guid: 663b2f0acddfd2f4fb8c1230eb8e00dc, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Leczenie
+    mesh: {fileID: 4300000, guid: 5e578c01b4a42f64f8078098df5b440d, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Magia
+    mesh: {fileID: 4300000, guid: 6a9cc26915ea5fc4abc68460e050a670, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Mana
+    mesh: {fileID: 4300000, guid: 528a9692f53856542acc660af0a9ca25, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Mlot
+    mesh: {fileID: 4300000, guid: db693d9d5138e6042810d682903b4a68, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Mury
+    mesh: {fileID: 4300000, guid: d5c95bde5fe6aa24c874b14a4c25badb, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Okrzyk
+    mesh: {fileID: 4300000, guid: be8a61f99693b784da84a5e4c9a7adac, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Pancerz
+    mesh: {fileID: 4300000, guid: 500abb27b3d46dc478a06a5bd9e2a76d, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Posilki
+    mesh: {fileID: 4300000, guid: 6d38e349e4726784a9903d828c44c5be, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Targ
+    mesh: {fileID: 4300000, guid: e535850cb4cfee64f91f77bf1e5ff74b, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Wrecz
+    mesh: {fileID: 4300000, guid: 688a88f9b613e644a877efb470667288, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Zloto
+    mesh: {fileID: 4300000, guid: 1aeb8cb97b06dd64bb59d1ad774b0c75, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Kaplan
+    mesh: {fileID: 4300000, guid: b718eb5f4f4d6b844a4451e9f147e010, type: 2}
+    material: {fileID: 2100000, guid: 8275cd4e65a0bd842ab0f6d04c076c85, type: 2}
+    walk: 24
+    hit: 41
+    frames: 56
+  - name: Kolumna-Ruina
+    mesh: {fileID: 4300000, guid: ff37a882c357a7f4eb512d438921ffa7, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Koszary-I
+    mesh: {fileID: 4300000, guid: 00f085775cac169449368a374a10ac81, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Koszary-II
+    mesh: {fileID: 4300000, guid: 799c2a83f3ef3aa48ba1e918ff4b2e5b, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Koszary-III
+    mesh: {fileID: 4300000, guid: 1d7293e200b305543b28e3af10327ab1, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Koszary-IV
+    mesh: {fileID: 4300000, guid: 9bd315785c1596d439b8ee0bb5f58630, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Krzak-Kwiaty
+    mesh: {fileID: 4300000, guid: 609d334b1b7b3a24284fe18425377930, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Krzak
+    mesh: {fileID: 4300000, guid: bc6f586f93907e74eb4069727c47b5ef, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Kula-Magii
+    mesh: {fileID: 4300000, guid: dad57e0f9031e6148b489db046e2bafa, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Kusznik
+    mesh: {fileID: 4300000, guid: 33027750deadc354c9edf31be44d21c6, type: 2}
+    material: {fileID: 2100000, guid: fd0b1caffb0eaaf40a830a7cbbc58e71, type: 2}
+    walk: 24
+    hit: 42
+    frames: 58
+  - name: Kwiaty
+    mesh: {fileID: 4300000, guid: 3119c37a88a83bd4fbb9769f5c848915, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Latarnia
+    mesh: {fileID: 4300000, guid: 9025c35319daef8469a2bf0d326865b3, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Lilie
+    mesh: {fileID: 4300000, guid: a5349479364615f41b3f708a0e71dabc, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Lucznik
+    mesh: {fileID: 4300000, guid: bb1e47b2fd3bca84b9906988ab5ebc31, type: 2}
+    material: {fileID: 2100000, guid: 5ddd8e2a5491dc142b9b81307dfcef8e, type: 2}
+    walk: 24
+    hit: 42
+    frames: 58
+  - name: Mag
+    mesh: {fileID: 4300000, guid: d968dcd80988bad42b0f7074277dedc6, type: 2}
+    material: {fileID: 2100000, guid: a051eb8d7c5066b4794d8b94fc84cc75, type: 2}
+    walk: 24
+    hit: 41
+    frames: 56
+  - name: Mlyn-Smigla
+    mesh: {fileID: 4300000, guid: e61827429910fe946ae5909c78f0e385, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Mlyn
+    mesh: {fileID: 4300000, guid: af611a2c7f51a8a449c48461118fded5, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Most-Duzy
+    mesh: {fileID: 4300000, guid: 94c851fb0c76a114294b3d3921db7d02, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Most
+    mesh: {fileID: 4300000, guid: e519938dd93ab9d4c8bf234e26ab55cb, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Oboz
+    mesh: {fileID: 4300000, guid: 0a5ea3029c73f4645b8eb1cbc601f941, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Pagorek
+    mesh: {fileID: 4300000, guid: 2b71222f724f50a42bc55e4aaf0292dd, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Piechur
+    mesh: {fileID: 4300000, guid: e7c33f21151386b4cb5a9c2ec4d86972, type: 2}
+    material: {fileID: 2100000, guid: f3c1d13eae1299a43b4a58c82029cc15, type: 2}
+    walk: 24
+    hit: 34
+    frames: 51
+  - name: Plot
+    mesh: {fileID: 4300000, guid: 66c9f03598b0c7149b2ae22f0096cc4a, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Pniak
+    mesh: {fileID: 4300000, guid: 3893e40bbfcca6e4e9e24db0a1ecd127, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Pole
+    mesh: {fileID: 4300000, guid: 84116bc20929e7143a387765eb3fb9cc, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Posag
+    mesh: {fileID: 4300000, guid: 8d1ab5f5ab2530042a994fdcdbb66167, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ruiny-Koszary
+    mesh: {fileID: 4300000, guid: 01bb36fe4c97ff04f95fa2f43fe0a1ff, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ruiny-Zamek
+    mesh: {fileID: 4300000, guid: b8a1ea241577d5044ad426c7316a1efd, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Rycerz
+    mesh: {fileID: 4300000, guid: d023518fc35284c428f419976870f23e, type: 2}
+    material: {fileID: 2100000, guid: 176535e8857182540ad03c586c153f30, type: 2}
+    walk: 24
+    hit: 34
+    frames: 50
+  - name: Siano
+    mesh: {fileID: 4300000, guid: 8a363b398007fe94d83847e66df4a30f, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Skala-A
+    mesh: {fileID: 4300000, guid: e8d8709cb3e1f4f4fb4bef4451777b1f, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Skala-B
+    mesh: {fileID: 4300000, guid: 045cfbe650d84a8448417b026e7c8ca0, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Skala-C
+    mesh: {fileID: 4300000, guid: de0d380febdec6444a3fa188c1429965, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Straznik
+    mesh: {fileID: 4300000, guid: b252c7603db28eb489d8267137b8aaf7, type: 2}
+    material: {fileID: 2100000, guid: 1e2c4042a9a5cd74cb3b427bbd294c58, type: 2}
+    walk: 24
+    hit: 42
+    frames: 58
+  - name: Strzala
+    mesh: {fileID: 4300000, guid: 38d6583eb99255f44a2dc367ef53f170, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Studnia
+    mesh: {fileID: 4300000, guid: 720dca29334ac5b4cb6ab00218e09ac2, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Swierk-A
+    mesh: {fileID: 4300000, guid: 7681b1c2213d2854aa3c3d059047d3b3, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Swierk-B
+    mesh: {fileID: 4300000, guid: b84e432407289434da7fd9764d3e3a2a, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Swierk-Maly
+    mesh: {fileID: 4300000, guid: cfc87f9db5a502444a685e0afecca91f, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Trawa-A
+    mesh: {fileID: 4300000, guid: aadcfb92b2876ba44a2596efc5821134, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Trawa-B
+    mesh: {fileID: 4300000, guid: 911322d47650edc4d80d77654cd6572b, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Trzciny
+    mesh: {fileID: 4300000, guid: 4d8c12dc1dcd83d4f9e2793bf8ef0161, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Wieza
+    mesh: {fileID: 4300000, guid: 9fea7437bad54944a9ec98e9dd293011, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Woz
+    mesh: {fileID: 4300000, guid: a7ee52cca2453014c8dada43ecf9f0b0, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Zamek-I
+    mesh: {fileID: 4300000, guid: 32dc72e7b34cac94091ebffec994c3db, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Zamek-II
+    mesh: {fileID: 4300000, guid: 95703f538c49b9b4eb0eaf031d7dc234, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Zamek-III
+    mesh: {fileID: 4300000, guid: 593fc16caff4d2b49887c1e9d92e8008, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Zamek-IV
+    mesh: {fileID: 4300000, guid: 70449c09849b32c488a4095027035d8d, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  shadow: {fileID: 2100000, guid: 88827effc6e801a41b5d3798a9cc54a3, type: 2}
+  marks: {fileID: 2100000, guid: 132e8835b8e68374f93ad67675af87f3, type: 2}
+  overlay: {fileID: 2100000, guid: e2a98818f115925428299d5252216338, type: 2}
+  groundFour: {fileID: 2100000, guid: 2ec38fe4baaea8845b265219828dcf70, type: 2}
+  groundDuel: {fileID: 2100000, guid: 820b300651d649c4797759c27f5c1d27, type: 2}
+  four: {fileID: 7042131474009409628, guid: c1191daad13a0464fb80078ee3f3484e, type: 3}
+  duel: {fileID: 8408814543146274698, guid: f934c961cb59f6846ab0898365666fe9, type: 3}
+  disc: {fileID: 4300000, guid: 04fa1eacbd1514a428522b004f5eb9c6, type: 2}
+  ground: {fileID: 4300000, guid: 1f61f32164e6ee2409b128159ad1dd37, type: 2}
+  icons:
+  - {fileID: 2800000, guid: 451a12be35c67d54c8dd7b3bbdff6c10, type: 3}
+  - {fileID: 2800000, guid: 7ffecc9592be9554b89895790c9c47d2, type: 3}
+  - {fileID: 2800000, guid: fc779b46dfceb2a4094e2f0316e4e6c2, type: 3}
+  - {fileID: 2800000, guid: 6703f6d8390f5a64c99a43ac7b847a00, type: 3}
+  - {fileID: 2800000, guid: 12bdc41720b327b4f93bf0c5b3dd7aaa, type: 3}
+  - {fileID: 2800000, guid: 6b565b576c4d4cb4ea845a1dd4419500, type: 3}
+  - {fileID: 2800000, guid: 8b9d04cdefc8790489bd9e3be3c3b3e8, type: 3}
+  - {fileID: 2800000, guid: bbbf1e8bb63363a4894298b70393402e, type: 3}
+  - {fileID: 2800000, guid: 83d0af79d44b17445a2f57d8dd166824, type: 3}
+  - {fileID: 2800000, guid: 9641b2d5100bf924c82d9ee15c23894c, type: 3}
+  - {fileID: 2800000, guid: a61834678b8bd8a41a5d398f7700c7de, type: 3}
+  - {fileID: 2800000, guid: 90b6eb70a0123d94d832914064e2e4a6, type: 3}
+  - {fileID: 2800000, guid: 95c6adecd34aeb14ea1ee743f8c7b63f, type: 3}
+  - {fileID: 2800000, guid: 7e8f527e63e2f9141a5b07e68b3d2a14, type: 3}
+  - {fileID: 2800000, guid: 49f4ecb222f21b54b8d74059d6ccfbff, type: 3}
+  - {fileID: 2800000, guid: b2d7c1290a9dc08468ab74d4ee40b88d, type: 3}
+  - {fileID: 2800000, guid: 0a9c3225f26fecb4b9ad104a93b25c0e, type: 3}
+  - {fileID: 2800000, guid: db17dcb23f08e2c49acdf4e146ac4057, type: 3}
+  - {fileID: 2800000, guid: 668db59378bc7c2459d7d6f17baea56a, type: 3}
+  - {fileID: 2800000, guid: c52231eee471f19408a9efe3001ffe19, type: 3}
+  - {fileID: 2800000, guid: 8fe507a79ae2a7e499a7a7007ac28a76, type: 3}
+  - {fileID: 2800000, guid: bf0f9ab43e75e9b488f7f8e28461bffb, type: 3}
+  - {fileID: 2800000, guid: da488ebd64332154ab65025a7d2fa6eb, type: 3}
+  - {fileID: 2800000, guid: 93770da6b055a674c91f9a97de976757, type: 3}
+  - {fileID: 2800000, guid: da8c2bd9d3e85264d8bc019852a91662, type: 3}
+  - {fileID: 2800000, guid: 0250b793ba40cc64daff79d11f7a7700, type: 3}
+  - {fileID: 2800000, guid: 0e3250a66344b564482edb8509a22bf5, type: 3}
+  - {fileID: 2800000, guid: 79ef80289e55cc546b1cf1b5ee9c89e0, type: 3}
+  - {fileID: 2800000, guid: bd793b8dba6d3174cbb90fc6473f8245, type: 3}
+  - {fileID: 2800000, guid: 27041fbfe3bb6f345903805d07fe3130, type: 3}
+  - {fileID: 2800000, guid: 48ab5aab30d568d49a745dccbca0e5d7, type: 3}
+  - {fileID: 2800000, guid: a1ef9488f62429049a296c93f7a4abb0, type: 3}
+  - {fileID: 2800000, guid: 1ae3cb5e4dd87ec42a9a8a03cf5245d9, type: 3}
+  - {fileID: 2800000, guid: d4182f07794235c42a3bdf24249eb4cc, type: 3}
+  - {fileID: 2800000, guid: 7727f8e5f81ee1945825471977a3b518, type: 3}
+  - {fileID: 2800000, guid: 625d43c2e6082a84eaaf822b5ed1a10c, type: 3}
+  - {fileID: 2800000, guid: 71b0ae7a49d96ce46b9dcdd309cec57e, type: 3}
+  - {fileID: 2800000, guid: fad9ba727c166ac47870bde00c3dd249, type: 3}
+  - {fileID: 2800000, guid: 801cd7bea94840340be2dadafbc1f8bb, type: 3}
+  - {fileID: 2800000, guid: 4b15b06d8acd3684483f07aff256df17, type: 3}
+  - {fileID: 2800000, guid: 6fef9bdd739351846a9680c126d7c7d7, type: 3}
+  - {fileID: 2800000, guid: c2a110fc5c6387e4482da1eed68d58ab, type: 3}
+  - {fileID: 2800000, guid: 9f679c1a352824f42a93a84f9a9219b6, type: 3}
+  - {fileID: 2800000, guid: c7da1d53198b5c040adbec431a606374, type: 3}
+  - {fileID: 2800000, guid: 96449d68bdb0cbd46a162a6cf7fc8f9c, type: 3}
+  - {fileID: 2800000, guid: 0a3ee2d05cd561f4aa323d2ae5554198, type: 3}
+  - {fileID: 2800000, guid: adbddea4a49ae6846a0aadb867993ed4, type: 3}
+  - {fileID: 2800000, guid: a86ed378a29df674cb4a5792186b9f50, type: 3}
+  - {fileID: 2800000, guid: 4abdecab698fac94b8ee80343aaa1e9c, type: 3}
+  - {fileID: 2800000, guid: 5133567767c50964cad48c75894e1708, type: 3}
+  - {fileID: 2800000, guid: 6680b819c5ea43a4eb3ceef0df1a94dc, type: 3}
+  - {fileID: 2800000, guid: 44320ba5b2161734f9c883336157b20d, type: 3}
+  - {fileID: 2800000, guid: b125d4c7f2a76d042ab7a18fbfcb1f3c, type: 3}
+  - {fileID: 2800000, guid: 3a9272cef66ae3444b2faaeafceebca8, type: 3}
+  - {fileID: 2800000, guid: 030fe8ee3aea0cb46b66c19897ac2467, type: 3}
+  - {fileID: 2800000, guid: 46f6233923c692e49a05ae2a7cf3e6ed, type: 3}
+  - {fileID: 2800000, guid: af0ebf73e3427de4bac48450a4fb770f, type: 3}
+  - {fileID: 2800000, guid: afec21e0a40941546a45aa01e7d5c30c, type: 3}
+  - {fileID: 2800000, guid: 207bb3aa2a919fe46894fd66745d014f, type: 3}
+  - {fileID: 2800000, guid: c4983066f88eaed499a012bf911f0653, type: 3}
+  - {fileID: 2800000, guid: e332f270c077d544eb08ec53db11d911, type: 3}
+  - {fileID: 2800000, guid: cefd104e8b89c2d4295f7aaacff3494f, type: 3}
+  - {fileID: 2800000, guid: e15001b1c179e4443803768062c0d05d, type: 3}
+  - {fileID: 2800000, guid: 47b572a6dacd84745bc5f958d7dd116c, type: 3}
+  - {fileID: 2800000, guid: 52895e0345056604a8386928b31e075b, type: 3}
+  - {fileID: 2800000, guid: 01e22885e195314408e95bae17e8aebe, type: 3}
+  - {fileID: 2800000, guid: bb0771effe0c71c45835a2f59e56a1c0, type: 3}
+  - {fileID: 2800000, guid: e009dab56834aa94caf6187ee1897d3d, type: 3}
+  - {fileID: 2800000, guid: 9972d54473f3d2745a8123281fa9cede, type: 3}
+  - {fileID: 2800000, guid: 0193eaef96ed10a488160d964b00e3c8, type: 3}
+  - {fileID: 2800000, guid: a25395c81d4368544829b052c107d6ae, type: 3}
+  - {fileID: 2800000, guid: 5a37157b93198144fb769680cf8dd7b6, type: 3}
+  - {fileID: 2800000, guid: 54928eddda5ea404ba023698bbeae019, type: 3}
+  - {fileID: 2800000, guid: 6ac2d6bce3709354a9b84916f0485032, type: 3}
+  - {fileID: 2800000, guid: dabdb99da448b5e4583ebeb9f81281aa, type: 3}
+  - {fileID: 2800000, guid: 7f8729473ad076241a9ddc42607a3981, type: 3}
+  - {fileID: 2800000, guid: 28d13c0d833bfad4d952372ce1dadccb, type: 3}
+  - {fileID: 2800000, guid: e112effa47c2ec24dac0406e67b76c2e, type: 3}
+  - {fileID: 2800000, guid: dcc5c64ae93e4664aa43cca482d0c8a6, type: 3}
+  - {fileID: 2800000, guid: 3bc91237237f3a64eb0ac2a064565e34, type: 3}
+  - {fileID: 2800000, guid: 2a8b5cf123ec53945b43e1077596c194, type: 3}
+  - {fileID: 2800000, guid: 0b6d434904e49a84aa32580b52ff1276, type: 3}
+  - {fileID: 2800000, guid: 968bc5e9bfb14934fb396d03f7ff4d49, type: 3}
+  - {fileID: 2800000, guid: 7b8c7d7ff0384004daffe1a091cb9ffd, type: 3}
+  - {fileID: 2800000, guid: be20271b7524c324da4bfcb874141cfe, type: 3}
+  - {fileID: 2800000, guid: 0cc978646a43b67468f1197680e208ea, type: 3}
+  - {fileID: 2800000, guid: 8a5a776f945e4be41a665e24552ef961, type: 3}
+  - {fileID: 2800000, guid: 05c926fd55ee87146923aa190b0acd75, type: 3}
+  - {fileID: 2800000, guid: de21e2823dfe2d14b8a13de73fdcd8e4, type: 3}
+  - {fileID: 2800000, guid: 49a1623fa0b93ad45bbe2e5075acb869, type: 3}
+  - {fileID: 2800000, guid: 8032dc666b093464c8c9f9068d819255, type: 3}
+  - {fileID: 2800000, guid: 400c695867266d94dbe0d7f693e97395, type: 3}
+  - {fileID: 2800000, guid: 8462e2e908c494445858823943164a4a, type: 3}
+  - {fileID: 2800000, guid: 1970ff75b5fdbb743acc9e7ab3e164b0, type: 3}
+  - {fileID: 2800000, guid: d1cad67e2aebaf54997a002b0267279a, type: 3}
+  - {fileID: 2800000, guid: 6bb4a5b61718add41b564524a55d8826, type: 3}
+  - {fileID: 2800000, guid: a69647bc8416acf4ea3960ccb2df02f2, type: 3}
+  - {fileID: 2800000, guid: 08c9ab0fd3b85c34aad90a42761b069b, type: 3}
+  - {fileID: 2800000, guid: fa505e85989461c499f75aaeaae99d9c, type: 3}
+  - {fileID: 2800000, guid: 440ba502d5397804ebd61b186cbcfe68, type: 3}
+  - {fileID: 2800000, guid: 2cdf6e125bc2f4845b7003e675d3eb35, type: 3}
+  - {fileID: 2800000, guid: 48e8ad7dd37a85d4d8fe2309e554f455, type: 3}
+  - {fileID: 2800000, guid: 3c8cdce2200ee28458838b5b2a906314, type: 3}
+  - {fileID: 2800000, guid: 8acab80e90d550945af54999580ca32e, type: 3}
+  - {fileID: 2800000, guid: 7e75897deea86b64fa556575e06360e8, type: 3}
+  - {fileID: 2800000, guid: ec519ffa56289894abd194a69ad056e5, type: 3}
+  - {fileID: 2800000, guid: 0c2c937153e31264bb88ab4c7f2df836, type: 3}
+  - {fileID: 2800000, guid: 5e63dbb9a45585f499324394a25ec4e4, type: 3}
+  - {fileID: 2800000, guid: 6ec6b92f357102b4982bec6b6e3ff471, type: 3}
+  - {fileID: 2800000, guid: dcd6dad3392e8dd46bb4fc7b7c07f003, type: 3}

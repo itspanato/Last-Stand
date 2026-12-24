@@ -1,0 +1,343 @@
+using UnityEngine;
+
+// To, czego interfejs potrzebuje od gry. Resztę czyta wprost z Battle.
+public interface IGame
+{
+    Battle Sim { get; }
+    Camera View { get; }
+    bool Paused { get; set; }
+    float Speed { get; set; }
+    bool Wide { get; }
+    void Play(Opening? opponent,bool four);
+    void Restart();
+    void Menu();
+    void Leave();
+    void Resume();
+    void Base();
+    void Rival(int team);
+    void Front(int lane);
+    void CampAt(int index);
+    void HeroView();
+    void Jump(Vector2 point);
+    void Overview();
+}
+
+// Ekran bitwy: mapa zostaje na całym ekranie, a sterowanie leży przy krawędziach pod kciukami.
+public sealed partial class BattleHud
+{
+    static readonly string[] Levels={ "I","II","III","IV","V","VI","VII","VIII" };
+    static readonly string[] Fronts={ "Lewa","Środek","Prawa" };
+    static readonly string[] Teams={ "Niebiescy","Czerwoni","Złoci","Zieloni" };
+    static readonly string[] Openings={ "Gospodarka","Wojsko","Technologie" };
+    readonly TacticalMap map=new TacticalMap();
+    IGame game;
+    Battle b;
+    float W, H;
+
+    // Szuflada z prawej: 0 zamknięta … 1 otwarta.
+    enum Page { None, Army, Units, Gate, Defence, Hero, Camps, Rival }
+    Page page, shown;
+    float slide;
+    int unit=-1, rival=1;
+    bool results, finished;
+    string note; float noteUntil; Color noteColor;
+    int leader=-1; float leaderTime=-100;
+    int frame=-1, samples, fps, activeFrames;
+    float sampleTime, activeSeconds;
+
+    public bool Expanded => tests;
+    public bool Blocks(Vector2 p) => Skin.Blocks(p);
+    public void Dispose() => map.Dispose();
+
+    void Setup(IGame g)
+    {
+        game=g; b=g.Sim;
+        Skin.Begin();
+        W=Skin.W; H=Skin.H;
+    }
+    void Say(string text,Color color) { note=text; noteColor=color; noteUntil=Time.unscaledTime+2.2f; }
+    static string Clock(float seconds) => $"{(int)seconds/60}:{(int)seconds%60:00}";
+
+    // Dotknięcie budynku na mapie.
+    public void OpenCastle() => Open(Page.Army);
+    public void OpenGate() => Open(Page.Gate);
+    public void OpenCamps() => Open(Page.Camps);
+    public void OpenRival(int t) { rival=t; Open(Page.Rival); }
+    public void Close() => page=Page.None;
+    // Strona szuflady według numeru, dla automatycznych zdjęć. 100 otwiera panel testów.
+    public void Show(int number,int detail=-1) { if(number==100) { tests=true; return; } Open((Page)number); unit=detail; }
+    void Open(Page p) { page=p; unit=-1; b.selected=null; results=false; }
+    void Toggle(Page p) { if(page==p) page=Page.None; else Open(p); }
+
+    public void Draw(IGame g)
+    {
+        Setup(g);
+        if(b.Choosing) { ChoosePerk(); return; }
+        Sample();
+        if(b.economies==null) { DrawTests(); return; }
+        if(b.Ended && !finished) { finished=results=true; page=Page.None; b.selected=null; }
+        if(b.Ended && page!=Page.None) page=Page.None;
+        if(b.selected!=null && page!=Page.None && b.selected.hp<=0) b.selected=null;
+        if(Event.current.type==EventType.Repaint)
+        {
+            slide=Mathf.MoveTowards(slide,page==Page.None?0:1,Time.unscaledDeltaTime*6);
+            if(page!=Page.None) shown=page;
+        }
+        TopBar();
+        if(slide<1) Actions(1-Mathf.Clamp01(slide*1.6f));
+        if(b.four)
+        {
+            LaneCards();
+            if(b.selected==null) map.Draw(Skin.At(9,H-157,148,148),b,g.View,g.Jump);
+            var r=Skin.At(163,H-53,44,44);
+            if(b.selected==null)
+            {
+                if(Skin.Key(r,Skin.Sand,out var face)) g.Overview();
+                Zoom(face,g.Wide);
+            }
+        }
+        News();
+        if(slide>0) Drawer(Mathf.SmoothStep(0,1,slide));
+        UnitCard();
+        if(results) Results();
+        else if(b.Ended)
+        {
+            if(Skin.Button(Skin.At(W/2-80,64,160,46),"Wyniki",Skin.Gold)) results=true;
+        }
+        else if(g.Paused && page==Page.None && b.selected==null)
+        {
+            var r=Skin.At(W/2-95,H/2-34,190,68);
+            if(Skin.Key(r,Skin.Green,out var face,16)) g.Paused=false;
+            Skin.Bold(face,b.elapsed<.1f?"Zaczynamy!":"Graj dalej",25,Skin.White);
+        }
+    }
+
+    // Cztery narożniki: szerszy albo bliższy widok.
+    static void Zoom(Rect r,bool wide)
+    {
+        for(int i=0;i<4;i++)
+        {
+            int x=i%2==0?-1:1,y=i<2?-1:1;
+            float cx=r.center.x+x*(wide?6:11)*Skin.U,cy=r.center.y+y*(wide?6:11)*Skin.U,l=7*Skin.U,t=2.8f*Skin.U;
+            int dx=wide?x:-x,dy=wide?y:-y;
+            Skin.Fill(new Rect(Mathf.Min(cx,cx+dx*l),cy-t/2,l,t),Skin.Ink,1);
+            Skin.Fill(new Rect(cx-t/2,Mathf.Min(cy,cy+dy*l),t,l),Skin.Ink,1);
+        }
+    }
+
+    void Sample()
+    {
+        if(frame==Time.frameCount) return;
+        frame=Time.frameCount;
+        if(!game.Paused && !b.Ended) { activeFrames++; activeSeconds+=Time.unscaledDeltaTime; }
+        samples++;
+        sampleTime+=Time.unscaledDeltaTime;
+        if(sampleTime<.5f) return;
+        fps=Mathf.RoundToInt(samples/sampleTime);
+        samples=0; sampleTime=0;
+    }
+
+    void TopBar()
+    {
+        var e=b.economies[0];
+        var r=Skin.At(8,8,164,46);
+        Skin.Pill(r,14); Skin.Zone(r);
+        Skin.Icon(Skin.In(r,2,2,42,42),"Zloto");
+        Skin.Text(Skin.In(r,46,2,72,42),e.Gold.ToString(),25,Skin.Gold,TextAnchor.MiddleLeft);
+        Skin.Text(Skin.In(r,108,3,50,42),$"+{e.Income+b.CampPay(0)*b.Owned(0)}/s",15,Skin.Mint,TextAnchor.MiddleRight);
+        if(b.four)
+        {
+            r=Skin.At(8,60,104,40);
+            if(Skin.Tap(r,out bool down)) Toggle(Page.Camps);
+            Skin.Fill(r,down?Skin.Wood:Skin.Dark,12); Skin.Frame(r,page==Page.Camps?Skin.Gold:Skin.Ink,1.6f,12);
+            Skin.Icon(Skin.In(r,3,1,38,38),b.Owned(0)>0?"Oboz-0":"Oboz-4");
+            Skin.Text(Skin.In(r,42,0,56,40),b.Owned(0)+" / 4",18,Skin.White);
+        }
+
+        float chip=b.four?92:150, clock=100, gap=4, total=b.Sides*(chip+gap)+clock, x=(W-total)/2;
+        if(x+total>W-164) x=W-164-total;
+        for(int t=0;t<b.Sides;t++)
+        {
+            if(t==b.Sides/2) { Timer(Skin.At(x,6,clock,50)); x+=clock+gap; }
+            Chip(Skin.At(x,8,chip,46),t);
+            x+=chip+gap;
+        }
+
+        r=Skin.At(W-158,8,48,46);
+        if(Skin.Key(r,game.Paused?Skin.Green:Skin.Sand,out var face) && !b.Ended) game.Paused=!game.Paused;
+        PauseSign(face,game.Paused);
+        if(Skin.Button(Skin.At(W-106,8,48,46),game.Speed==.5f?"½×":game.Speed+"×",Skin.Sand,19))
+            game.Speed=game.Speed<1?1:game.Speed<2?2:game.Speed<4?4:.5f;
+        if(Skin.Key(Skin.At(W-54,8,46,46),Skin.Sand,out face)) game.Menu();
+        for(int i=-1;i<=1;i++) Skin.Fill(new Rect(face.center.x-10*Skin.U,face.center.y+(i*7-1.6f)*Skin.U,20*Skin.U,3.4f*Skin.U),Skin.Ink,2);
+        Skin.Text(Skin.At(W-158,55,150,14),fps>0?fps+" FPS":"",10,new Color(1,1,1,.75f),TextAnchor.MiddleRight);
+    }
+    static void PauseSign(Rect f,bool paused)
+    {
+        float u=Skin.U;
+        if(!paused) { Skin.Fill(new Rect(f.center.x-8*u,f.center.y-10*u,6*u,20*u),Skin.Ink,2); Skin.Fill(new Rect(f.center.x+2*u,f.center.y-10*u,6*u,20*u),Skin.Ink,2); }
+        else for(int i=0;i<9;i++) Skin.Fill(new Rect(f.center.x+(-7+i*1.8f)*u,f.center.y-(10-i*1.1f)*u,2.2f*u,(20-i*2.2f)*u),Skin.White);
+    }
+
+    void Timer(Rect r)
+    {
+        Skin.Pill(r,14); Skin.Zone(r);
+        Skin.Text(Skin.In(r,0,3,100,24),Clock(b.elapsed),20,Skin.White);
+        float until=b.UntilWave;
+        Skin.Text(Skin.In(r,0,24,100,14),b.Ended?b.Outcome:$"Fala {b.Wave+1} za {Mathf.CeilToInt(until)} s",11.5f,Skin.Gold);
+        if(!b.Ended) Skin.Bar(Skin.In(r,10,39,80,6),1-until/Mathf.Max(1,b.gateHp[b.Active]==0?b.interval+7:b.interval),Skin.Gold);
+    }
+
+    static int CastleRank(Battle b,int t) => Battlefield.CastleLevel(b,t);
+    void Chip(Rect r,int t)
+    {
+        bool live=b.hp[t]>0;
+        if(Skin.Tap(r,out bool down))
+        {
+            if(t==0) { game.Base(); Close(); }
+            else { game.Rival(t); OpenRival(t); }
+        }
+        var c=Skin.Side(t);
+        Skin.Fill(r,down?Skin.Wood:Skin.Dark,14);
+        Skin.Frame(r,live?c:Skin.Grey,page==Page.Rival && rival==t?3.4f:2,14);
+        Skin.Icon(Skin.In(r,3,2,40,40),live?$"Zamek-{Levels[CastleRank(b,t)]}-{t}":"Czaszka",1,false);
+        float w=r.width/Skin.U-48;
+        Skin.Text(Skin.In(r,44,5,w,20),live?b.hp[t].ToString():"Upadł",15,live?Skin.White:Skin.Grey);
+        if(live) Skin.Bar(Skin.In(r,44,27,w,10),b.hp[t]/(float)b.CastleMax(t),c);
+        if(b.Leader==t) Skin.Icon(Skin.In(r,26,-6,22,22),"Korona");
+    }
+
+    // Jeden komunikat naraz. Atak na bazę jest przyciskiem, który pokazuje zagrożoną linię.
+    void News()
+    {
+        if(b.Ended) return;
+        float mid=W/2;
+        if(page!=Page.None) mid=(W-376)/2+60;
+        if(Time.unscaledTime<noteUntil) { Toast(mid,note,noteColor); return; }
+        var e=b.economies[0];
+        if(b.Leader!=leader) { leader=b.Leader; leaderTime=b.elapsed; }
+        if(b.Threat(0))
+        {
+            int l=b.four?b.Danger(0):0;
+            string side=!b.four?"Wróg pod bazą!":l==0?"Atak z lewej!":l==1?"Atak środkiem!":"Atak z prawej!";
+            var r=Skin.At(mid-88,62,176,44);
+            float pulse=.5f+.5f*Mathf.Sin(Time.unscaledTime*6);
+            Skin.Fill(Skin.Grow(r,2+3*pulse),new Color(1,.3f,.2f,.35f),16);
+            if(Skin.Key(r,Skin.Red,out var face,13))
+            {
+                if(b.four) b.lane=l;
+                game.Front(l);
+                Open(Page.Defence);
+            }
+            Skin.Icon(Skin.In(face,6,3,32,32),"Czaszka");
+            Skin.Text(Skin.In(face,40,0,128,38),side,17,Skin.White);
+            return;
+        }
+        if(e.Loot>0 && b.elapsed-e.LootTime<4) Toast(mid,$"+{e.Loot} złota za {(e.Loot==Battle.CastleSalvage?"zamek":"koszary")}!",Skin.Gold);
+        else if(leader>=0 && b.elapsed-leaderTime<6) Toast(mid,leader==0?"Prowadzisz! Rywale celują w ciebie":$"{Teams[leader]} prowadzą: {Battle.Bounty}× złota za ich wojsko",Skin.Side(leader));
+        else if(b.CampZeal>0 && b.elapsed-Battle.ZealStart<8) Toast(mid,"Od teraz obozy wzmacniają atak",Skin.Gold);
+    }
+    static void Toast(float mid,string text,Color c)
+    {
+        float w=Skin.Width(text,16)+32;
+        var r=Skin.At(mid-w/2,64,w,34);
+        Skin.Pill(r,17);
+        Skin.Text(r,text,16,Color.Lerp(c,Color.white,.25f));
+    }
+
+    // Trzy linie gracza. Karta wybiera linię, a kolejne dotknięcie otwiera koszary.
+    void LaneCards()
+    {
+        float right=Mathf.Lerp(W-216,W-380,slide), left=213, room=right-left, w=Mathf.Min(140,(room-8)/3), x=left+(room-3*w-8)/2;
+        bool threat=b.Threat(0);
+        int danger=threat?b.Danger(0):-1;
+        for(int l=0;l<3;l++,x+=w+4)
+        {
+            var r=Skin.At(x,H-67,w,58);
+            bool mine=b.lane==l, stands=b.gateHp[b.Slot(0,l)]>0;
+            if(Skin.Tap(r,out bool down))
+            {
+                if(mine || page==Page.Gate) { if(mine && page==Page.Gate) Close(); else { b.lane=l; Open(Page.Gate); game.Front(l); } }
+                else b.lane=l;
+                b.selected=null;
+                mine=b.lane==l;
+            }
+            Skin.Fill(r,down?Skin.Wood:Skin.Dark,13);
+            Skin.Frame(r,mine?Skin.Gold:danger==l?Skin.Red:Skin.Ink,mine?3:1.6f,13);
+            bool slim=w<110;
+            int level=b.economies[0].Level(l);
+            Skin.Icon(Skin.In(r,slim?w/2-22:3,slim?-6:3,slim?44:50,slim?44:50),stands?$"Koszary-{Levels[level-1]}-0":"Ruiny-Koszary");
+            float tx=slim?3:54, tw=w-tx-7;
+            if(!slim) Skin.Text(Skin.In(r,tx,6,tw,20),Fronts[l],16,mine?Skin.Gold:Skin.White,TextAnchor.MiddleLeft);
+            Skin.Text(Skin.In(r,slim?w-24:tx,slim?3:6,slim?20:tw,20),stands?Levels[level-1]:"×",14,Skin.Sand,TextAnchor.MiddleRight);
+            Skin.Bar(Skin.In(r,slim?7:tx,slim?41:33,slim?w-14:tw,10),b.gateHp[b.Slot(0,l)]/(float)b.BarracksMax(0),stands?Skin.Blue:Skin.Grey);
+            if(danger==l) Skin.Icon(Skin.In(r,w-20,-10,26,26),"Czaszka");
+        }
+    }
+
+    bool Affordable()
+    {
+        var e=b.economies[0];
+        for(var u=Upgrade.Market;u<=Upgrade.Guards;u++) { int c=u==Upgrade.Barracks?0:e.Cost(u); if(c>0 && c<=e.Gold) return true; }
+        return false;
+    }
+    // Prawy kciuk: ulepszenia, bohater, obrona i dwa czary.
+    void Actions(float alpha)
+    {
+        if(alpha<=0 || b.Ended) return;
+        float y=(1-alpha)*150;
+        var e=b.economies[0];
+        var h=b.heroes[0];
+        if(Skin.Key(Skin.At(W-84,H-84+y,76,75),Skin.Gold,out var face,16)) Open(Page.Army);
+        Skin.Icon(Skin.In(face,13,0,46,46),"Mlot");
+        Skin.Text(Skin.In(face,0,47,72,18),"Ulepszenia",12.5f,Skin.Ink);
+        if(Affordable()) Badge(face,72);
+
+        if(Skin.Key(Skin.At(W-150,H-76+y,62,67),Skin.Sand,out face,14)) Open(Page.Hero);
+        int wait=b.ReturnIn(0);
+        Skin.Icon(Skin.In(face,5,-4,48,48),"Straznik-0",1,h.Body==null);
+        if(h.Body!=null) Skin.Bar(Skin.In(face,6,47,46,9),h.Body.hp/(float)h.Stats.maxHp,Skin.Green);
+        else if(wait>0) Skin.Bold(Skin.In(face,0,10,58,30),wait+" s",19,Skin.White);
+        else { Price(Skin.In(face,2,43,54,18),h.Price,13,e.Gold>=h.Price); }
+        if(h.Body==null && wait==0 && e.Gold>=h.Price) Badge(face,58);
+
+        if(Skin.Key(Skin.At(W-216,H-76+y,62,67),Skin.Sand,out face,14)) Open(Page.Defence);
+        Skin.Icon(Skin.In(face,9,2,40,40),"Pancerz");
+        Skin.Text(Skin.In(face,0,43,58,17),"Obrona",12.5f,Skin.Ink);
+
+        var m=b.magic[0];
+        var pool=Skin.At(W-150,H-157+y,142,14);
+        Skin.Bar(pool,m.Mana/100f,Skin.Violet);
+        Skin.Bold(pool,"Mana "+m.Mana,11,Skin.White);
+        SpellKey(Spell.Rally,"Okrzyk",Skin.At(W-150,H-140+y,69,59));
+        SpellKey(Spell.Heal,"Leczenie",Skin.At(W-77,H-140+y,69,59));
+    }
+    static void Badge(Rect face,float w)
+    {
+        float s=1+.12f*Mathf.Sin(Time.unscaledTime*5);
+        var r=Skin.In(face,w-15,-7,20,20);
+        r=Skin.Grow(r,(s-1)*20);
+        Skin.Fill(r,Skin.Ink,12); Skin.Fill(Skin.Grow(r,-1.8f),Skin.Green,12);
+        Skin.Fill(new Rect(r.center.x-4.5f*Skin.U,r.center.y-1.2f*Skin.U,9*Skin.U,2.4f*Skin.U),Skin.White); Skin.Fill(new Rect(r.center.x-1.2f*Skin.U,r.center.y-4.5f*Skin.U,2.4f*Skin.U,9*Skin.U),Skin.White);
+    }
+    void SpellKey(Spell spell,string name,Rect r)
+    {
+        int wait=b.SpellWait(0,spell), cost=Magic.Cost(spell), n=b.Targets(0,b.lane,spell);
+        bool ready=wait==0 && n>0 && b.magic[0].Mana>=cost;
+        if(Skin.Key(r,ready?new Color32(196,164,250,255):Skin.Grey,out var face,14))
+        {
+            if(ready && b.Cast(0,b.lane,spell)) Say(spell==Spell.Rally?$"Okrzyk: +5 ataku dla {n}":$"Leczenie: {n} rannych",Skin.Mint);
+            else Say(wait>0?$"{name} za {wait} s":n==0?(spell==Spell.Heal?"Brak rannych na tej linii":"Brak wojska na tej linii"):$"Brakuje {cost-b.magic[0].Mana} many",Skin.Violet);
+        }
+        Skin.Icon(Skin.In(face,14,-1,36,36),name,ready?1:.55f);
+        if(wait>0) Skin.Bold(Skin.In(face,0,0,65,34),wait+" s",18,Skin.White);
+        Skin.Text(Skin.In(face,2,35,61,17),name,12,Skin.Ink);
+    }
+    static void Price(Rect r,int cost,float size,bool enough)
+    {
+        string s=cost.ToString();
+        float w=Skin.Width(s,size)*Skin.U,i=size*1.25f*Skin.U,x=r.center.x-(w+i+2*Skin.U)/2;
+        Skin.Icon(new Rect(x,r.center.y-i/2,i,i),"Zloto");
+        Skin.Text(new Rect(x+i+2*Skin.U,r.y,w+2*Skin.U,r.height),s,size,enough?Skin.Ink:new Color32(168,52,36,255));
+    }
+}

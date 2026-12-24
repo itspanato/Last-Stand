@@ -15,11 +15,11 @@ public static class PrototypeBuild
         BattleChecks.Run();
         Debug.Log("Battle checks passed");
         var android = NamedBuildTarget.Android;
-        PlayerSettings.SetApplicationIdentifier(android,"com.laststand.laneprototype.perki");
-        PlayerSettings.productName = "Last Stand Perki";
+        PlayerSettings.SetApplicationIdentifier(android,"com.laststand.game");
+        PlayerSettings.productName = "Last Stand";
         PlayerSettings.companyName = "Last Stand";
-        PlayerSettings.bundleVersion = "0.1.6";
-        PlayerSettings.Android.bundleVersionCode = 16;
+        PlayerSettings.bundleVersion = "0.2.0";
+        PlayerSettings.Android.bundleVersionCode = 20;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
@@ -37,8 +37,6 @@ public static class PrototypeBuild
         QualitySettings.renderPipeline = pipeline;
         if (!AssetDatabase.IsValidFolder("Assets/Resources"))
             AssetDatabase.CreateFolder("Assets", "Resources");
-        if (!File.Exists("Assets/Resources/Valley.mat"))
-            AssetDatabase.CreateAsset(new Material(Shader.Find("Universal Render Pipeline/Lit")), "Assets/Resources/Valley.mat");
         if (!AssetDatabase.IsValidFolder("Assets/Resources/Units"))
             AssetDatabase.CreateFolder("Assets/Resources", "Units");
         var defaults = UnitStats.Defaults();
@@ -62,7 +60,7 @@ public static class PrototypeBuild
         AssetDatabase.SaveAssets();
         if (Application.isBatchMode) CheckScene();
         Directory.CreateDirectory("../Builds");
-        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.1.6-perki.apk"),BuildTarget.Android, BuildOptions.None);
+        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.2.0.apk"),BuildTarget.Android, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
     }
 

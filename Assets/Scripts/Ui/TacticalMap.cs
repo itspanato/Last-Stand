@@ -1,0 +1,78 @@
+using UnityEngine;
+
+// Minimapa: zdjęcie prawdziwej mapy z naniesionymi wojskami. Jedna tekstura zamiast setek znaczników.
+public sealed class TacticalMap
+{
+    public const float Span=58;
+    const int N=192;
+    Color32[] land, pixels;
+    Texture2D texture;
+    float next;
+    static readonly Color32 Ink=new Color32(43,28,20,255), Light=new Color32(255,250,238,255), Neutral=new Color32(214,200,176,255), Hot=new Color32(200,110,255,255);
+
+    static int Pixel(float value) => Mathf.Clamp(Mathf.RoundToInt((value/Span+.5f)*(N-1)),0,N-1);
+
+    void Dot(float x,float z,float radius,Color32 color)
+    {
+        float a=(x/Span+.5f)*(N-1),b=(z/Span+.5f)*(N-1);
+        for(int j=Mathf.Max(0,Mathf.CeilToInt(b-radius));j<=Mathf.Min(N-1,b+radius);j++)
+            for(int i=Mathf.Max(0,Mathf.CeilToInt(a-radius));i<=Mathf.Min(N-1,a+radius);i++)
+                if((i-a)*(i-a)+(j-b)*(j-b)<=radius*radius) pixels[j*N+i]=color;
+    }
+    void Mark(float x,float z,float radius,Color32 color) { Dot(x,z,radius+1.6f,Ink); Dot(x,z,radius,color); }
+
+    void Paint(Battle b,Camera camera)
+    {
+        if(texture==null)
+        {
+            texture=new Texture2D(N,N,TextureFormat.RGBA32,false) { filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp };
+            land=GameArt.Load().Icon("Minimapa").GetPixels32();
+            pixels=new Color32[N*N];
+        }
+        System.Array.Copy(land,pixels,land.Length);
+        foreach(var f in b.units) Dot(f.x,f.z,2.6f,Ink);
+        foreach(var f in b.units) Dot(f.x,f.z,1.9f,Skin.Side(f.team));
+        for(int t=0;t<4;t++)
+        {
+            if(b.heroes[t].Body!=null) Mark(b.heroes[t].Body.x,b.heroes[t].Body.z,3.4f,Skin.Side(t));
+            for(int l=0;l<3;l++) if(b.gateHp[b.Slot(t,l)]>0) Mark(Battle.GX(t,l),Battle.GZ(t,l),3,Skin.Side(t));
+            Mark(Battle.X(t),Battle.Z(t),8,b.hp[t]>0?(Color32)Skin.Side(t):Neutral);
+        }
+        foreach(var c in b.camps) Mark(c.TentX,c.TentZ,5,c.Contested?Hot:c.Owner<0?Light:(Color32)Skin.Side(c.Owner));
+        var look=camera.transform.forward;
+        var center=camera.transform.position-look*(camera.transform.position.y/look.y);
+        float w=camera.orthographicSize*camera.aspect, h=camera.orthographicSize/Mathf.Abs(look.y);
+        int left=Pixel(center.x-w),right=Pixel(center.x+w),low=Pixel(center.z-h),high=Pixel(center.z+h);
+        for(int k=0;k<2;k++)
+        {
+            for(int x=left;x<=right;x++) pixels[Mathf.Min(N-1,low+k)*N+x]=pixels[Mathf.Max(0,high-k)*N+x]=Light;
+            for(int y=low;y<=high;y++) pixels[y*N+Mathf.Min(N-1,left+k)]=pixels[y*N+Mathf.Max(0,right-k)]=Light;
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply(false);
+    }
+
+    public void Draw(Rect r,Battle b,Camera camera,System.Action<Vector2> jump)
+    {
+        if(Event.current.type==EventType.Repaint)
+        {
+            if(texture==null || Time.unscaledTime>=next)
+            {
+                Paint(b,camera);
+                next=Time.unscaledTime+.1f;
+            }
+            Skin.Fill(Skin.Grow(r,3),Skin.Ink,15);
+            GUI.DrawTexture(r,texture,ScaleMode.StretchToFill,false,0,Color.white,0,12*Skin.U);
+            Skin.Frame(r,Skin.Wood,2,12);
+        }
+        var mouse=Event.current.mousePosition;
+        if(!Skin.Tap(r,out _)) return;
+        jump(new Vector2(((mouse.x-r.x)/r.width-.5f)*Span,(.5f-(mouse.y-r.y)/r.height)*Span));
+        next=0;
+    }
+
+    public void Dispose()
+    {
+        if(texture!=null) Object.Destroy(texture);
+    }
+}

@@ -1,91 +1,91 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 
-public sealed class Prototype : MonoBehaviour
+// Pętla gry: kamera, dotyk i tempo symulacji. Zasady są w Battle, obraz w Battlefield, a ekran w BattleHud.
+public sealed class Prototype : MonoBehaviour, IGame
 {
-    Battle sim;
+    const float Tick=1f/30f, Near=13;
+    Battle sim, demo;
     Battlefield field, duel, board;
     BattleHud hud;
-    readonly UnitCard card = new UnitCard();
-    readonly TacticalMap map = new TacticalMap();
-    bool confirmExit, wasPaused;
-    Vector3 savedFocus;
-    float savedZoom;
-    bool returnView;
-    Vector2 start;
-    bool tap, menu = true;
     Camera cam;
-    Vector3 focus, last;
-    float speed = 1, accumulator;
-    bool paused, dragging, blocked;
+    Vector3 focus, target, last;
+    float zoom=Near, goal=Near;
+    bool gliding, menu=true, confirmExit, wasPaused, dragging, blocked, tap;
+    Vector2 start;
+    float speed=1, accumulator;
+    bool paused;
     int previousTouches, matches;
-    const float Tick = 1f / 30f;
+
+    public Battle Sim => sim;
+    public BattleHud Hud => hud;
+    public Camera View => cam;
+    public bool Paused { get => paused; set => paused=value; }
+    public float Speed { get => speed; set => speed=value; }
+    public bool Wide => goal>Near*1.35f;
 
     void Awake()
     {
-        Application.targetFrameRate = 60;
-        Input.simulateMouseWithTouches = true;
-        cam = GetComponent<Camera>();
-        cam.orthographic = true;
-        cam.nearClipPlane = .3f;
-        cam.farClipPlane = 110;
-        RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(.65f,.69f,.78f);
-        var sun = new GameObject("Sun").AddComponent<Light>();
-        sun.type = LightType.Directional;
-        sun.shadows = LightShadows.Soft;
-        sun.intensity = 1.25f;
-        sun.color = new Color(1,.94f,.82f);
-        sun.transform.rotation = Quaternion.Euler(48,-38,0);
-        RenderSettings.sun = sun;
-        Home();
-        sim = new Battle(UnitProfile.Read());
-        hud = new BattleHud();
-        field = duel = new Battlefield();
-        field.Sync(sim);
-        Debug.Log("Last Stand 0.1.6 ready");
+        Application.targetFrameRate=60;
+        Input.simulateMouseWithTouches=true;
+        cam=GetComponent<Camera>();
+        cam.orthographic=true;
+        cam.nearClipPlane=.3f;
+        cam.farClipPlane=160;
+        cam.clearFlags=CameraClearFlags.SolidColor;
+        cam.backgroundColor=new Color(.53f,.75f,.24f);
+        transform.rotation=Quaternion.Euler(58,0,0);
+        sim=new Battle(UnitProfile.Read());
+        hud=new BattleHud();
+        board=new Battlefield(true);
+        field=board;
+        StartDemo();
+        Debug.Log("Last Stand "+Application.version+" ready");
     }
 
-    void StartBattle(Opening? opponent,bool four)
+    // Tło menu: prawdziwa bitwa czterech stron.
+    void StartDemo()
     {
-        // Rivals switch between two sets of perks, starting with the newest one.
-        sim = new Battle(sim.stats,opponent,four,matches++%2==0);
-        field.ShowMap(false);
-        field = four ? (board ??= new Battlefield(true)) : duel;
-        field.ShowMap(true);
-        hud = new BattleHud();
-        menu = tap = dragging = confirmExit = returnView = false;
+        demo=new Battle(sim.stats,null,true,matches%2==0);
+        demo.Choose(0,Perk.Order);
+        for(int i=0;i<30*24;i++) demo.Step(Tick);
+        board.Snap();
+        gliding=false;
+        zoom=goal=16;
+        Look(new Vector3(-6,0,2));
+    }
+
+    public void Play(Opening? opponent,bool four)
+    {
+        // Rywale mają dwa zestawy perków i grają nimi na zmianę.
+        sim=new Battle(sim.stats,opponent,four,matches++%2==0);
+        demo=null;
+        field=four ? board : duel ??= new Battlefield();
+        field.Snap();
+        hud.Dispose();
+        hud=new BattleHud();
+        Skin.Forget();
+        menu=tap=dragging=confirmExit=false;
         previousTouches=0;
-        blocked=false;
-        paused = four || opponent.HasValue;
-        speed = 1;
-        accumulator = 0;
-        Home();
-        field.Sync(sim);
+        blocked=true;
+        paused=four || opponent.HasValue;
+        speed=1;
+        accumulator=0;
+        gliding=false;
+        zoom=goal=sim.four?18:Mathf.Clamp(20/cam.aspect,8,14);
+        Look(sim.four?Vector3.zero:new Vector3(0,0,1));
     }
-
-    void OnDestroy() => map.Dispose();
-
-    void Restart() => StartBattle(sim.opponent,sim.four);
-
-    void RequestMenu()
+    void OnDestroy() => hud.Dispose();
+    public void Restart() => Play(sim.opponent,sim.four);
+    public void Leave() { menu=true; confirmExit=false; hud.Dispose(); hud=new BattleHud(); field=board; StartDemo(); }
+    public void Menu()
     {
-        if(sim.Choosing || sim.Ended || sim.economies==null)
-        {
-            menu=true;
-            return;
-        }
+        if(sim.Choosing || sim.Ended || sim.economies==null) { Leave(); return; }
         wasPaused=paused;
         paused=true;
         confirmExit=true;
         tap=dragging=false;
     }
-
-    void CancelExit()
-    {
-        confirmExit=false;
-        paused=wasPaused;
-    }
+    public void Resume() { confirmExit=false; paused=wasPaused; }
 
     void OnApplicationPause(bool suspended)
     {
@@ -96,229 +96,177 @@ public sealed class Prototype : MonoBehaviour
         accumulator=0;
     }
 
-    void Jump(Vector2 point)
+    // ── Kamera ──────────────────────────────────────────────────────────
+    float Slope => Mathf.Sin(58*Mathf.Deg2Rad);
+    // Najdalszy widok nigdy nie pokazuje końca świata.
+    float Far => Mathf.Min(sim.four||menu?25:20,(GameArt.Width/2-2)/cam.aspect,(GameArt.Depth/2-2)*Slope);
+    void Look(Vector3 p)
     {
-        returnView=false;
-        focus=new Vector3(point.x,0,point.y);
-        cam.orthographicSize=Mathf.Min(12,cam.orthographicSize);
-        Move(Vector3.zero);
+        zoom=Mathf.Clamp(zoom,5,Far);
+        float x=GameArt.Width/2-zoom*cam.aspect-1, z=GameArt.Depth/2-zoom/Slope-1;
+        bool four=sim.four||menu;
+        x=Mathf.Clamp(x,0,four?27:20); z=Mathf.Clamp(z,0,four?26:12);
+        focus=new Vector3(Mathf.Clamp(p.x,-x,x),0,Mathf.Clamp(p.z,-z,z));
+        cam.orthographicSize=zoom;
+        transform.position=focus-transform.forward*70;
     }
-
-    void Home()
+    // Płynny przelot. Dotknięcie mapy od razu oddaje kamerę graczowi.
+    void Fly(float x,float z,float size)
     {
-        if(returnView)
-        {
-            returnView=false;
-            focus=savedFocus;
-            cam.orthographicSize=savedZoom;
-            Move(Vector3.zero);
-            return;
-        }
-        if(sim?.four==true) { Visit(-1); return; }
-        focus = new Vector3(0,0,sim?.economies == null ? 3.3f : 0);
-        cam.orthographicSize = Mathf.Clamp(21 / cam.aspect,10,16);
-        transform.rotation = Quaternion.Euler(53,-16,0);
-        Move(Vector3.zero);
+        target=new Vector3(x,0,z);
+        goal=Mathf.Min(size,Far);
+        gliding=true;
     }
-
-    void Visit(int t)
+    public void Base()
     {
-        returnView=false;
-        if(t>=6 && t<10 && sim.four)
-        {
-            var c=sim.camps[t-6];
-            focus=new Vector3(c.x,0,c.z+2);
-            cam.orthographicSize=12;
-            Move(Vector3.zero);
-            return;
-        }
-        if(t==5 && sim.heroes[0].Body!=null)
-        {
-            var f=sim.heroes[0].Body;
-            focus=new Vector3(f.x,0,f.z);
-            cam.orthographicSize=8;
-            Move(Vector3.zero);
-            return;
-        }
-        transform.rotation=Quaternion.Euler(58,0,0);
-        cam.orthographicSize=t<0?37:13;
-        focus=t<0?new Vector3(0,0,3):t==4?Vector3.zero:
-            new Vector3(Battle.X(t)*.83f,0,Battle.Z(t)*.83f+1);
-        Move(Vector3.zero);
+        if(sim.four) Fly(Battle.X(0)*.74f,Battle.Z(0)*.74f,Near);
+        else Fly(-8,1,10);
     }
-
-    void FocusBase()
+    public void Rival(int t)
     {
-        if(sim.four)
-        {
-            if(!returnView) { savedFocus=focus; savedZoom=cam.orthographicSize; }
-            Visit(0);
-            returnView=true;
-            return;
-        }
-        focus = new Vector3(-10,0,1);
-        cam.orthographicSize = 8;
-        Move(Vector3.zero);
+        // Szuflada zasłania prawą stronę, więc cel ląduje na lewo od środka.
+        if(sim.four) Fly(Battle.X(t)*.9f+5,Battle.Z(t)*.88f,Near); else Fly(12,1,10);
     }
-
-    void Move(Vector3 delta)
+    public void Front(int l)
     {
-        focus += delta;
-        if(sim?.four==true)
-        {
-            focus.x=Mathf.Clamp(focus.x,-23,23);
-            focus.z=Mathf.Clamp(focus.z,-23,23);
-        }
-        else
-        {
-            focus.x = Mathf.Clamp(focus.x,-15,15);
-            focus.z = Mathf.Clamp(focus.z,-7,7);
-        }
-        transform.position = focus - transform.forward * (sim?.four==true?60:39);
+        if(sim.four) Fly((Battle.X(0)+Battle.GX(0,l))*.5f+5,(Battle.Z(0)+Battle.GZ(0,l))*.5f+1,11); else Fly(-6,1,10);
     }
+    public void CampAt(int i) => Fly(sim.camps[i].TentX*.96f+5,sim.camps[i].TentZ*.96f,11);
+    public void HeroView() { var f=sim.heroes[0].Body; if(f!=null) Fly(f.x,f.z,9); }
+    public void Jump(Vector2 p) => Fly(p.x,p.y,Mathf.Min(goal,Near));
+    public void Overview() { if(Wide) Base(); else Fly(0,0,25); }
 
     Vector3 Ground(Vector2 pos)
     {
-        Ray ray = cam.ScreenPointToRay(pos);
-        return ray.origin - ray.direction * (ray.origin.y / ray.direction.y);
+        var ray=cam.ScreenPointToRay(pos);
+        return ray.origin-ray.direction*(ray.origin.y/ray.direction.y);
     }
-
     void Zoom(float ratio,Vector2 point)
     {
-        var before = Ground(point);
-        cam.orthographicSize = Mathf.Clamp(cam.orthographicSize * ratio,4,sim.four?38:Mathf.Min(25.5f,45/cam.aspect));
-        Move(before - Ground(point));
+        gliding=false;
+        var before=Ground(point);
+        zoom=goal=Mathf.Clamp(zoom*ratio,5,Far);
+        cam.orthographicSize=zoom;
+        Look(focus+before-Ground(point));
+    }
+    void Drag(Vector2 from,Vector2 to)
+    {
+        gliding=false; goal=zoom;
+        Look(focus+Ground(from)-Ground(to));
     }
 
-    bool Blocks(Vector2 p) => hud.Blocks(p) || (sim.selected!=null && card.Blocks(p));
-
+    // ── Dotyk mapy ──────────────────────────────────────────────────────
+    bool Near2(Vector3 world,Vector2 p,ref float best)
+    {
+        float d=Vector2.Distance(cam.WorldToScreenPoint(world),p);
+        if(d>=best) return false;
+        best=d;
+        return true;
+    }
     void Pick(Vector2 p)
     {
-        if(sim.four)
+        // Najpierw żołnierz dokładnie pod palcem, potem budynek, na końcu żołnierz w pobliżu.
+        float reach=Screen.height*.05f;
+        Fighter nearest=null;
+        foreach(var f in sim.units)
+            if(Near2(new Vector3(f.x,f.stats.flying?1.9f:.6f,f.z),p,ref reach)) nearest=f;
+        if(sim.economies!=null && !(nearest!=null && reach<Screen.height*.02f))
         {
-            float best = Mathf.Max(Screen.height*.031f,Screen.height/cam.orthographicSize);
-            for(int i=0;i<4;i++)
-            {
-                var c=sim.camps[i];
-                var tent=new Vector3(c.TentX,1,c.TentZ);
-                if(Vector2.Distance(cam.WorldToScreenPoint(tent),p)<best)
-                {
-                    sim.selected=null;
-                    hud.OpenCamps();
-                    return;
-                }
-            }
+            float size=Mathf.Max(Screen.height*.05f,Screen.height/zoom*1.05f);
             int pick=-1;
-            for(int l=0;l<=3;l++)
-            {
-                var point=l==3?new Vector3(Battle.X(0),2,Battle.Z(0)):
-                    new Vector3(Battle.GX(0,l),1,Battle.GZ(0,l));
-                float distance=Vector2.Distance(cam.WorldToScreenPoint(point),p);
-                if(distance<best) { best=distance; pick=l; }
-            }
+            for(int l=0;l<sim.Lanes;l++)
+                if(Near2(sim.four?new Vector3(Battle.GX(0,l),.8f,Battle.GZ(0,l)):Battlefield.BarracksCenter,p,ref size)) pick=l;
+            for(int t=0;t<sim.Sides;t++)
+                if(sim.hp[t]>0 && Near2(sim.four?new Vector3(Battle.X(t),1.6f,Battle.Z(t)):new Vector3(t==0?-14:14,1.6f,0),p,ref size)) pick=10+t;
+            if(sim.four) for(int i=0;i<4;i++)
+                if(Near2(new Vector3(sim.camps[i].TentX,.8f,sim.camps[i].TentZ),p,ref size)) pick=20;
             if(pick>=0)
             {
-                if(pick<3) sim.lane=pick;
                 sim.selected=null;
-                hud.SelectShop(pick==3?0:1);
+                if(pick<10) { sim.lane=pick; hud.OpenGate(); }
+                else if(pick==10) hud.OpenCastle();
+                else if(pick<20) hud.OpenRival(pick-10);
+                else hud.OpenCamps();
                 return;
             }
         }
-        float radius = Screen.height * .045f;
-        Fighter nearest = null;
-        foreach (var f in sim.units)
-        {
-            Vector2 point = cam.WorldToScreenPoint(new Vector3(f.x,.65f,f.z));
-            float d = Vector2.Distance(point,p);
-            if (d>=radius) continue;
-            nearest=f;
-            radius=d;
-        }
+        hud.Close();
         sim.selected=nearest;
-        if (sim.economies != null)
-        {
-            int shop = -1;
-            if (!sim.four && nearest == null)
-            {
-                float reach = Mathf.Max(Screen.height*.046f, Screen.height/cam.orthographicSize);
-                if (Vector2.Distance(p,cam.WorldToScreenPoint(new Vector3(-14,2,0))) < reach*1.25f) shop=0;
-                else if (Vector2.Distance(p,cam.WorldToScreenPoint(Battlefield.BarracksCenter)) < reach) shop=1;
-            }
-            hud.SelectShop(shop);
-        }
     }
 
     void CameraControls()
     {
-        int n = Input.touchCount;
-        if (n > 0)
+        int n=Input.touchCount;
+        if(n>0)
         {
-            Touch a = Input.GetTouch(0);
-            if (previousTouches == 0)
+            var a=Input.GetTouch(0);
+            if(previousTouches==0)
             {
-                blocked = Blocks(a.position);
-                start = a.position;
-                tap = !blocked && !hud.Expanded;
+                blocked=hud.Blocks(a.position);
+                start=a.position;
+                tap=!blocked && !hud.Expanded;
             }
-            if ((start-a.position).magnitude > Screen.height*.015f) tap=false;
-            if (n >= 2)
+            if((start-a.position).magnitude>Screen.height*.02f) tap=false;
+            if(n>=2)
             {
-                Touch b = Input.GetTouch(1);
+                var c=Input.GetTouch(1);
                 tap=false;
-                if (b.phase == TouchPhase.Began) blocked |= Blocks(b.position);
-                var delta = a.position - b.position;
-                if (!blocked && previousTouches == 2 && delta.magnitude > 12)
-                    Zoom((delta - a.deltaPosition + b.deltaPosition).magnitude / delta.magnitude,
-                        (a.position+b.position)*.5f);
+                if(c.phase==TouchPhase.Began) blocked|=hud.Blocks(c.position);
+                var delta=a.position-c.position;
+                if(!blocked && previousTouches==2 && delta.magnitude>12)
+                    Zoom((delta-a.deltaPosition+c.deltaPosition).magnitude/delta.magnitude,(a.position+c.position)*.5f);
             }
-            else if (tap && a.phase == TouchPhase.Ended) Pick(a.position);
-            else if (!blocked && !tap && previousTouches == 1 && a.phase == TouchPhase.Moved)
-                Move(Ground(a.position-a.deltaPosition)-Ground(a.position));
+            else if(tap && a.phase==TouchPhase.Ended) Pick(a.position);
+            else if(!blocked && !tap && previousTouches==1 && a.phase==TouchPhase.Moved) Drag(a.position-a.deltaPosition,a.position);
         }
-        else if (!Application.isMobilePlatform)
+        else if(!Application.isMobilePlatform)
         {
-            var mouse = Input.mousePosition;
-            if (Input.GetMouseButtonDown(0)) { dragging = !Blocks(mouse); last = mouse; start = mouse; tap=dragging && !hud.Expanded; }
-            if (Vector2.Distance(start,mouse)>Screen.height*.015f) tap=false;
-            if (tap && Input.GetMouseButtonUp(0)) Pick(mouse);
-            if (dragging && Input.GetMouseButton(0)) Move(Ground(last)-Ground(mouse));
-            else dragging = false;
-            last = mouse;
-            if (Input.mouseScrollDelta.y != 0 && !Blocks(mouse))
-                Zoom(Mathf.Pow(.88f,Input.mouseScrollDelta.y),mouse);
+            var mouse=Input.mousePosition;
+            if(Input.GetMouseButtonDown(0)) { dragging=!hud.Blocks(mouse); last=mouse; start=mouse; tap=dragging && !hud.Expanded; }
+            if(Vector2.Distance(start,mouse)>Screen.height*.02f) tap=false;
+            if(tap && Input.GetMouseButtonUp(0)) Pick(mouse);
+            if(dragging && Input.GetMouseButton(0)) { if(mouse!=last) Drag(last,mouse); }
+            else dragging=false;
+            last=mouse;
+            if(Input.mouseScrollDelta.y!=0 && !hud.Blocks(mouse)) Zoom(Mathf.Pow(.88f,Input.mouseScrollDelta.y),mouse);
         }
-        previousTouches = n;
+        previousTouches=n;
     }
 
     void Update()
     {
-        if (menu) return;
-        if(Input.GetKeyDown(KeyCode.Escape))
+        if(menu)
         {
-            if(confirmExit) CancelExit();
-            else RequestMenu();
+            Run(demo,1);
+            if(demo.Ended || demo.elapsed>420) StartDemo();
+            float t=Time.unscaledTime*.05f;
+            Look(new Vector3(-7+7*Mathf.Sin(t),0,2+7*Mathf.Sin(t*1.7f)));
+            field.Sync(demo,accumulator/Tick);
             return;
         }
-        if(confirmExit) return;
-        if (!sim.Choosing) CameraControls();
-        if (!paused && !sim.Ended)
+        if(Input.GetKeyDown(KeyCode.Escape)) { if(confirmExit) Resume(); else { Menu(); if(menu) return; } }
+        if(!sim.Choosing && !confirmExit) CameraControls();
+        if(gliding)
         {
-            accumulator += Mathf.Min(.12f,Time.unscaledDeltaTime) * speed;
-            while (accumulator >= Tick)
-            {
-                sim.Step(Tick);
-                accumulator -= Tick;
-            }
+            float k=1-Mathf.Exp(-9*Mathf.Min(.05f,Time.unscaledDeltaTime));
+            zoom=Mathf.Lerp(zoom,goal,k);
+            Look(Vector3.Lerp(focus,target,k));
+            if(Mathf.Abs(zoom-goal)<.02f && (focus-target).sqrMagnitude<.001f) gliding=false;
         }
-        field.Sync(sim);
+        else Look(focus);
+        if(!paused && !confirmExit && !sim.Ended) Run(sim,speed);
+        field.Sync(sim,accumulator/Tick);
+    }
+    void Run(Battle battle,float rate)
+    {
+        accumulator+=Mathf.Min(.12f,Time.unscaledDeltaTime)*rate;
+        while(accumulator>=Tick) { battle.Step(Tick); accumulator-=Tick; }
     }
 
     void OnGUI()
     {
-        if (menu) { hud.Menu(StartBattle); return; }
-        if(confirmExit) { hud.ConfirmExit(CancelExit,Restart,()=>menu=true); return; }
-        hud.Draw(sim, ref speed, ref paused, Home, FocusBase, Visit, RequestMenu, Restart, returnView);
-        if (!menu && !confirmExit) hud.Overview(sim,map,cam,Jump);
-        if (!hud.Expanded) card.Draw(sim);
+        if(menu) hud.Menu(this);
+        else if(confirmExit) hud.ConfirmExit(this);
+        else hud.Draw(this);
     }
 }

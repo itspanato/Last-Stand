@@ -1,0 +1,351 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Obraz bitwy. Mapa pochodzi z prefabu MapLayout, budynki i wojsko z GameArt. Nic tu nie zmienia zasad gry.
+public sealed class Battlefield
+{
+    static readonly Color32[] Sides={ new Color32(48,132,240,255),new Color32(230,62,52,255),new Color32(250,166,30,255),new Color32(38,184,112,255),new Color32(240,232,214,255) };
+    static readonly Color32 Gold=new Color32(255,205,72,255), Ink=new Color32(43,28,20,255), White=new Color32(255,250,236,255),
+        Mint=new Color32(120,246,170,255), Violet=new Color32(182,112,255,255), Sky=new Color32(120,200,255,255);
+    public static Color32 Side(int t) => Sides[t<0?4:t];
+    static readonly string[] Levels={ "I","II","III","IV" };
+    static readonly string[] Troops={ "Piechur","Lucznik","Ciezka","Mag","Gryf","Straznik","Halabardnik","Rycerz","Kusznik","Kaplan" };
+    static readonly float[] Heights={ 1.5f,1.5f,1.75f,1.8f,3.0f,2.3f,1.75f,2.2f,1.5f,1.75f };
+    public static readonly Vector3 BarracksCenter=new Vector3(-Battle.GateX,1,Battle.GateZ+1.15f);
+    const float Size=.74f, Stride=1.15f, Altitude=1.35f, Guard=24;
+
+    struct Prop { public GameArt.Model model; public Matrix4x4 matrix; public Vector3 at; public float reach,shadow; public int team; }
+    sealed class View
+    {
+        public Vector3 from,to;
+        public float yaw,stride,strike,seen,lastAttack,moving;
+        public int stamp;
+    }
+    sealed class Building { public int look=-1; public float changed=-10; }
+
+    readonly GameArt art;
+    readonly bool four;
+    readonly Stage scenery, stage;
+    readonly Brush marks, overlay;
+    readonly List<Prop> props=new List<Prop>(), sails=new List<Prop>();
+    readonly GameArt.Model[] troops=new GameArt.Model[Troops.Length], castles=new GameArt.Model[4], gates=new GameArt.Model[4];
+    readonly GameArt.Model tent, gateRuin, castleRuin, arrow, orb, coin;
+    readonly Building[] keep=new Building[4], camp=new Building[4], barracks=new Building[12];
+    readonly Dictionary<int,View> views=new Dictionary<int,View>(256);
+    readonly List<int> gone=new List<int>();
+    readonly int[] owners={ 0,1,2,3 };
+    bool shown=true, stale=true;
+    Vector4 lens;
+    float lastTime=-1, clock;
+    int stamp;
+
+    public void ShowMap(bool active) => shown=active;
+    // Nowa bitwa na tej samej mapie.
+    public void Snap()
+    {
+        views.Clear();
+        lastTime=-1;
+        foreach(var b in keep) b.look=-1;
+        foreach(var b in camp) b.look=-1;
+        foreach(var b in barracks) b.look=-1;
+    }
+
+    public Battlefield(bool four=false)
+    {
+        this.four=four;
+        art=GameArt.Load();
+        if(!art) throw new System.Exception("Brak Resources/GameArt.asset: uruchom Last Stand › Assety › Importuj modele");
+        scenery=new Stage(art); stage=new Stage(art);
+        marks=new Brush(art.marks); overlay=new Brush(art.overlay);
+        for(int i=0;i<Troops.Length;i++) troops[i]=art[Troops[i]];
+        for(int i=0;i<4;i++) { castles[i]=art["Zamek-"+Levels[i]]; gates[i]=art["Koszary-"+Levels[i]]; keep[i]=new Building(); camp[i]=new Building(); }
+        for(int i=0;i<12;i++) barracks[i]=new Building();
+        tent=art["Oboz"]; gateRuin=art["Ruiny-Koszary"]; castleRuin=art["Ruiny-Zamek"]; arrow=art["Strzala"]; orb=art["Kula-Magii"]; coin=art["Ikona-Zloto"];
+
+        var byMesh=new Dictionary<Mesh,GameArt.Model>();
+        foreach(var m in art.models) byMesh[m.mesh]=m;
+        foreach(var p in (four?art.four:art.duel).GetComponentsInChildren<MapProp>(true))
+        {
+            // Można dołożyć do mapy także obcy model: wystarczy siatka z jednym materiałem i MapProp.
+            var mesh=p.GetComponent<MeshFilter>().sharedMesh;
+            if(!byMesh.TryGetValue(mesh,out var model))
+                byMesh[mesh]=model=new GameArt.Model { name=mesh.name,mesh=mesh,material=p.GetComponent<MeshRenderer>().sharedMaterial };
+            var matrix=p.transform.localToWorldMatrix;
+            float size=matrix.lossyScale.x;
+            var prop=new Prop { model=model,matrix=matrix,at=p.transform.position,reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
+            (model.name=="Mlyn-Smigla"?sails:props).Add(prop);
+        }
+    }
+
+    static float Turn(Vector3 d) => Mathf.Atan2(-d.x,-d.z)*Mathf.Rad2Deg;
+
+    // alpha: ile minęło od ostatniego kroku symulacji do następnego, od 0 do 1.
+    public void Sync(Battle b,float alpha=1)
+    {
+        if(!shown) return;
+        var cam=Camera.main;
+        if(!cam) return;
+        clock+=Mathf.Min(.1f,Time.unscaledDeltaTime);
+        Stage.Lens(cam);
+        Vector3 right=cam.transform.right, up=cam.transform.up;
+        var view=new Rect();
+        var c=cam.transform.position; var f=cam.transform.forward;
+        c-=f*(c.y/f.y);
+        view.width=2*cam.orthographicSize*cam.aspect;
+        view.height=2*cam.orthographicSize/Mathf.Abs(f.y);
+        view.center=new Vector2(c.x,c.z);
+
+        marks.Clear(); overlay.Clear(); stage.Begin();
+        for(int t=0;t<b.Sides;t++)
+        {
+            int own=b.hp[t]>0?t:4;
+            if(owners[t]!=own) { owners[t]=own; stale=true; }
+        }
+        Scenery(view);
+        foreach(var s in sails)
+            if(Sees(view,s.at,s.reach)) stage.Draw(s.model,s.matrix*Matrix4x4.Rotate(Quaternion.Euler(0,0,clock*24)));
+        Buildings(b,right,up,view);
+        if(four) for(int i=0;i<4;i++) CampSite(b.camps[i],camp[i],right,up);
+        Units(b,Mathf.Clamp01(alpha),right,up,cam,view);
+        Shots(b,right,up);
+        Impacts(b,right,up);
+        Graphics.RenderMesh(new RenderParams(four?art.groundFour:art.groundDuel) { worldBounds=new Bounds(Vector3.zero,Vector3.one*400) },art.ground,0,Matrix4x4.identity);
+        scenery.Render(); stage.Render(); marks.Render(); overlay.Render();
+    }
+
+    static bool Sees(in Rect v,Vector3 p,float reach) =>
+        p.x>v.xMin-reach && p.x<v.xMax+reach && p.z>v.yMin-reach*1.8f && p.z<v.yMax+reach;
+
+    // Drzewa i chaty liczą się na nowo dopiero po ruchu kamery.
+    void Scenery(in Rect view)
+    {
+        var now=new Vector4(view.x,view.y,view.width,view.height);
+        if(!stale && now==lens) return;
+        lens=now; stale=false;
+        scenery.Begin();
+        foreach(var p in props)
+        {
+            if(!Sees(view,p.at,p.reach)) continue;
+            scenery.Draw(p.model,p.matrix,p.team<0?4:owners[p.team]);
+            if(p.shadow>0) scenery.Shadow(p.at.x,p.at.z,p.shadow);
+        }
+    }
+
+    // Nowy poziom budynku wskakuje z lekkim odbiciem.
+    float Pop(Building b,int look)
+    {
+        if(b.look!=look) { b.changed=b.look<0?-10:clock; b.look=look; }
+        float t=(clock-b.changed)/.45f;
+        return t>=1 ? 1 : 1-.45f*(1-t)*(1-t)*Mathf.Cos(t*7);
+    }
+    public static int CastleLevel(Battle b,int t)
+    {
+        if(b.economies==null) return 1;
+        var e=b.economies[t];
+        int n=e.Market+e.Tech(Upgrade.Melee)+e.Tech(Upgrade.Ranged)+e.Tech(Upgrade.Magic)+e.Armor+e.Walls+e.Tech(Upgrade.Guards);
+        return n>=16?3:n>=9?2:n>=4?1:0;
+    }
+    void Place(GameArt.Model m,float x,float z,int team,float scale,float shadow)
+    {
+        stage.Draw(m,Matrix4x4.TRS(new Vector3(x,0,z),Quaternion.identity,new Vector3(2-scale,scale,2-scale)),team);
+        stage.Shadow(x,z,shadow);
+    }
+    void Buildings(Battle b,Vector3 right,Vector3 up,in Rect view)
+    {
+        for(int t=0;t<b.Sides;t++)
+        {
+            float x=four?Battle.X(t):t==0?-14:14,z=four?Battle.Z(t):0;
+            bool live=b.hp[t]>0;
+            int level=CastleLevel(b,t);
+            if(Sees(view,new Vector3(x,0,z),6))
+            {
+                Place(live?castles[level]:castleRuin,x,z,live?t:4,Pop(keep[t],live?level:9),live?2.9f:0);
+                if(live) overlay.Bar(new Vector3(x,0,z)+up*(5.2f+.35f*level),right*2.1f,up*.2f,b.hp[t]/(float)b.CastleMax(t),Sides[t]);
+            }
+            if(b.economies==null) continue;
+            for(int l=0;l<b.Lanes;l++)
+            {
+                int i=b.Slot(t,l);
+                float gx=four?Battle.GX(t,l):t==0?BarracksCenter.x:-BarracksCenter.x,gz=four?Battle.GZ(t,l):BarracksCenter.z;
+                if(!Sees(view,new Vector3(gx,0,gz),4)) continue;
+                bool stands=b.gateHp[i]>0;
+                int rank=Mathf.Clamp(b.economies[t].Level(l)-1,0,3);
+                Place(stands?gates[rank]:gateRuin,gx,gz,live?t:4,Pop(barracks[i],stands?rank:9),stands?1.75f:0);
+                int max=b.BarracksMax(t);
+                if(stands && b.gateHp[i]<max) overlay.Bar(new Vector3(gx,0,gz)+up*3.1f,right*1.25f,up*.13f,b.gateHp[i]/(float)max,Sides[t]);
+                if(four && t==0 && l==b.lane && live) marks.Ring(gx,gz,2.35f+.06f*Mathf.Sin(clock*4),.17f,Gold,.035f);
+            }
+        }
+    }
+
+    void CampSite(Camp c,Building pop,Vector3 right,Vector3 up)
+    {
+        Place(tent,c.TentX,c.TentZ,c.Owner<0?4:c.Owner,Pop(pop,c.Owner+1),1.7f);
+        var tint=c.Contested?Violet:Side(c.Owner);
+        marks.Ring(c.x,c.z,Camp.Radius,.13f,tint,.03f,1,2);
+        if(c.Challenger>=0) marks.Ring(c.x,c.z,Camp.Radius+.12f,.36f,Sides[c.Challenger],.035f,c.Progress/(float)Camp.CaptureTicks);
+        if(c.Owner>=0 && !c.Contested && c.Challenger<0 && c.Payment<24)
+        {
+            float t=c.Payment/24f;
+            stage.Draw(coin,Matrix4x4.TRS(new Vector3(c.TentX,2.9f+t*1.1f,c.TentZ),Quaternion.Euler(20,0,0),Vector3.one*(.55f*Mathf.Sin(Mathf.PI*Mathf.Sqrt(t)))));
+        }
+    }
+
+    void Units(Battle b,float alpha,Vector3 right,Vector3 up,Camera cam,in Rect view)
+    {
+        float dt=b.elapsed-lastTime;
+        bool step=dt!=0;
+        if(dt<0) { views.Clear(); dt=0; }
+        dt=Mathf.Min(dt,.25f);
+        lastTime=b.elapsed;
+        stamp++;
+        float zoom=Mathf.Clamp(cam.orthographicSize/13f,.85f,1.7f), frame=Mathf.Min(.1f,Time.unscaledDeltaTime);
+        foreach(var f in b.units)
+        {
+            if(f.hp<=0) continue;
+            var pos=new Vector3(f.x,0,f.z);
+            float side=f.team==0?-90:90;
+            if(!views.TryGetValue(f.id,out var v))
+                views[f.id]=v=new View { from=pos,to=pos,stride=f.id*.37f%1,strike=9,yaw=four?Turn(Dir(f.yaw)):side };
+            v.stamp=stamp;
+            if(step)
+            {
+                v.from=v.to; v.to=pos;
+                float moved=(v.to-v.from).magnitude;
+                if(moved>1.5f) v.from=pos; else v.stride+=moved/(Stride*Size);
+                v.moving=moved>.0015f*dt*30 ? .12f : v.moving-dt;
+                v.strike+=dt;
+                if(f.attack>v.lastAttack) v.strike=0;
+                v.lastAttack=f.attack;
+            }
+            float want=four?Turn(Dir(f.yaw)):side;
+            v.yaw=Mathf.LerpAngle(v.yaw,want,1-Mathf.Exp(-12*frame));
+            pos=Vector3.Lerp(v.from,v.to,alpha);
+            if(!Sees(view,pos,2)) continue;
+
+            var m=troops[f.Model];
+            bool hero=f.kind==Hero.Kind, flying=f.stats.flying, big=f.kind==2 || hero || flying;
+            float shot=m.hit+v.strike*30, aim=m.hit-f.cooldown*30;
+            int pose=v.moving>0 || flying && shot>=m.frames-1 ? (int)(Mathf.Repeat(flying?b.elapsed*1.1f+f.id*.37f:v.stride,1)*m.walk) : (int)Guard;
+            if(v.moving<=0)
+            {
+                if(shot<m.frames-1) pose=(int)shot;
+                else if(f.targetId!=-1 && aim>Guard && aim<m.hit) pose=(int)aim;
+            }
+            float lift=flying?Altitude+.12f*Mathf.Sin(3*b.elapsed+f.id):0;
+            pos.y=lift;
+            stage.Draw(m,Matrix4x4.TRS(pos,Quaternion.Euler(0,v.yaw,0),Vector3.one*Size),f.team,Mathf.Clamp(pose,0,m.frames-1),Mathf.Clamp01(f.hit*.8f));
+            stage.Shadow(pos.x,pos.z,flying?.75f:hero?.62f:f.Knight?.7f:big?.5f:.38f);
+            pos.y=0;
+
+            if(hero)
+            {
+                marks.Ring(pos.x,pos.z,.92f,.13f,Gold,.03f);
+                if(f.perk==Perk.Banner)
+                {
+                    var soft=Sides[f.team]; soft.a=150;
+                    marks.Ring(pos.x,pos.z,Battle.BannerRadius,.12f,soft,.028f,1,3);
+                }
+            }
+            bool selected=b.selected==f;
+            if(selected)
+            {
+                float r=.86f+.05f*Mathf.Sin(6*clock);
+                marks.Ring(pos.x,pos.z,r+.07f,.27f,Ink,.04f);
+                marks.Ring(pos.x,pos.z,r,.14f,Mint,.045f);
+            }
+            if(f.Fortified) marks.Ring(pos.x,pos.z,.66f,.1f,Sky,.035f);
+            if(f.buff>0) marks.Ring(pos.x,pos.z,.6f,.1f,Gold,.036f,1,3);
+            if(f.slow>0) marks.Disc(pos.x,pos.z,.5f,new Color32(170,226,255,150));
+            float height=Heights[f.Model];
+            var head=pos+up*height;
+            if(f.stun>0)
+                for(int i=0;i<3;i++)
+                {
+                    float a=clock*5+i*2.1f;
+                    overlay.Face(head+right*(.32f*Mathf.Cos(a))+up*(.1f*Mathf.Sin(a)+.05f),right*.07f,up*.07f,Gold);
+                }
+            if(f.healFlash>0)
+            {
+                var cross=head+up*(.5f*(1-f.healFlash))+right*.3f;
+                overlay.Face(cross,right*.18f,up*.06f,Mint);
+                overlay.Face(cross,right*.06f,up*.18f,Mint);
+            }
+            if(f.buff>0)
+            {
+                float rise=Mathf.Repeat(clock*1.4f+f.id*.3f,1);
+                overlay.Face(pos+right*.4f+up*(.3f+rise),right*.045f,up*.11f*(1-rise),Gold);
+            }
+            if(hero || selected || f.hp<f.stats.maxHp)
+                overlay.Bar(head,right*(hero?.72f:big?.46f:.36f)*zoom,up*(hero?.085f:.055f)*zoom,f.hp/(float)Mathf.Max(1,f.stats.maxHp),Sides[f.team]);
+        }
+        if(stamp%120!=0) return;
+        gone.Clear();
+        foreach(var pair in views) if(pair.Value.stamp<stamp-60) gone.Add(pair.Key);
+        foreach(int id in gone) views.Remove(id);
+    }
+    static Vector3 Dir(float yaw) => new Vector3(Mathf.Cos(yaw*Mathf.Deg2Rad),0,-Mathf.Sin(yaw*Mathf.Deg2Rad));
+
+    void Shots(Battle b,Vector3 right,Vector3 up)
+    {
+        foreach(var s in b.shots)
+        {
+            float p=Mathf.Clamp01(s.progress);
+            bool magic=s.kind==3;
+            float end=s.target?.stats.flying==true?Altitude+.5f:.65f, start=s.tower?3.4f:magic?1.25f:.8f, arc=s.tower?.5f:magic?.6f:1.2f;
+            var at=new Vector3(s.x,Mathf.Lerp(start,end,p)+4*p*(1-p)*arc,s.z);
+            var way=new Vector3((s.target?.x??s.tx)-s.x,0,(s.target?.z??s.tz)-s.z);
+            if(way.sqrMagnitude<.0001f) way=Vector3.right*(s.team==0?1:-1);
+            float left=way.magnitude;
+            way/=left;
+            if(magic)
+            {
+                float size=(s.empowered?1.35f:.95f)*(1+.08f*Mathf.Sin(clock*30));
+                stage.Draw(orb,Matrix4x4.TRS(at,Quaternion.Euler(0,clock*300,0),Vector3.one*size),s.team);
+                for(int i=1;i<4;i++) overlay.Face(at-way*(.2f*i),right*(.1f-.022f*i),up*(.1f-.022f*i),new Color32(214,170,255,(byte)(200-45*i)));
+            }
+            else
+            {
+                way.y=((end-start)+4*(1-2*p)*arc)/Mathf.Max(1,left/Mathf.Max(.05f,1-p));
+                stage.Draw(arrow,Matrix4x4.TRS(at,Quaternion.LookRotation(-way),Vector3.one),s.team);
+            }
+        }
+    }
+
+    void Impacts(Battle b,Vector3 right,Vector3 up)
+    {
+        foreach(var e in b.impacts)
+        {
+            float life=Mathf.Clamp01(e.life), age=1-life;
+            if(life<=0) continue;
+            if(e.death)
+            {
+                float back=e.team==0?-1:1, fall=Mathf.Min(1,age*2.2f);
+                var turn=four?Quaternion.Euler(0,Turn(new Vector3(Battle.X(e.team)<0?1:-1,0,Battle.Z(e.team)<0?1:-1)),0):Quaternion.Euler(0,e.team==0?-90:90,0);
+                var at=new Vector3(e.x+(four?0:back*age*.4f),.2f*Mathf.Sin(fall*Mathf.PI)-Mathf.Max(0,age-.6f)*.5f,e.z);
+                var m=troops[e.kind];
+                stage.Draw(m,Matrix4x4.TRS(at,turn*Quaternion.Euler(80*fall,0,0),Vector3.one*Size*Mathf.Min(1,life*3)),e.team,Mathf.Min((int)Guard,m.frames-1),.45f*life);
+                for(int i=0;i<4;i++)
+                {
+                    float a=i*1.57f+e.x*3;
+                    overlay.Face(new Vector3(e.x,.15f+age*.35f,e.z)+new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*(.2f+.55f*age),right*.13f*life,up*.13f*life,new Color32(244,226,184,(byte)(210*life)));
+                }
+                continue;
+            }
+            var tint=e.kind==3?Violet:Gold;
+            if(e.radius>0)
+            {
+                float r=e.radius*(1-life*life);
+                var fill=tint; fill.a=(byte)(90*life);
+                marks.Disc(e.x,e.z,r,fill,.03f);
+                marks.Ring(e.x,e.z,r,.05f+.16f*life,tint,.05f);
+            }
+            for(int i=0;i<5;i++)
+            {
+                float a=i*1.257f+e.x*5;
+                var spark=new Vector3(e.x,.65f,e.z)+(right*Mathf.Cos(a)+up*Mathf.Sin(a))*(.12f+age*.45f);
+                overlay.Face(spark,right*.055f*life,up*.055f*life,i%2==0?tint:White);
+            }
+        }
+    }
+}
