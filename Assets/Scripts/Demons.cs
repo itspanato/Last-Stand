@@ -29,14 +29,14 @@ public partial class Battle
     public const int DemonStats=StoneStats+9, SummonerStats=DemonStats+5, FiendStats=DemonStats+6;
     // Index of a wild demon's side. It has no castle, gold or hero, only kills and damage.
     public const int Wild=4;
-    public const int PortalPeriod=30, GatesPeriod=20, SummonerPeriod=19, PortalWarning=3, WildLife=15;
-    public const int RiskBase=12, RiskStep=4, GatesRisk=5;
+    public const int PortalPeriod=30, GatesPeriod=20, SummonerPeriod=15, PortalWarning=3, WildLife=15;
+    public const int RiskBase=12, RiskStep=4, GatesRisk=3;
     public const int SoulPrice=55;
     public const int PactDiscount=22, PactBlood=8;
     // Tainted ground: health per second, the gain for each level of walls and its reach.
     public const int TaintBase=7, TaintStep=3;
-    // Percent of fire that stone soldiers shrug off.
-    public const int StoneCool=50;
+    // Percent of a demon shot that stone soldiers shrug off.
+    public const int StoneCool=6;
     public const float TaintRadius=9.5f, CreepRadius=5;
     // The pair of heroes: percent of damage dealt, damage taken and healed health.
     public const float PairRadius=6;
@@ -60,7 +60,7 @@ public partial class Battle
     public int PortalRisk(int team) => ChoiceOf(team)==Perk.Summoner ? 0 :
         RiskBase+RiskStep*economies[team].Tech(Upgrade.Portal)+(ChoiceOf(team)==Perk.Gates ? GatesRisk : 0);
     // Each step adds 10% health and damage.
-    public int PortalPower(int team) => 2*economies[team].Tech(Upgrade.Portal)+(ChoiceOf(team)==Perk.Gates ? 8 : ChoiceOf(team)==Perk.Summoner ? 3 : 0);
+    public int PortalPower(int team) => 2*economies[team].Tech(Upgrade.Portal)+(ChoiceOf(team)==Perk.Gates ? 8 : ChoiceOf(team)==Perk.Summoner ? 4 : 0);
     // The same place as the tower of other races.
     public float PortalX(int t) => four ? X(t)+(X(t)<0 ? -5.1f : 5.1f) : t==0 ? -18.6f : 18.6f;
     public float PortalZ(int t) => four ? Z(t)+(Z(t)<0 ? -1.2f : 1.2f) : 2.6f;

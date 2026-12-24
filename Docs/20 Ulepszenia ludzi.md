@@ -83,7 +83,7 @@ Każdy rodzaj żołnierza uczy się **jednej z dwóch** umiejętności za **700 
 | Złoto za zabicie wroga przy własnej bazie | zwykłe | **podwójne** do 5. minuty |
 | Wieża przy zamku | brak | **3 najbliższe cele, po 55 obrażeń co sekundę** |
 
-Naprawa za 40 złota przywraca 400 HP zamiast 200. Od 12. minuty wieże i naprawy słabną, w 14. minucie wieże przestają strzelać, a naprawa daje 100 HP. Budynki tracą wtedy coraz więcej życia od każdego ciosu. Bez tego dwie silne bazy mogą blokować się bez końca.
+Naprawa za 40 złota przywraca 400 HP zamiast 200. Od 10. minuty (do wersji 0.4.0 od 12.) wieże i naprawy słabną, w połowie 12. minuty wieże przestają strzelać, a naprawa daje 100 HP. Budynki tracą wtedy coraz więcej życia od każdego ciosu. Bez tego dwie silne bazy mogą blokować się bez końca.
 
 ## Powrót do gry
 

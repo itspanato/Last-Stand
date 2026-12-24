@@ -57,8 +57,8 @@ Azar walczy wręcz, Nerga strzela. Każde kosztuje 75 złota, a powrót 40.
 
 | Perk | Skutek |
 | --- | --- |
-| Przywoływacz | Zastępuje czarnoksiężnika i bije słabiej. Demony są zawsze spętane, silniejsze i wychodzą co 19 s |
-| Dzikie Wrota | Demon co 20 s i o 80% silniejszy, ale ryzyko większe o 5% |
+| Przywoływacz | Zastępuje czarnoksiężnika i bije słabiej. Demony są zawsze spętane, silniejsze i wychodzą co 15 s |
+| Dzikie Wrota | Demon co 20 s i o 80% silniejszy, ale ryzyko większe o 3% |
 | Żniwa Dusz | Każde 55 dusz zabitych wrogów wypuszcza dodatkowego, spętanego demona |
 | Krwawy Pakt | Wszystko tańsze o 22%, ale każde ulepszenie zabiera zamkowi 8% zdrowia (nie poniżej 10%) |
 | Bliźniacza Więź | Premie „blisko” i „daleko” działają naraz, z 90% siły. Bohaterowie zaczynają od poziomu 3, rosną do 11 |
@@ -70,15 +70,15 @@ Na mapie czterech stron gra każda z czterech ras po razie, a miejsca rywali co 
 
 ## Pomiary
 
-Komputer grał sam ze sobą 360 meczów na czterech stronach (równy wynik to 25%):
+Komputer grał sam ze sobą 240 meczów czterech ras (równy wynik to 25%, błąd około 3%):
 
-- demony wygrywały 24%: tak samo przeciw ludziom, przeciw grzybom i przy trzech rasach naraz,
-- mecz trwał zwykle 16–18 minut, a mniej więcej co piąty ponad 20 minut. To dłużej niż cel 12–15, ale mecze samych ludzi też trwają 15 minut,
-- najmocniejsze perki to Krwawy Pakt (31%), Spaczenie (30%) i Żniwa (28%), najsłabsze Przywoływacz (17%) i Dzikie Wrota (18%), z błędem około 5%,
-- demony rozpędzają się wcześnie: po 5 minutach prowadzą częściej niż inni, ale taki lider wygrywa tylko w około 4 meczach na 10,
-- wsparcie dla słabszych (do 5 złota/s) lekko hamuje rozpęd. Bez niego mecze trzech ras były o niewiele krótsze (15,8 zamiast 16,0 minuty), a wynik demonów prawie ten sam.
+| Ludzie | Demony | Kamienny Krąg | Lud Grzybni |
+| --- | --- | --- | --- |
+| 28% | 28% | 24% | 20% |
 
-Mecze samych ludzi oraz ludzi z grzybami dają dokładnie te same wyniki co przed dodaniem demonów.
+- Mecz trwa zwykle **około 15 minut** (połowa meczów każdej serii kończy się przed 15:00–15:24), a co dwudziesty ponad 20. Wieże i mury słabną teraz od 10. minuty zamiast od 12., co skróciło go o około minutę. Wcześniejszy start (9:30) nie pomagał. Pełne 12–15 minut wymaga nowej zasady, na przykład superbroni w końcówce.
+- Demony i kamienie są bardzo czułe na siebie nawzajem. Strzały demonów zadają kamieniom o 6% mniej obrażeń, ogień parzy je o połowę słabiej, a łup za nie jest zwykły. Przy 25% osłony demony prawie przestawały wygrywać.
+- Pojedyncze perki mają za mało meczów na pewny wynik. Każdy ma tylko 31–50 meczów. Do sprawdzenia przy szerszym balansie: Dwór Borowika (7%), Serce Kręgu (10%) i Pełzające Spaczenie (11%) wypadły najsłabiej, a Przywoływacz (42%), Purchawki (39%) i Krwawy Pakt (38%) najmocniej.
 
 ## Gdzie co jest
 

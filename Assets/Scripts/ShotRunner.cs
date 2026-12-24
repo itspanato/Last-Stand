@@ -269,7 +269,7 @@ public sealed class ShotRunner : MonoBehaviour
         Expect("minimapa prowadzi na środek",new Vector2(look.x,look.z).magnitude<1);
         yield return Click(Skin.At(Skin.W-54,8,46,46)); Expect("menu pauzy",(bool)Get(g,"confirmExit"));
         // Karta żołnierza i szuflada nie przepuszczają dotyku do przycisków pod spodem.
-        g.Resume(); b.Step(12); b.selected=b.units.First(u=>u.team==0); b.lane=2; g.Paused=true; yield return null;
+        g.Resume(); b.Step(12); for(int i=0;i<30 && !b.units.Any(u=>u.team==0);i++) b.Step(1); b.selected=b.units.First(u=>u.team==0); b.lane=2; g.Paused=true; yield return null;
         yield return Click(Skin.At(230,Skin.H-60,40,40)); Expect("karta zasłania",b.lane==2 && b.selected!=null);
         yield return Click(Skin.At(6+286-54,Skin.H-254+8,46,44)); Expect("zamknięcie karty",b.selected==null);
     }

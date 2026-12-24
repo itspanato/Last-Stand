@@ -643,7 +643,7 @@ public static class BattleChecks
             if(walls) d.Buy(0,Upgrade.Walls);
             d.ClearUnits();
             System.Array.Clear(d.counts,0,d.counts.Length);
-            for(int i=0;late && i<71;i++) { d.Step(10); d.ClearUnits(); }
+            for(int i=0;late && i<60;i++) { d.Step(10); d.ClearUnits(); }
             var u=Add(d,1,0,-10);
             u.stats=new UnitStats { label="Cios",maxHp=150,damage=100,attackInterval=1,range=1,detection=5 };
             u.z=Battle.GateZ;
@@ -651,7 +651,7 @@ public static class BattleChecks
             d.Step(Dt);
             return before-d.gateHp[0];
         }
-        Require(b,Blow(false)==30 && Blow(true)==27 && Blow(false,true)==100 && Blow(true,true)==92,"Obrażenia budynków");
+        Require(b,Blow(false)==30 && Blow(true)==27 && Blow(false,true)==99 && Blow(true,true)==91,"Obrażenia budynków");
     }
 
     // Every perk lifts one limit. Heroes, technologies and reinforcements end where they should.

@@ -634,8 +634,8 @@ public partial class Battle
         // Shields stop projectiles only. Frost never freezes a shielded march completely.
         if (shot!=null && (v.stats.trait==UnitStats.Trait.Shield || v.stats.bark)) damage = damage*7/10;
         if (v.guard>0) damage = damage*(100-v.guard)/100;
-        // Fire barely touches stone.
-        if (shot!=null && shot.race==Race.Demons && v.race==Race.Stones) damage = damage*(100-Battle.StoneCool)/100;
+        // Stone takes a little less from demon fire.
+        if (shot!=null && shot.race==Race.Demons && v.race==Race.Stones) damage = damage*(100-StoneCool)/100;
         if (shot?.frost==true) v.chilled = true;
         if (v.incoming<v.hp)
         {
