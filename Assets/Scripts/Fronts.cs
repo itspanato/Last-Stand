@@ -107,9 +107,10 @@ public partial class Battle
     // Two casts of rivals cover all six perks between them. The slowest opening gets
     // perks that are strong early, so that no rival is a free target.
     Perk RivalPerk(Opening style) =>
-        !four || style==Opening.Market ? alternate ? Perk.Priests : Perk.Banner :
-        style==Opening.Army ? alternate ? Perk.Crossbows : Perk.Halberds :
-        alternate ? Perk.Order : Perk.Camps;
+        !four ? Perk.Banner :
+        style==Opening.Market ? alternate ? Perk.Crossbows : Perk.Camps :
+        style==Opening.Army ? alternate ? Perk.Priests : Perk.Banner :
+        alternate ? Perk.Order : Perk.Halberds;
 
     void StartCommanders()
     {

@@ -2,7 +2,7 @@
 
 [[00 Projekt gry|Spis treści]] · [[18 Ludzie]] · [[19 Perki ludzi]] · [[09 Ekonomia i rozwój bazy 0.0.3]]
 
-> [!note] Wersja 0.1.6 · 24 grudnia 2026
+> [!note] Wersja 0.1.7 · 24 grudnia 2026
 > Zasady z tej notatki są na gałęzi `feature/perki-ludzi`. Liczby są startowe, do prób na telefonie.
 
 ## Cel
@@ -26,7 +26,7 @@ Każde ma 6 poziomów za **100, 175, 275, 400, 550 i 700** złota. Perk dodaje w
 
 | Ulepszenie | Za poziom | Kogo dotyczy |
 | --- | --- | --- |
-| Walka wręcz | +2 obrażeń | Piechur i włócznik. Ciężka piechota i gryf dostają +3, rycerz +1 |
+| Walka wręcz | +2 obrażeń | Piechur i włócznik. Ciężka piechota, rycerz i gryf dostają +3 |
 | Walka dystansowa | +2 obrażeń | Łucznik. Kusznik dostaje +3, a wieża +4 |
 | Magia | +5 obrażeń | Mag. Kapłan dostaje +4 do ataku i leczenia |
 | Pancerz jednostek | +1 pancerza | Wszystkie jednostki |
@@ -67,8 +67,8 @@ Każdy rodzaj żołnierza uczy się **jednej z dwóch** umiejętności za **700 
 ## Zasady przeciw impasowi
 
 - **Pogoń za liderem, 2.–14. minuta.** Gdy jedna strona zarobiła co najmniej 10% więcej niż druga w kolejności, jej żołnierze dają za eliminację 3 razy więcej złota. Lidera pokazuje złoty pasek pod jego zamkiem.
-- **Obozy rozstrzygają końcówkę.** Od 10. minuty każdy obóz daje całej armii właściciela +3% ataku. Premia rośnie o 3 punkty co minutę, najwyżej do 18% za obóz.
-- **Ochrona na starcie.** Budynki dostają na początku 30% obrażeń. Ochrona znika stopniowo do około 12. minuty.
+- **Obozy rozstrzygają końcówkę.** Od 10. minuty każdy obóz daje całej armii właściciela +4% ataku. Premia rośnie o 4 punkty co minutę, najwyżej do 24% za obóz.
+- **Ochrona na starcie.** Budynki dostają na początku 30% obrażeń. Ochrona znika stopniowo do 10. minuty.
 - Podwójne złoto za obronę bazy działa tylko przez pierwsze 5 minut.
 
 ## Tempo i kula śnieżna
@@ -85,19 +85,39 @@ Każdy rodzaj żołnierza uczy się **jednej z dwóch** umiejętności za **700 
 
 Naprawa za 40 złota przywraca 400 HP zamiast 200. Od 12. minuty wieże i naprawy słabną, w 14. minucie wieże przestają strzelać, a naprawa daje 100 HP. Budynki tracą wtedy coraz więcej życia od każdego ciosu. Bez tego dwie silne bazy mogą blokować się bez końca.
 
+## Powrót do gry
+
+Działa tylko w Last Stand, tak samo dla gracza i rywali.
+
+- **Pomoc.** Od 1. minuty strona, która zarobiła mniej niż najbogatsza, dostaje 1 złota na sekundę za każde 5% straty, najwyżej 5. Pasek złota pokazuje wtedy „pomoc”.
+- **Pospolite ruszenie.** Po utracie koszar na ich linię wychodzą od razu dwie dodatkowe fale. Raz na linię w meczu.
+
+Odpuszczanie gospodarki się nie opłaca: gracz, który nigdy nie kupił targu, wygrał 3% z 60 meczów mimo pomocy.
+
+## Równi rywale
+
+W 0.1.6 czerwoni wygrywali 64% meczów. Powodem było otwarcie Gospodarka: na każdym miejscu mapy wygrywało 47% meczów, a Wojsko 18% i Technologie 9%. Pozostali rywale za długo odkładali zakup targu. Teraz otwarcie decyduje tylko o pierwszych zakupach, a potem każdy rywal inwestuje też w dochód.
+
 ## Wyniki symulacji
 
 Wszystkimi stronami grał komputer, aż został jeden zamek. Lider to strona, która do 10. minuty zebrała i wydała najwięcej złota.
 
-| | 0.1.5 | Pierwsza propozycja | 0.1.6 |
+| | 0.1.5 | 0.1.6 | 0.1.7 |
 | --- | ---: | ---: | ---: |
-| Mecze | 144 | 144 | 184 |
-| Mediana długości | 15,8 min | 13,7 min | **14,5 min** |
-| 20 minut lub dłużej | 28% | 5% | **4%** |
-| Nierozstrzygnięte po 40 minutach | 5% | 0% | **0%** |
-| Lider z 10. minuty wygrywa | 56% | 85% | **66%** |
+| Mecze z zestawami rywali z gry | – | 92 | 88 |
+| Mediana długości | 15,8 min | 13,4 min | **15,4 min** |
+| 20 minut lub dłużej | 28% | 4% | **2%** |
+| Pierwsza strona odpada | – | 8,1 min | **13,2 min** |
+| Lider z 10. minuty wygrywa | 56% | 67% | **53%** |
+| Czerwoni wygrywają | – | 64% | **23%** |
 
-Z docelowymi zestawami rywali (92 mecze) mediana to 13,4 min, 4% meczów trwa 20 minut lub dłużej, a lider z 10. minuty wygrywa 67%.
+Wyniki 0.1.5 pochodzą ze 144 meczów z losowymi perkami.
+
+| Gracz, 80–88 meczów | Bez powrotu do gry | 0.1.7 |
+| --- | ---: | ---: |
+| Traci pierwsze 2 minuty: wygrywa | 12% | **22%** |
+| Traci pierwsze 2 minuty: odpada przed 10. minutą | 36% | **10%** |
+| Gra lepiej, +3 złota na sekundę: wygrywa | 61% | **52%** |
 
 ## Na później
 

@@ -144,7 +144,9 @@ public sealed partial class BattleHud
         Skin.Pill(r,14); Skin.Zone(r);
         Skin.Icon(Skin.In(r,2,2,42,42),"Zloto");
         Skin.Text(Skin.In(r,46,2,72,42),e.Gold.ToString(),25,Skin.Gold,TextAnchor.MiddleLeft);
-        Skin.Text(Skin.In(r,108,3,50,42),$"+{e.Income+b.CampPay(0)*b.Owned(0)}/s",15,Skin.Mint,TextAnchor.MiddleRight);
+        int help=b.Relief(0);
+        Skin.Text(Skin.In(r,108,help>0?4:3,50,help>0?24:42),$"+{e.Income+b.CampPay(0)*b.Owned(0)+help}/s",15,Skin.Mint,TextAnchor.MiddleRight);
+        if(help>0) Skin.Text(Skin.In(r,100,25,58,16),"pomoc "+help,10.5f,Skin.Gold,TextAnchor.MiddleRight);
         if(b.four)
         {
             r=Skin.At(8,60,104,40);
@@ -216,6 +218,7 @@ public sealed partial class BattleHud
         if(Time.unscaledTime<noteUntil) { Toast(mid,note,noteColor); return; }
         var e=b.economies[0];
         if(b.Leader!=leader) { leader=b.Leader; leaderTime=b.elapsed; }
+        if(b.elapsed-b.LevyTime<5) { Toast(mid,"Pospolite ruszenie! Dwie dodatkowe fale",Skin.Gold); return; }
         if(b.Threat(0))
         {
             int l=b.four?b.Danger(0):0;

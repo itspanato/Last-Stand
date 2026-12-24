@@ -15,7 +15,7 @@ MonoBehaviour:
   values:
     label: "Kap\u0142an"
     maxHp: 75
-    damage: 14
+    damage: 15
     armor: 0
     moveSpeed: 1.8
     attackInterval: 2.2

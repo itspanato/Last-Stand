@@ -52,10 +52,10 @@ public sealed class Economy
         {
             case 1: return 2*Tech(Upgrade.Ranged);
             case Hero.Kind+3: return 3*Tech(Upgrade.Ranged);
-            case Hero.Kind+2: return Tech(Upgrade.Melee);
             case 3: return 5*Tech(Upgrade.Magic);
             case Hero.Kind+4: return 4*Tech(Upgrade.Magic);
             case 2:
+            case Hero.Kind+2:
             case Battle.Griffin: return 3*Tech(Upgrade.Melee);
             case Hero.Kind: return 0;
             default: return 2*Tech(Upgrade.Melee);

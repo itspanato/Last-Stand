@@ -148,12 +148,14 @@ public sealed class Commander
             why=reason;
         }
 
-        int market=wallet.Market==0?82:wallet.Market==1?66:62;
-        Consider(Upgrade.Market,0,market+(style==Opening.Market?30:0)-(danger>=0?35:0),"Większy dochód");
+        // The style decides only the opening. Later every rival invests in income,
+        // because skipping the market used to lose the match.
+        int market=wallet.Market==0 ? style==Opening.Market ? 112 : b.elapsed>20 ? 104 : 82 : wallet.Market==1 ? 96 : 88;
+        Consider(Upgrade.Market,0,market-(danger>=0?35:0),"Większy dochód");
         // Each finished level lowers the priority, so spending spreads across technologies.
         int mages=Math.Max(wallet.Level(0),Math.Max(wallet.Level(1),wallet.Level(2)));
         void Study(Upgrade item,int score,string reason) =>
-            Consider(item,0,score+(style==Opening.Research?22:0)-9*wallet.Tech(item),reason);
+            Consider(item,0,score+(style!=Opening.Research?0:b.elapsed<1?22:6)-9*wallet.Tech(item),reason);
         Study(Upgrade.Melee,80,"Atak piechoty");
         Study(Upgrade.Ranged,76,"Atak strzelców i wieży");
         if(mages>=3) Study(Upgrade.Magic,72,"Atak magów");
@@ -169,7 +171,7 @@ public sealed class Commander
             var f=fronts[l];
             if(f.advance>0 && (push<0 || f.advance>fronts[push].advance)) push=l;
             if(b.gateHp[b.Slot(team,l)]==0) continue;
-            int score=(wallet.Level(l)==1?80:wallet.Level(l)==2?66:54)+(style==Opening.Army?22:0);
+            int score=(wallet.Level(l)==1?80:wallet.Level(l)==2?66:54)+(style==Opening.Army?12:0);
             // Tier II sends the first heavy infantry capable of taking a roadside camp.
             bool seekCamp=b.four && l!=1 && wallet.Level(l)==1 && b.Owned(team)<(warCamps?2:1);
             if(seekCamp) score+=warCamps?20:12;
