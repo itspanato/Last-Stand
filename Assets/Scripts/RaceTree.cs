@@ -1,0 +1,50 @@
+using System;
+
+// What a race may buy: which technologies, how many levels, for how much. Rules and panels read
+// only this table, so a race with many cheap upgrades needs no changes elsewhere.
+public sealed class RaceTree
+{
+    public struct Tech
+    {
+        public Upgrade item;
+        public int[] costs;
+        // Levels available without a perk. The remaining costs belong to the perk of the branch.
+        public int limit;
+    }
+
+    // Shown and studied in this order. The market and barracks are common to all races.
+    public Tech[] techs;
+    public int skillCost=700;
+    // Both abilities of a unit kind can be learned, not just one of two.
+    public bool bothSkills;
+    // Branches lifted by the perks, in the order of Races.Slot. Market means none.
+    public Upgrade[] branches;
+
+    static readonly int[] big={ 100, 175, 275, 400, 550, 700, 850, 1000 }, guards={ 150, 250, 400, 550, 700 };
+    static Tech Line(Upgrade item,int limit,params int[] costs) => new Tech { item=item,limit=limit,costs=costs };
+
+    // Six expensive lines and one of two abilities.
+    static readonly RaceTree classic=new RaceTree {
+        techs=new[]{ Line(Upgrade.Melee,6,big), Line(Upgrade.Ranged,6,big), Line(Upgrade.Magic,6,big),
+            Line(Upgrade.Armor,6,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
+        branches=new[]{ Upgrade.Melee, Upgrade.Ranged, Upgrade.Magic, Upgrade.Melee, Upgrade.Guards, Upgrade.Market }
+    };
+    static readonly RaceTree[] trees={ classic, classic };
+    public static RaceTree Of(Race race) => trees[(int)race];
+
+    readonly int[] places=new int[Enum.GetValues(typeof(Upgrade)).Length];
+    bool ready;
+    // Position of the technology in the table, -1 when the race does not know it.
+    public int Find(Upgrade item)
+    {
+        if(!ready)
+        {
+            for(int i=0;i<places.Length;i++) places[i]=-1;
+            for(int i=0;i<techs.Length;i++) places[(int)techs[i].item]=i;
+            ready=true;
+        }
+        return places[(int)item];
+    }
+    public bool Has(Upgrade item) => Find(item)>=0;
+    public Upgrade Branch(Perk perk) => perk==Perk.None ? Upgrade.Market : branches[(int)Races.Slot(perk)-1];
+}

@@ -190,17 +190,19 @@ public sealed class Commander
         }
         // Abilities follow the first technologies, in the order in which units appear.
         int trained=0, techs=0;
-        for(int k=0;k<=Battle.Griffin;k++) if(wallet.Skill(k)>0) trained++;
-        for(var t=Upgrade.Melee;t<=Upgrade.Walls;t++) techs+=wallet.Tech(t);
+        for(int k=0;k<=Battle.Griffin;k++) trained+=(wallet.Skill(k)+1)/2;
+        foreach(var t in wallet.tree.techs) if(t.item!=Upgrade.Guards) techs+=wallet.Tech(t.item);
         if(danger<0 && wallet.Market>1 && techs>=3+3*trained)
             for(int k=0;k<=Battle.Griffin;k++)
             {
-                if(wallet.Skill(k)>0 || (k>1 && mages<k)) continue;
-                Cost=Economy.SkillCost;
+                int pick=1+((int)b.elapsed+team+k)%2;
+                if(!wallet.CanTrain(k,pick)) pick=3-pick;
+                if(!wallet.CanTrain(k,pick) || (k>1 && mages<k)) continue;
+                Cost=wallet.SkillPrice;
                 Focus=-1;
                 Goal="Umiejętność · "+(b.races[team]==Race.Fungi?FungiTroops:Troops)[k];
                 Reason="Mocniejsza jednostka";
-                if(wallet.Gold>=Cost+Reserve && b.Train(team,k,1+((int)b.elapsed+team+k)%2)) Record(b);
+                if(wallet.Gold>=Cost+Reserve && b.Train(team,k,pick)) Record(b);
                 return;
             }
         if(best>0)

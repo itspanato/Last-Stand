@@ -286,7 +286,9 @@ public sealed partial class BattleHud
     bool Affordable()
     {
         var e=b.economies[0];
-        for(var u=Upgrade.Market;u<=Upgrade.Guards;u++) { int c=u==Upgrade.Barracks?0:e.Cost(u); if(c>0 && c<=e.Gold) return true; }
+        int c=e.Cost(Upgrade.Market);
+        if(c>0 && c<=e.Gold) return true;
+        foreach(var t in e.tree.techs) { c=e.Cost(t.item); if(c>0 && c<=e.Gold) return true; }
         return false;
     }
     // Prawy kciuk: ulepszenia, bohater, obrona i dwa czary.

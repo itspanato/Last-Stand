@@ -494,7 +494,7 @@ public static class BattleChecks
             int gold=b.economies[0].Gold;
             var old=Add(b,0,kind,-4);
             Require(b,!b.Train(0,kind,3) && b.Train(0,kind,choice) && !b.Train(0,kind,3-choice) &&
-                b.economies[0].Gold==gold-Economy.SkillCost && b.economies[0].Skill(kind)==choice && old.stats==b.stats[kind],
+                b.economies[0].Gold==gold-b.economies[0].SkillPrice && b.economies[0].Skill(kind)==choice && old.stats==b.stats[kind],
                 "Jedna umiejętność na jednostkę, od następnej fali");
             b.ClearUnits();
             System.Array.Clear(b.counts,0,b.counts.Length);
