@@ -1,11 +1,12 @@
 // One progression record per side. The body is replaced on every summon.
 public sealed class Hero
 {
-    public const int Kind=5, MaxLevel=8, ReturnSeconds=15, BannerReturn=10;
+    public const int Kind=5, MaxLevel=8, BannerLevel=11, ReturnSeconds=15, BannerReturn=10;
     public Fighter Body { get; internal set; }
     public int Level { get; private set; } = 1;
     public int Xp { get; private set; }
-    public int Required => Level==MaxLevel ? 0 : 2+2*Level;
+    public int Limit { get; internal set; } = MaxLevel;
+    public int Required => Level==Limit ? 0 : 8+12*Level;
     public int Price => Recruited ? 60 : 120;
     public bool Recruited { get; internal set; }
     internal int ready;
@@ -16,7 +17,7 @@ public sealed class Hero
 
     internal void Gain()
     {
-        if(Level>=MaxLevel || ++Xp<Required) return;
+        if(Level>=Limit || ++Xp<Required) return;
         Xp=0;
         Level++;
         Stats.maxHp+=60;

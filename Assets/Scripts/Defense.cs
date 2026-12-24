@@ -3,15 +3,35 @@ public enum Aid { Castle, Barracks, Guards }
 public partial class Battle
 {
     public const int Griffin = 4, HalberdStats = 5;
-    public const int CastleBase = 2400, BarracksBase = 1200, Salvage = 75, CastleSalvage = 200, Repair = 400;
+    public const int CastleBase = 2800, BarracksBase = 1300, Salvage = 75, CastleSalvage = 200, Repair = 400;
     // The free sandbox keeps its original single base.
     public int CastleMax(int t) => economies==null ? 1200 : CastleBase*(10+economies[t].Walls)/10;
     public int BarracksMax(int t) => economies==null ? 600 : BarracksBase*(10+economies[t].Walls)/10;
 
-    // Castle archers cover the barracks. They tire between minutes 12 and 15, so a match cannot stall.
-    public const int TowerDamage = 40, TowerTargets = 3;
+    // Castle archers cover the barracks. They tire between minutes 12 and 14, so a match cannot stall.
+    public const int TowerDamage = 55, TowerTargets = 3;
+    // Double gold for defenders helps to survive the opening, later it would only delay the end.
+    public const int HomeGold = 300;
+    // Soldiers of a side that earned clearly more than the rest are worth more gold.
+    public const int Bounty = 3, BountyLead = 10, BountyEnd = 840;
+    public int Leader { get; private set; } = -1;
+    void FindLeader()
+    {
+        int best=-1, second=0;
+        for(int t=0;t<Sides;t++)
+        {
+            if(hp[t]<=0) continue;
+            int earned=economies[t].Earned;
+            if(best>=0 && earned<=economies[best].Earned) { second=System.Math.Max(second,earned); continue; }
+            if(best>=0) second=economies[best].Earned;
+            best=t;
+        }
+        Leader=best>=0 && ticks>=30*120 && ticks<30*BountyEnd && economies[best].Earned*100>=second*(100+BountyLead) ? best : -1;
+    }
     public float TowerRange => four ? 11 : 8;
-    float Fatigue => System.Math.Max(0,(ticks/30f-720)/180);
+    float Fatigue => System.Math.Max(0,(ticks/30f-720)/120);
+    // Repairs weaken together with the castle archers.
+    public int RepairPower => (int)(Repair*System.Math.Max(.25f,1-Fatigue));
     public int TowerPower(int t) =>
         (int)((TowerDamage+4*economies[t].Tech(Upgrade.Ranged))*System.Math.Max(0,1-Fatigue));
     float HomeX(int t) => four ? X(t) : t==0 ? -14 : 14;
@@ -49,11 +69,13 @@ public partial class Battle
         }
     }
 
+    // Fresh buildings withstand early rushes. The protection fades until about minute 12.
+    float Shelter => System.Math.Min(1,.3f+ticks/30f/1000);
     // Walls absorb a share of every hit. Exhausted defenders let buildings fall faster.
     int SiegeDamage(int t,int damage)
     {
         if(economies==null) return damage;
-        return System.Math.Max(1,(int)(damage*(10-economies[t].Walls)/10*(1+Fatigue)));
+        return System.Math.Max(1,(int)(damage*(100-8*economies[t].Walls)/100*Shelter*(1+Fatigue)));
     }
 
     void Reinforce(int t)
@@ -67,13 +89,20 @@ public partial class Battle
     public readonly int[] gateHp = new int[12];
     readonly int[,] ready = new int[12,3];
     readonly int[] waveTicks = new int[12], waves = new int[12];
-    static readonly int[] guards = { 2, 1, 0, 0, 0 };
+    // Every reinforcement level adds one soldier: heavy, mage, griffin, heavy, mage.
+    int Guards(int t,int kind)
+    {
+        int level=economies[t].Tech(Upgrade.Guards);
+        return kind==0 ? 2 : kind==1 ? 1 : kind==2 ? (level>3?2:level>0?1:0) : kind==3 ? (level>4?2:level>1?1:0) : level>2?1:0;
+    }
+    public int GuardCount(int t) => 3+economies[t].Tech(Upgrade.Guards);
 
     public int Wave => waves[Active];
     public float UntilWave => SecondsLeft(Active);
     public float SecondsLeft(int t) => Period(t) - waveTicks[t]/30f;
     float Period(int t) => economies != null && gateHp[t]==0 ? interval+7 : interval;
-    public int Price(int t,Aid aid) => aid != Aid.Guards ? 40 : magic[t].Choice == Perk.Halberds ? 85 : 75;
+    public int Price(int t,Aid aid) => aid != Aid.Guards ? 40 :
+        (magic[t].Choice == Perk.Halberds ? 85 : 75)+45*(economies[t].Tech(Upgrade.Guards)-(magic[t].Choice==Perk.Camps ? 1 : 0));
     int Timer(int t,Aid aid,int l) => aid==Aid.Barracks ? Slot(t,l) : t;
     // Remaining reinforcement delay in fixed units. Camps speed up recovery, also midway.
     const int GuardStep=2520, GuardDelay=540*GuardStep;
@@ -93,6 +122,7 @@ public partial class Battle
     void ResetDefense()
     {
         System.Array.Clear(ready,0,ready.Length);
+        Leader=-1;
         System.Array.Clear(guardWork,0,guardWork.Length);
         for(int t=0;t<Sides*Lanes;t++)
         {
@@ -120,7 +150,7 @@ public partial class Battle
         if(aid==Aid.Barracks) return gateHp[Slot(t,l)]>0 && gateHp[Slot(t,l)]<BarracksMax(t);
         int free=TeamLimit;
         foreach(var f in units) if(f.team==t && f.lane==l) free--;
-        return free>=3;
+        return free>=GuardCount(t);
     }
 
     public bool Support(int t, Aid aid,int l=0)
@@ -129,8 +159,8 @@ public partial class Battle
         if(aid==Aid.Guards) guardWork[t]=GuardDelay;
         else ready[Timer(t,aid,l),(int)aid]=ticks+30*12;
         if(aid==Aid.Guards) Spawn(t,true,l);
-        else if(aid==Aid.Castle) hp[t]=System.Math.Min(CastleMax(t),hp[t]+Repair);
-        else gateHp[Slot(t,l)]=System.Math.Min(BarracksMax(t),gateHp[Slot(t,l)]+Repair);
+        else if(aid==Aid.Castle) hp[t]=System.Math.Min(CastleMax(t),hp[t]+RepairPower);
+        else gateHp[Slot(t,l)]=System.Math.Min(BarracksMax(t),gateHp[Slot(t,l)]+RepairPower);
         return true;
     }
 

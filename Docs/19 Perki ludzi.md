@@ -2,37 +2,39 @@
 
 [[00 Projekt gry|Spis treści]] · [[18 Ludzie]] · [[14 Mana i perki 0.0.8]] · [[15 Obozy i balans 0.0.9]]
 
-> [!note] Wersja robocza · 23 grudnia 2026
-> W wersji 0.1.5 na gałęzi `feature/perki-ludzi` działa wszystkie **sześć perków**. Wszystkie liczby są startowe, do testów. Opis stanu gry i braków dotyczy wersji 0.1.0, sprzed tych zmian.
+> [!note] Wersja 0.1.6 · 24 grudnia 2026
+> Na gałęzi `feature/perki-ludzi` działa wszystkie **sześć perków**. Od 0.1.6 każdy pasuje do innej części meczu i podnosi limit ulepszeń w swojej gałęzi. Opis stanu gry i braków na końcu notatki dotyczy wersji 0.1.0, sprzed tych zmian.
 >
-> Wojenne Obozy działają tylko w Last Stand, bo w pojedynku nie ma obozów. Rywale grają na zmianę dwoma zestawami: Zakon (czerwoni), Kusznicy (złoci) i Kapłani (zieloni) oraz Obozy, Gwardia i Sztandar w tej samej kolejności stron. Pierwszy mecz po uruchomieniu gry to zestaw z Zakonem.
+> Wojenne Obozy działają tylko w Last Stand, bo w pojedynku nie ma obozów. Rywale grają na zmianę dwoma zestawami: Kapłani (czerwoni), Kusznicy (złoci) i Zakon (zieloni) oraz Sztandar, Gwardia i Obozy w tej samej kolejności stron. Pierwszy mecz po uruchomieniu gry to zestaw z Zakonem.
 
 ## Zasady wspólne
 
 - Gracz wybiera **jeden z 6 perków** przed pierwszą falą. Perk działa do końca meczu.
 - Cel to mecz trwający **12–15 minut**.
 - Perk zmieniający jednostkę zastępuje ją wszędzie: w falach z koszar i w posiłkach.
-- Rycerz i kapłan zastępują jednostki z koszar II i III, więc bez dodatkowej zasady gracz długo nie widziałby swojego perka. Dlatego **w pierwszej fali na każdej linii wychodzi jeden dodatkowy rycerz lub kapłan**. Kolejne pojawiają się dopiero po ulepszeniu koszar.
+- Rycerz i kapłan zastępują jednostki z koszar II i III, więc bez dodatkowej zasady gracz długo nie widziałby swojego perka. Dlatego **w pierwszej fali na każdej linii wychodzi jeden dodatkowy rycerz lub kapłan**. Kapłan pojawia się znowu dopiero po ulepszeniu koszar, a rycerz wychodzi w każdej z pierwszych 20 fal.
+- Perk daje **2 dodatkowe poziomy ulepszeń** ponad zwykły limit w swojej gałęzi. Kosztują 850 i 1000 złota.
 
-| Perk | Co zmienia | Kiedy jest mocny | Słabość |
+| Perk | Co zmienia | Najmocniejsza część meczu | Dodatkowe poziomy |
 | --- | --- | --- | --- |
-| 1. Zakon Rycerski | Ciężka piechota → rycerz | Szybkie natarcie i zajmowanie obozów | Mniej życia w długiej walce |
-| 2. Kusznicy | Łucznik → kusznik | Tłum wrogów na linii | Pojedyncze cele i budynki |
-| 3. Kapłani | Mag → kapłan | Długie, wyrównane starcia | Słabszy atak obszarowy niż mag |
-| 4. Gwardia Królewska | Piechur → włócznik | Ciężka piechota i bohaterowie | Mniej ciał na linii |
-| 5. Wojenne Obozy | Posiłki zależą od obozów | Kontrola boków mapy | Bez obozów nic nie daje |
-| 6. Sztandar Króla | Premia wokół bohatera | Jedna mocna linia | Działa tylko, gdy bohater żyje |
+| 1. Zakon Rycerski | Ciężka piechota → rycerz | Początek | Walka wręcz do VIII |
+| 2. Kusznicy | Łucznik → kusznik | Środek | Walka dystansowa do VIII |
+| 3. Kapłani | Mag → kapłan | Koniec | Magia do VIII |
+| 4. Gwardia Królewska | Piechur → włócznik | Środek | Walka wręcz do VIII |
+| 5. Wojenne Obozy | Posiłki i złoto zależą od obozów | Początek | Posiłki do V zamiast III |
+| 6. Sztandar Króla | Premia wokół bohatera | Koniec | Bohater do poziomu 11 zamiast 8 |
 
 ## 1. Zakon Rycerski
 
 | | Ciężka piechota (jest) | Rycerz |
 | --- | ---: | ---: |
-| Życie | 350 | 260 |
-| Obrażenia / odstęp ataku | 25 / 1,4 s | 25 / 1,4 s |
+| Życie | 350 | 330 |
+| Obrażenia / odstęp ataku | 25 / 1,4 s | 34 / 1,4 s |
 | Szybkość marszu | 1,6 | 2,6 |
 
-- **Szarża.** Po przejściu co najmniej 3 jednostek mapy bez walki pierwszy cios zadaje podwójne obrażenia (50) i ogłusza cel na 1 s. Kolejna szarża jest możliwa po 8 s.
+- **Szarża.** Po przejściu co najmniej 3 jednostek mapy bez walki pierwszy cios zadaje podwójne obrażenia (68) i ogłusza cel na 1 s. Kolejna szarża jest możliwa po 8 s.
 - Podwójny cios działa też na budynki i bohaterów, ale ogłuszenie nie.
+- **Mocny od startu, słabiej rośnie.** Rycerz wychodzi na każdej linii w pierwszych 20 falach bez ulepszania koszar, ale Walka wręcz daje mu tylko +1 obrażeń za poziom (ciężkiej piechocie +3).
 - Rycerz jest na razie konny.
 - Rycerz **przejmuje obozy** tak jak ciężka piechota, ale traci jej zdolność Hart (+2 pancerza przy połowie życia).
 
@@ -40,14 +42,15 @@
 
 | | Łucznik (jest) | Kusznik |
 | --- | ---: | ---: |
-| Życie / zasięg | 75 / 6 | 75 / 6 |
-| Obrażenia / odstęp ataku | 12 / 1,1 s | 16 / 2,1 s |
-| Obrażenia na sekundę, 1 cel | 10,9 | 7,6 |
-| Obrażenia na sekundę, 2 cele | 10,9 | 12,4 |
-| Obrażenia na sekundę, 3 cele | 10,9 | 14,8 |
+| Życie / zasięg | 75 / 6 | 80 / 6 |
+| Obrażenia / odstęp ataku | 12 / 1,1 s | 14 / 2,1 s |
+| Obrażenia na sekundę, 1 cel | 10,9 | 6,7 |
+| Obrażenia na sekundę, 2 cele | 10,9 | 10,5 |
+| Obrażenia na sekundę, 3 cele | 10,9 | 12,4 |
 
-- **Przebicie.** Bełt trafia do 3 wrogów w linii: 100%, 60% i 30% obrażeń (16, 10 i 5). Sięga 3 jednostki za pierwszy cel.
+- **Przebicie.** Bełt trafia do 3 wrogów w linii: 100%, 60% i 30% obrażeń (14, 8 i 4). Sięga 3 jednostki za pierwszy cel.
 - Budynek zatrzymuje bełt.
+- Walka dystansowa daje kusznikowi +3 obrażeń za poziom, a łucznikowi +2.
 
 Pierwsze liczby (18 obrażeń i przebicie 100%, 70% i 50%) dawały za dużą przewagę: kusznicy przeżywali rywali w 84% porównań.
 
@@ -55,12 +58,12 @@ Pierwsze liczby (18 obrażeń i przebicie 100%, 70% i 50%) dawały za dużą prz
 
 | | Mag (jest) | Kapłan |
 | --- | ---: | ---: |
-| Życie / zasięg | 60 / 5 | 80 / 5 |
-| Atak co 2,2 s | 30 obrażeń w promieniu 1,6 | 18 obrażeń w promieniu 1,6 |
+| Życie / zasięg | 60 / 5 | 75 / 5 |
+| Atak co 2,2 s | 30 obrażeń w promieniu 1,6 | 14 obrażeń w promieniu 1,6 |
 | Na co idzie mana (30, +3/s) | +15 obrażeń wybuchu za 30 many | Leczenie za 10 many |
 
 - **Leczenie.** Przywraca 30 HP najciężej rannemu i wszystkim rannym w promieniu 2 od niego.
-- Ulepszenie Magia daje +3 do ataku i leczenia za poziom.
+- **Słabszy start, mocny koniec.** Ulepszenie Magia daje +4 do ataku i leczenia za poziom, a poziomów jest 8.
 - Nie leczy kapłanów ani budynków. Leczenie nie cofa śmiertelnego ciosu.
 
 Pierwsza wersja, bez obrażeń obszarowych, przeżywała rywali tylko w 20% porównań.
@@ -70,10 +73,10 @@ Pierwsza wersja, bez obrażeń obszarowych, przeżywała rywali tylko w 20% por�
 | | Piechur (jest) | Włócznik |
 | --- | ---: | ---: |
 | Liczba w fali | 3 | 2 |
-| Życie | 150 | 180 |
-| Obrażenia / odstęp ataku | 15 / 0,85 s | 20 / 1,1 s |
+| Życie | 150 | 190 |
+| Obrażenia / odstęp ataku | 15 / 0,85 s | 21 / 1,1 s |
 | Zasięg | 1 | 1,6 |
-| Życie w fali razem | 450 | 360 |
+| Życie w fali razem | 450 | 380 |
 
 - **Na duże cele.** +50% obrażeń przeciw ciężkiej piechocie, rycerzom i bohaterom.
 - Posiłki to 2 włóczników i łucznik za **85 zamiast 75 złota**, bo taki oddział jest wyraźnie silniejszy.
@@ -83,7 +86,7 @@ Pierwsze liczby (240 życia i 26 obrażeń) wygrywały w symulacji 26 z 48 mecz�
 
 ## 5. Wojenne Obozy
 
-Pomysł Piotra: im więcej obozów kontrolujemy, tym silniejsze i częstsze jest wsparcie. W grze wsparcie to **Posiłki** z panelu Obrona: 2 piechurów i łucznik za 75 złota, co 18 s, wspólny licznik dla całej bazy.
+Pomysł Piotra: im więcej obozów kontrolujemy, tym silniejsze i częstsze jest wsparcie. W grze wsparcie to **Posiłki** z panelu Obrona: 2 piechurów i łucznik za 75 złota, co 18 s, wspólny licznik dla całej bazy. Skład rośnie z ulepszeniem Posiłki, opisanym w [[20 Ulepszenia ludzi]].
 
 **Każdy obóz daje posiłkom +10% życia i obrażeń oraz −10% czasu odnowienia. Liczą się najwyżej 3 obozy.**
 
@@ -98,6 +101,7 @@ Pomysł Piotra: im więcej obozów kontrolujemy, tym silniejsze i częstsze jest
 - Czas odnowienia zmienia się od razu po zdobyciu lub utracie obozu, także w trakcie odliczania.
 - Obóz w sporze nadal się liczy, dopóki ktoś go nie przejmie.
 - Zwykłe fale i bohater nie dostają premii.
+- **Szybki start:** perk ma od razu I poziom Posiłków (dodatkowy ciężki piechur bez dopłaty), jednego ciężkiego piechura więcej w pierwszej fali na każdej linii i **4 zamiast 2 złota na sekundę** z obozu.
 
 **Skąd te liczby.** W czacie padło +6% siły, −8% czasu i limit 4 obozów. Na mapie są dokładnie 4 obozy, więc taki limit niczego by nie ograniczał. Fale gracza przechodzą na początku tylko przez 2 z nich. Do dwóch pozostałych docierają dopiero po upadku sąsiada. W typowym meczu byłoby to więc +12% siły i około 15 s, w dodatku dla 3 żołnierzy na tle 45 wysyłanych w tym samym czasie w zwykłych falach.
 
@@ -105,7 +109,8 @@ Pomysł Piotra: im więcej obozów kontrolujemy, tym silniejsze i częstsze jest
 
 ## 6. Sztandar Króla
 
-- Własne jednostki w promieniu **6** od żywego Strażnika mają **+2 do ataku i +1 do pancerza**. Sam bohater nie dostaje premii.
+- Własne jednostki w promieniu **6** od żywego Strażnika mają premię, która rośnie z jego poziomem: **+1 do ataku na początku, +5 na 8. poziomie i +6 na 10. i 11.** Od 4. poziomu dochodzi +1 do pancerza. Sam bohater nie dostaje premii.
+- Strażnik ze Sztandarem dochodzi do **poziomu 11**, inni do 8.
 - Strażnik wraca po **10 zamiast 15 s**. Koszt powrotu pozostaje 60 złota.
 - Perk zaczyna działać po przywołaniu Strażnika za 120 złota, czyli za całe złoto startowe.
 
@@ -136,20 +141,20 @@ W czacie padło +15% ataku i pancerza. Podstawowy pancerz każdej jednostki wyno
 
 - **Wspólne dla wszystkich perków:** nowa lista perków, ekran wyboru na 6 kart (dziś mieści 3 wiersze) i wybór perków dla trzech rywali.
 
-## Siła perków w symulacji 0.1.5
+## Siła perków w symulacji 0.1.6
 
-180 meczów, w każdym 4 losowe perki. Wszystkimi stronami grał komputer. Wynik to udział porównań, w których strona z danym perkiem przeżyła inną.
+184 mecze, w każdym 4 losowe perki. Wszystkimi stronami grał komputer, do ostatniego zamku.
 
-| Perk | Wynik |
-| --- | ---: |
-| Kusznicy | 57% |
-| Gwardia Królewska | 53% |
-| Sztandar Króla | 51% |
-| Kapłani | 50% |
-| Zakon Rycerski | 45% |
-| Wojenne Obozy | 45% |
+| Perk | Przeżywa innych | Odpada przed 10. minutą | Wygrywa, jeśli dotrwał do 10. minuty |
+| --- | ---: | ---: | ---: |
+| Wojenne Obozy | 57% | 17% | 37% |
+| Kusznicy | 56% | 23% | 40% |
+| Sztandar Króla | 50% | 30% | 38% |
+| Zakon Rycerski | 48% | 15% | 16% |
+| Gwardia Królewska | 48% | 35% | 41% |
+| Kapłani | 41% | 42% | 37% |
 
-Z docelowymi zestawami rywali mediana meczu to **12,8 min** (168 meczów, 32 krótsze niż 8 min, 16 dłuższych niż 20 min).
+Zakon i Obozy rzadko odpadają na początku. Kapłani, Gwardia i Sztandar odpadają częściej, ale po 10. minucie wygrywają dużo częściej niż Zakon. Różnice kilku punktów procentowych mieszczą się w błędzie pomiaru.
 
 ## Kolejność wdrażania
 

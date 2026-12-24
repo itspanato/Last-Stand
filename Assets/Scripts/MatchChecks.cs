@@ -13,7 +13,7 @@ public partial class Battle
             // Both casts of rivals play three matches.
             bool other=perk<Perk.Halberds;
             if(b==null || b.alternate!=other) b=new Battle(profiles,four:true,alternate:other);
-            int start=other?66:57;
+            int start=other?66:60;
             if(!b.Choosing || b.units.Count!=start || b.elapsed!=0 || b.economies[0].Gold!=Economy.StartGold ||
                 b.magic[0].Mana!=60 || b.heroes[0].Recruited || b.Owned(0)!=0 ||
                 b.PeakUnits!=start || b.selected!=null || b.shots.Count!=0 || !b.Choose(0,perk))

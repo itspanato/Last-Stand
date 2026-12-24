@@ -30,9 +30,11 @@ public partial class Battle
     {
         if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Banner ||
            !Available(perk) || magic[team].Choice!=Perk.None) return false;
-        magic[team].Choice=perk;
+        magic[team].Choice=economies[team].perk=perk;
+        if(perk==Perk.Camps) economies[team].Muster();
+        if(perk==Perk.Banner) heroes[team].Limit=Hero.BannerLevel;
         foreach(var f in units) if(f.team==team) f.perk=perk;
-        if(perk<Perk.Camps)
+        if(perk<Perk.Banner)
         {
             // The opening wave is already on the board, so send it again with the new troops.
             units.RemoveAll(f => f.team==team);
@@ -70,13 +72,16 @@ public partial class Battle
     static int Wound(Fighter priest,Fighter f) =>
         f.team!=priest.team || f.hp<=0 || f.Priest ? 0 : f.stats.maxHp-f.hp-f.mending;
 
+    // The aura grows with the hero: +1 at the start, +6 at level 11.
+    public int BannerPower(int t) => 1+heroes[t].Level/2;
+
     // Fixed for a whole tick, so attack order cannot change who is covered.
     void RaiseBanners()
     {
         foreach(var f in units)
         {
             var hero=f.perk==Perk.Banner && f.kind!=Hero.Kind ? heroes[f.team].Body : null;
-            f.banner=hero!=null && hero.hp>0 && Distance2(f,hero.x,hero.z)<=BannerRadius*BannerRadius;
+            f.banner=hero!=null && hero.hp>0 && Distance2(f,hero.x,hero.z)<=BannerRadius*BannerRadius ? BannerPower(f.team) : 0;
         }
     }
 

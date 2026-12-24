@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnitProfile
   values:
     label: "W\u0142\xF3cznik"
-    maxHp: 180
-    damage: 20
+    maxHp: 190
+    damage: 21
     armor: 0
     moveSpeed: 1.9
     attackInterval: 1.1

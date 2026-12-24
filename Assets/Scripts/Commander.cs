@@ -19,7 +19,8 @@ public sealed class Commander
     readonly Front[] fronts = new Front[3];
     readonly int team;
     bool supported;
-    static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków" };
+    static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków", "Ulepszenie posiłków" };
+    static readonly string[] Troops = { "Piechota", "Strzelcy", "Ciężka jazda", "Magia", "Gryfy" };
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
 
@@ -160,6 +161,7 @@ public sealed class Commander
         Study(Upgrade.Walls,58+(danger>=0?20:0),"Mocniejsze budynki");
 
         bool warCamps=b.magic[team].Choice==Perk.Camps;
+        Study(Upgrade.Guards,62+(warCamps?14:0),"Mocniejsze posiłki");
         int push=-1;
         for(int i=0;i<b.Lanes;i++)
         {
@@ -183,6 +185,21 @@ public sealed class Commander
             supported=true;
             return;
         }
+        // Abilities follow the first technologies, in the order in which units appear.
+        int trained=0, techs=0;
+        for(int k=0;k<=Battle.Griffin;k++) if(wallet.Skill(k)>0) trained++;
+        for(var t=Upgrade.Melee;t<=Upgrade.Walls;t++) techs+=wallet.Tech(t);
+        if(danger<0 && wallet.Market>1 && techs>=3+3*trained)
+            for(int k=0;k<=Battle.Griffin;k++)
+            {
+                if(wallet.Skill(k)>0 || (k>1 && mages<k)) continue;
+                Cost=Economy.SkillCost;
+                Focus=-1;
+                Goal="Umiejętność · "+Troops[k];
+                Reason="Mocniejsza jednostka";
+                if(wallet.Gold>=Cost+Reserve && b.Train(team,k,1+((int)b.elapsed+team+k)%2)) Record(b);
+                return;
+            }
         if(best>0)
         {
             int l=Math.Max(0,Focus);

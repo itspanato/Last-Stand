@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnitProfile
   values:
     label: "Kap\u0142an"
-    maxHp: 80
-    damage: 18
+    maxHp: 75
+    damage: 14
     armor: 0
     moveSpeed: 1.8
     attackInterval: 2.2

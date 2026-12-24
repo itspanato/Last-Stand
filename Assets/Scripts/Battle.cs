@@ -15,22 +15,26 @@ public class Fighter
     public bool Large => kind==2 || kind==Hero.Kind;
     // Perk troops follow the hero: halberdier, knight, crossbowman, priest.
     public int Model => Halberdier ? Hero.Kind+1 : Knight ? Hero.Kind+2 : Crossbowman ? Hero.Kind+3 : Priest ? Hero.Kind+4 : kind;
-    public float stun, chargeWait;
+    public float stun, chargeWait, slow;
     public bool Charging => Knight && run>=3 && chargeWait<=0;
     internal float run, daze;
     internal int mending;
-    public bool banner;
+    // Extra attack percent from camps in the final phase.
+    public int zeal { get; internal set; }
+    internal bool chilled;
+    // Strength of the royal banner around this soldier, zero outside its reach.
+    public int banner;
     public int camps, mastery;
     public bool Fortified => perk!=Perk.None && kind==2 && !Knight && hp*2<=stats.maxHp;
-    public int PerkArmor => banner ? 1 : 0;
-    public int PerkAttack => banner ? 2 : 0;
+    public int PerkArmor => (banner+1)/4;
+    public int PerkAttack => banner;
     internal int lane, dest, entry, attacker;
     internal float yaw;
     internal bool viaCenter;
     public int Armor => stats.armor + armorBonus + PerkArmor + (Fortified?2:0);
     public UnitStats stats;
     public string state = "Marsz";
-    public int Damage { get { return Math.Max(0, ((stats.damage + bonus + PerkAttack + (buff > 0 ? 5 : 0))*(100+4*mastery)+50)/100); } }
+    public int Damage { get { return Math.Max(0, ((stats.damage + bonus + PerkAttack + (buff > 0 ? 5 : 0))*(100+4*mastery+zeal)+50)/100); } }
     internal float cooldown, moveX, moveZ;
     internal int incoming;
 }
@@ -40,7 +44,7 @@ public class Shot
     public int team, kind;
     public float x, z, progress;
     internal Fighter target;
-    internal bool gate, empowered, tower, pierce;
+    internal bool gate, empowered, tower, pierce, frost;
     internal int slot;
     internal float tx,tz,sx,sz;
     internal float speed, splash;
@@ -150,7 +154,7 @@ public partial class Battle
         var e = economies[team];
         if(!four)
         {
-            counts[team, 0] = magic[team].Choice == Perk.Halberds ? 2 : 3;
+            counts[team, 0] = Footmen(team);
             counts[team, 1] = 2;
             counts[team, 2] = e.Barracks >= 2 ? 1 : 0;
             counts[team, 3] = e.Barracks >= 3 ? 1 : 0;
@@ -168,10 +172,34 @@ public partial class Battle
         var e = economies[u.team];
         u.bonus = e.Bonus(u.Model);
         u.armorBonus = e.Armor;
+        u.zeal = Zeal(u.team);
         u.mastery = u.kind == Hero.Kind ? 0 : e.Mastery;
     }
 
     public void Spawn(int team) => Spawn(team,false);
+
+    public int Footmen(int team) => (magic[team].Choice==Perk.Halberds ? 2 : 3)+(economies[team].Skill(0)==2 ? 1 : 0);
+
+    // The ability reaches every soldier sent from now on.
+    public bool Train(int team,int kind,int choice)
+    {
+        if (economies==null || Ended || hp[team]<=0 || kind<0 || kind>Griffin || choice<1 || choice>2 ||
+            !economies[team].Train(kind,choice)) return false;
+        ApplyUpgrades(team);
+        return true;
+    }
+
+    // The opening wave previews a perk that otherwise waits for better barracks.
+    // The Order starts fast: a knight rides with every early wave.
+    bool Vanguard(int team,int kind,int l,bool opening)
+    {
+        var perk=magic[team].Choice;
+        return perk==Perk.Order && kind==2 && (opening || economies!=null && waves[Slot(team,l)]<=KnightWaves) ||
+            opening && (perk==Perk.Priests && kind==3 || perk==Perk.Camps && kind==2);
+    }
+    public const int KnightWaves = 20;
+    public bool RidesEarly(int team,int l) => magic[team].Choice==Perk.Order && economies[team].Level(l)==1 &&
+        waves[Slot(team,l)]<KnightWaves;
 
     // Position of the replacement unit in the profile list.
     int Profile(int team,int kind)
@@ -188,9 +216,8 @@ public partial class Battle
         foreach (var u in units)
             if (u.team == team && u.lane==l) free--;
 
-        // Knights and priests need better barracks, so one joins the opening wave as a preview.
-        int Count(int k) => opening && Profile(team,k)!=k && k>=2 ? 1 : reinforcement ? guards[k] : !four ? counts[team,k] :
-            k==0 ? (magic[team].Choice==Perk.Halberds ? 2 : 3) : k==1 ? 2 : economies[team].Level(l)>=k ? 1 : 0;
+        int Count(int k) => (k>=2 && !reinforcement && Vanguard(team,k,l,opening) ? 1 : 0)+(reinforcement ? Guards(team,k) : !four ? counts[team,k] :
+            k==0 ? Footmen(team) : k==1 ? 2 : economies[team].Level(l)>=k ? 1 : 0);
         int camps = reinforcement ? CampBonus(team) : 0;
         int total = 0;
         for (int k = 0; k <= Griffin; k++)
@@ -204,6 +231,7 @@ public partial class Battle
             if (round >= Count(kind) || i >= total) continue;
             int columns = Math.Min(7, total - i / 7 * 7);
             var profile = stats[Profile(team,kind)];
+            if (economies!=null && economies[team].Skill(kind)>0) profile = profile.Trained(kind,economies[team].Skill(kind));
             if (camps > 0) profile = profile.Strengthened(camps);
             units.Add(new Fighter {
                 id = ++nextId, team = team, kind = kind, stats = profile, camps = camps, attacker=four?team:1-team,
@@ -245,6 +273,8 @@ public partial class Battle
         {
             for(int t=0;t<Sides;t++) if(hp[t]>0) economies[t].PayIncome();
             Regenerate();
+            FindLeader();
+            InspireArmies();
             FireTowers();
         }
         for (int i = impacts.Count - 1; i >= 0; i--)
@@ -286,12 +316,17 @@ public partial class Battle
                 u.stun = u.daze;
                 u.daze = 0;
             }
+            if (u.chilled)
+            {
+                u.slow = 2;
+                u.chilled = false;
+            }
             u.buff = u.buff <= Dt + .0001f ? 0 : u.buff - Dt;
             if (u.hp <= 0)
             {
                 kills[u.attacker]++;
                 if(u.team==0) playerLosses++;
-                economies?[u.attacker].Reward(u.kind,NearHome(u.attacker,u));
+                economies?[u.attacker].Reward(u.kind,(elapsed<HomeGold && NearHome(u.attacker,u) ? 2 : 1)*(u.team==Leader ? Bounty : 1));
                 impacts.Add(new Impact { x = u.x, z = u.z, radius = 0.55f,
                     team = u.team, kind = u.Model, death = true });
                 if (selected == u) selected = null;
@@ -321,6 +356,7 @@ public partial class Battle
         u.healFlash=Math.Max(0,u.healFlash-Dt*1.5f);
         u.hit = Math.Max(0, u.hit - Dt * 5);
         u.attack = Math.Max(0, u.attack - Dt * 4);
+        u.slow = Math.Max(0, u.slow - Dt);
         u.chargeWait = Math.Max(0, u.chargeWait - Dt);
         u.moveX = u.moveZ = 0;
         if (u.stun > 0)
@@ -371,7 +407,7 @@ public partial class Battle
         if (distance > reach)
         {
             u.state = guarding ? "Obrona" : target == null ? "Marsz" : "Pościg";
-            float scale = Math.Min(s.moveSpeed * Dt, distance - reach + 0.001f) / distance;
+            float scale = Math.Min(s.moveSpeed * (u.slow>0 ? .6f : 1) * Dt, distance - reach + 0.001f) / distance;
             u.moveX = x * scale;
             u.moveZ = z * scale;
             u.run += distance * scale;
@@ -389,7 +425,7 @@ public partial class Battle
         if (s.projectileSpeed > 0)
             shots.Add(new Shot { x = u.x, z = u.z, team = u.team, kind = u.kind,
                 target = target, gate = gate, slot=slot, tx=tx, tz=tz, damage = u.Damage+(empowered?15:0), type = s.damageType, empowered=empowered,
-                speed = s.projectileSpeed, splash = s.splash, pierce = u.Crossbowman, sx = u.x, sz = u.z });
+                speed = s.projectileSpeed, splash = s.splash, pierce = u.Crossbowman, frost = s.trait==UnitStats.Trait.Frost, sx = u.x, sz = u.z });
         else
         {
             int damage = u.Damage;
@@ -400,6 +436,7 @@ public partial class Battle
                 u.chargeWait = 8;
                 if (target != null && target.kind != Hero.Kind) target.daze = 1;
             }
+            if (target == null && s.trait==UnitStats.Trait.Ram) damage *= 2;
             u.run = 0;
             Strike(u.team, u.kind, target, tx, tz, damage, s.damageType, s.splash, gate,slot);
         }
@@ -424,7 +461,7 @@ public partial class Battle
         shot.progress = 1;
         shot.x = tx;
         shot.z = tz;
-        Strike(shot.team, shot.kind, target, tx, tz, shot.damage, shot.type, shot.splash, shot.gate,shot.slot);
+        Strike(shot.team, shot.kind, target, tx, tz, shot.damage, shot.type, shot.splash, shot.gate,shot.slot,shot);
         if (shot.pierce && target != null) Pierce(shot, target);
         return true;
     }
@@ -454,13 +491,13 @@ public partial class Battle
             if (next == null) return;
             after = best;
             impacts.Add(new Impact { x = next.x, z = next.z, radius = 0.28f, kind = 1, team = shot.team });
-            Hurt(next, (shot.damage * (n == 0 ? 6 : 3) + 5) / 10, shot.type, shot.team);
+            Hurt(next, (shot.damage * (n == 0 ? 6 : 3) + 5) / 10, shot.type, shot.team,shot);
         }
     }
     const float PierceLength = 3, PierceWidth = .6f;
 
     void Strike(int team, int kind, Fighter target, float x, float z,
-                int damage, DamageType type, float splash, bool gate,int slot)
+                int damage, DamageType type, float splash, bool gate,int slot,Shot shot=null)
     {
         impacts.Add(new Impact { x = x, z = z, radius = Math.Max(0.28f, splash),
             kind = kind, team = team });
@@ -485,18 +522,21 @@ public partial class Battle
                 if (loss > 0 && hp[enemy] == 0) economies?[team].Capture(CastleSalvage,elapsed);
             }
         }
-        if (target != null && target.hp > 0) Hurt(target, damage, type,team);
+        if (target != null && target.hp > 0) Hurt(target, damage, type,team,shot);
         if (splash <= 0) return;
         foreach (var v in units)
         {
             if (v.team == team || v == target) continue;
             float dx = v.x - x, dz = v.z - z;
-            if (dx * dx + dz * dz <= splash * splash) Hurt(v, damage, type,team);
+            if (dx * dx + dz * dz <= splash * splash) Hurt(v, damage, type,team,shot);
         }
     }
 
-    static void Hurt(Fighter v, int damage, DamageType type,int team)
+    static void Hurt(Fighter v, int damage, DamageType type,int team,Shot shot)
     {
+        // Shields stop projectiles only. Frost never freezes a shielded march completely.
+        if (shot!=null && v.stats.trait==UnitStats.Trait.Shield) damage = damage*7/10;
+        if (shot?.frost==true) v.chilled = true;
         if (v.incoming<v.hp) v.attacker=team;
         if (damage > 0)
             v.incoming += Math.Max(0, type.Resolve(damage, v.stats.armorType, v.Armor));

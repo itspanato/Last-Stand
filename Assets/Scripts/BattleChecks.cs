@@ -18,6 +18,11 @@ public static class BattleChecks
         CheckCrossbows();
         CheckPriests();
         CheckTechnologies();
+        CheckLimits();
+        CheckAbilities();
+        CheckReinforcements();
+        CheckLeader();
+        CheckZeal();
         CheckTowers();
         CheckGriffins();
         CheckLastStandFinish();
@@ -134,12 +139,13 @@ public static class BattleChecks
         Require(b,b.Cooldown(0,Aid.Guards)==1,"Odliczanie z dwoma obozami");
         b.Step(.2f);
         b.ClearUnits();
-        Require(b,b.Support(0,Aid.Guards) && b.units.Count==3 && b.units.TrueForAll(u=>u.camps==2 && u.hp==u.stats.maxHp) &&
+        Require(b,b.Support(0,Aid.Guards) && b.units.Count==4 && b.units.TrueForAll(u=>u.camps==2 && u.hp==u.stats.maxHp) &&
             b.units.Exists(u=>u.kind==0 && u.hp==180 && u.Damage==18) && b.units.Exists(u=>u.kind==1 && u.hp==90 && u.Damage==14) &&
+            b.units.Exists(u=>u.kind==2 && u.hp==420) &&
             b.stats[0].maxHp==150 && b.stats[0].damage==15,"Siła posiłków z dwóch obozów");
-        var sent=b.units[0];
+        var sent=b.units.Find(u=>u.kind==0);
         Take(0,1);
-        Require(b,b.CampBonus(0)==1 && sent.stats.maxHp==(sent.kind==0?180:90) && b.Cooldown(0,Aid.Guards)==17,"Utrata obozu po wysłaniu");
+        Require(b,b.CampBonus(0)==1 && sent.stats.maxHp==180 && b.Cooldown(0,Aid.Guards)==17,"Utrata obozu po wysłaniu");
         Take(0,0); Take(1,0); Take(2,0);
         Require(b,b.Owned(0)==4 && b.CampBonus(0)==3 && b.CampBonus(1)==0 && b.Cooldown(0,Aid.Guards)==13,"Limit trzech obozów");
         b.ClearUnits();
@@ -168,29 +174,35 @@ public static class BattleChecks
         var near=Unit(0,4);
         var far=Unit(0,8);
         b.Step(Dt);
-        Require(b,near.banner && near.Damage==17 && near.Armor==1 && !far.banner && far.Damage==15 && far.Armor==0 &&
-            !hero.banner && hero.Damage==13,"Zasięg sztandaru");
+        Require(b,near.banner==1 && near.Damage==16 && near.Armor==0 && far.banner==0 && far.Damage==15 && far.Armor==0 &&
+            hero.banner==0 && hero.Damage==13,"Zasięg sztandaru");
         var enemy=Unit(2,3);
         b.Step(Dt);
-        Require(b,!enemy.banner,"Sztandar nie działa na wrogów");
+        Require(b,enemy.banner==0,"Sztandar nie działa na wrogów");
         b.units.Remove(enemy);
+        while(b.heroes[0].Level<4) b.heroes[0].Gain();
+        b.Step(Dt);
+        Require(b,near.Damage==18 && near.Armor==1,"Sztandar rośnie z bohaterem");
+        for(int i=0;i<2000;i++) b.heroes[0].Gain();
+        b.Step(Dt);
+        Require(b,b.heroes[0].Level==11 && near.Damage==21 && near.Armor==1 && b.heroes[2].Limit==8,"Bohater Sztandaru do poziomu 11");
         near.hp=150;
         hero.hp=0;
         hero.attacker=2;
         b.Step(Dt);
         b.Step(Dt);
-        Require(b,!near.banner && near.Damage==15 && b.ReturnIn(0)==10,"Śmierć bohatera i szybszy powrót");
+        Require(b,near.banner==0 && near.Damage==15 && b.ReturnIn(0)==10,"Śmierć bohatera i szybszy powrót");
     }
 
     static void CheckHalberds()
     {
         var b=new Battle(four:true);
-        Require(b,b.magic[2].Choice==Perk.Halberds && b.Choose(0,Perk.Halberds) && b.units.Count==54,"Gwardia od pierwszej fali");
+        Require(b,b.magic[2].Choice==Perk.Halberds && b.Choose(0,Perk.Halberds) && b.units.Count==57,"Gwardia od pierwszej fali");
         for(int l=0;l<3;l++)
-            Require(b,b.units.FindAll(u=>u.team==0 && u.lane==l && u.Halberdier && u.hp==180 && u.Damage==20).Count==2 &&
+            Require(b,b.units.FindAll(u=>u.team==0 && u.lane==l && u.Halberdier && u.hp==190 && u.Damage==21).Count==2 &&
                 b.units.FindAll(u=>u.team==0 && u.lane==l && u.kind==1).Count==2,"Dwóch włóczników i dwóch łuczników");
         var guard=b.units.Find(u=>u.Halberdier && u.team==0);
-        Require(b,b.Buy(0,Upgrade.Melee) && guard.Damage==22,"Walka wręcz u włócznika");
+        Require(b,b.Buy(0,Upgrade.Melee) && guard.Damage==23,"Walka wręcz u włócznika");
         while(b.economies[0].Gold<175) b.economies[0].PayIncome();
         int gold=b.economies[0].Gold;
         b.ClearUnits();
@@ -207,7 +219,7 @@ public static class BattleChecks
             var target=Add(b,1,kind,1.5f);
             int before=target.hp;
             b.Step(Dt);
-            Require(b,before-target.hp==(kind==2?30:20),"Premia przeciw dużym celom");
+            Require(b,before-target.hp==(kind==2?31:21),"Premia przeciw dużym celom");
         }
     }
 
@@ -224,30 +236,45 @@ public static class BattleChecks
     static void CheckOrder()
     {
         var b=new Battle(four:true,alternate:true);
-        Require(b,b.magic[1].Choice==Perk.Order && b.magic[2].Choice==Perk.Crossbows && b.magic[3].Choice==Perk.Priests &&
+        Require(b,b.magic[1].Choice==Perk.Priests && b.magic[2].Choice==Perk.Crossbows && b.magic[3].Choice==Perk.Order &&
             b.Choose(0,Perk.Order) && b.units.Count==69,"Drugi zestaw rywali");
         for(int l=0;l<3;l++)
-            Require(b,b.units.FindAll(u=>u.team==0 && u.lane==l && u.Knight && u.hp==260).Count==1,"Rycerz w pierwszej fali");
+            Require(b,b.units.FindAll(u=>u.team==0 && u.lane==l && u.Knight && u.hp==330).Count==1,"Rycerz w pierwszej fali");
         b.ClearUnits();
-        b.Step(10);
-        Require(b,!b.units.Exists(u=>u.team==0 && u.kind==2),"Kolejny rycerz dopiero z koszar II");
+        for(int wave=2;wave<=Battle.KnightWaves+1;wave++)
+        {
+            Require(b,b.RidesEarly(0,1)==(wave<=Battle.KnightWaves),"Zapowiedź rycerza");
+            b.Step(10);
+            Require(b,b.units.FindAll(u=>u.team==0 && u.Knight).Count==(wave<=Battle.KnightWaves?3:0),
+                "Rycerz bez ulepszania koszar do fali 20");
+            b.ClearUnits();
+        }
 
         b=Duel(Perk.Order);
-        var knight=Add(b,0,2,-4.5f);
+        // An early wave brings one knight even when nothing else is due.
+        Fighter Rider(float x)
+        {
+            b.Spawn(0);
+            var u=b.units[b.units.Count-1];
+            Require(b,u.Knight && b.units.FindAll(o=>o.team==0).Count==1,"Jeden rycerz w pustej fali");
+            u.x=x; u.z=0;
+            return u;
+        }
+        var knight=Rider(-4.5f);
         var target=Add(b,1,2,0);
         target.stats=new UnitStats { label="Cel",maxHp=350,damage=0,attackInterval=1,range=1,detection=5 };
         b.Step(1);
         Require(b,target.hp==350 && !knight.Charging,"Rozbieg do szarży");
         for(int i=0;i<30 && target.hp==350;i++) b.Step(Dt);
-        Require(b,target.hp==300 && target.stun>.9f && knight.chargeWait>7.9f,"Podwójny cios i ogłuszenie");
+        Require(b,target.hp==282 && target.stun>.9f && knight.chargeWait>7.9f,"Podwójny cios i ogłuszenie");
         b.Step(.5f);
         Require(b,target.state=="Ogłuszenie","Ogłuszony nie walczy");
         b.Step(1);
-        Require(b,target.hp==275 && target.stun==0 && target.state!="Ogłuszenie","Drugi cios bez szarży");
+        Require(b,target.hp==248 && target.stun==0 && target.state!="Ogłuszenie","Drugi cios bez szarży");
         knight.hp=100;
         Require(b,!knight.Fortified && knight.Armor==0,"Rycerz bez Hartu");
         b.ClearUnits();
-        knight=Add(b,0,2,0);
+        knight=Rider(0);
         knight.run=5;
         while(b.economies[1].Gold<120) b.economies[1].PayIncome();
         Require(b,b.Summon(1,0),"Bohater celem szarży");
@@ -255,7 +282,7 @@ public static class BattleChecks
         hero.x=1; hero.z=0;
         int before=hero.hp;
         b.Step(Dt);
-        Require(b,before-hero.hp==50 && hero.stun==0,"Bohater odporny na ogłuszenie");
+        Require(b,before-hero.hp==68 && hero.stun==0,"Bohater odporny na ogłuszenie");
     }
 
     static void CheckCrossbows()
@@ -270,10 +297,10 @@ public static class BattleChecks
         }
         b.collision=0;
         for(int i=0;i<45;i++) b.Step(Dt);
-        Require(b,bow.Crossbowman && row[0].hp==134 && row[1].hp==140 && row[2].hp==145 && row[3].hp==150 && row[4].hp==150,
+        Require(b,bow.Crossbowman && row[0].hp==136 && row[1].hp==142 && row[2].hp==146 && row[3].hp==150 && row[4].hp==150,
             "Bełt przebija trzech wrogów w linii");
         while(b.economies[0].Gold<100) b.economies[0].PayIncome();
-        Require(b,b.Buy(0,Upgrade.Ranged) && bow.Damage==18,"Walka dystansowa u kusznika");
+        Require(b,b.Buy(0,Upgrade.Ranged) && bow.Damage==17,"Walka dystansowa u kusznika");
     }
 
     static void CheckPriests()
@@ -294,14 +321,14 @@ public static class BattleChecks
         b.Step(.3f);
         Require(b,worst.hp==80,"Leczenie wymaga many");
         while(b.economies[0].Gold<100) b.economies[0].PayIncome();
-        Require(b,b.Buy(0,Upgrade.Magic) && priest.bonus==3 && priest.Damage==21,"Magia wzmacnia kapłana");
+        Require(b,b.Buy(0,Upgrade.Magic) && priest.bonus==4 && priest.Damage==18,"Magia wzmacnia kapłana");
 
         b.ClearUnits();
         System.Array.Clear(b.counts,0,b.counts.Length);
         priest=Add(b,0,3,-4);
         Add(b,1,0,0);
         b.Step(Dt);
-        Require(b,b.shots.Exists(s=>s.damage==21 && !s.empowered) && priest.mana==30,"Zwykły atak nie zużywa many");
+        Require(b,b.shots.Exists(s=>s.damage==18 && !s.empowered) && priest.mana==30,"Zwykły atak nie zużywa many");
         worst=Add(b,0,0,-4);
         worst.hp=1;
         worst.incoming=10;
@@ -325,31 +352,202 @@ public static class BattleChecks
         var foot=b.units.Find(u=>u.team==0 && u.kind==0);
         var archer=b.units.Find(u=>u.team==0 && u.kind==1);
         spent=e.Gold;
-        for(int i=1;i<=5;i++) Require(b,b.Buy(0,Upgrade.Ranged) && archer.Damage==(i<5?12+2*i:23),"Walka dystansowa");
-        Require(b,!b.Buy(0,Upgrade.Ranged) && spent-e.Gold==1500 && e.Mastery==1 && foot.Damage==16 &&
-            hero.Damage==13 && b.TowerPower(0)==60,"Mistrzostwo armii, bohater rośnie tylko z poziomem");
+        for(int i=1;i<=6;i++) Require(b,b.Buy(0,Upgrade.Ranged) && archer.Damage==(i<6?12+2*i:25),"Walka dystansowa");
+        Require(b,!b.Buy(0,Upgrade.Ranged) && spent-e.Gold==2200 && e.Mastery==1 && foot.Damage==16 &&
+            hero.Damage==13 && b.TowerPower(0)==79,"Mistrzostwo armii, bohater rośnie tylko z poziomem");
         b.gateHp[b.Slot(0,2)]=0;
         b.hp[0]=1000;
-        Require(b,b.Buy(0,Upgrade.Walls) && b.hp[0]==1240 && b.CastleMax(0)==2640 && b.gateHp[0]==1320 &&
-            b.gateHp[b.Slot(0,2)]==0 && b.CastleMax(1)==2400,"Zdrowie z pancerza budynków");
+        Require(b,b.Buy(0,Upgrade.Walls) && b.hp[0]==1280 && b.CastleMax(0)==3080 && b.gateHp[0]==1430 &&
+            b.gateHp[b.Slot(0,2)]==0 && b.CastleMax(1)==2800,"Zdrowie z pancerza budynków");
         b.Reset();
-        Require(b,b.CastleMax(0)==2400 && b.hp[0]==2400 && e.Mastery==0 && e.Tech(Upgrade.Ranged)==0,"Reset technologii");
+        Require(b,b.CastleMax(0)==2800 && b.hp[0]==2800 && e.Mastery==0 && e.Tech(Upgrade.Ranged)==0,"Reset technologii");
 
-        // The same blow against plain and reinforced walls.
-        int Blow(bool walls)
+        // The same blow against plain and reinforced walls, early and after the initial protection.
+        int Blow(bool walls,bool late=false)
         {
             var d=new Battle(opponent:Opening.Army) { autoWaves=false };
             if(walls) for(int i=0;i<20;i++) d.economies[0].PayIncome();
             if(walls) d.Buy(0,Upgrade.Walls);
             d.ClearUnits();
             System.Array.Clear(d.counts,0,d.counts.Length);
+            for(int i=0;late && i<71;i++) { d.Step(10); d.ClearUnits(); }
             var u=Add(d,1,0,-10);
+            u.stats=new UnitStats { label="Cios",maxHp=150,damage=100,attackInterval=1,range=1,detection=5 };
             u.z=Battle.GateZ;
             int before=d.gateHp[0];
             d.Step(Dt);
             return before-d.gateHp[0];
         }
-        Require(b,Blow(false)==15 && Blow(true)==13,"Obrażenia budynków");
+        Require(b,Blow(false)==30 && Blow(true)==27 && Blow(false,true)==100 && Blow(true,true)==92,"Obrażenia budynków");
+    }
+
+    // Every perk lifts one limit. Heroes, technologies and reinforcements end where they should.
+    static void CheckLimits()
+    {
+        for(var perk=Perk.Order;perk<=Perk.Banner;perk++)
+        {
+            var b=new Battle(four:true);
+            b.Choose(0,perk);
+            var e=b.economies[0];
+            for(int i=0;i<12000;i++) e.PayIncome();
+            for(var item=Upgrade.Melee;item<=Upgrade.Guards;item++)
+            {
+                while(b.Buy(0,item)) { }
+                bool mine=item==Upgrade.Melee && (perk==Perk.Order || perk==Perk.Halberds) ||
+                    item==Upgrade.Ranged && perk==Perk.Crossbows || item==Upgrade.Magic && perk==Perk.Priests ||
+                    item==Upgrade.Guards && perk==Perk.Camps;
+                Require(b,e.Tech(item)==(item==Upgrade.Guards?3:6)+(mine?2:0) && e.Cost(item)==0,"Limit gałęzi "+item);
+            }
+            Require(b,e.Mastery==5 && b.heroes[0].Limit==(perk==Perk.Banner?11:8),"Mistrzostwo i limit bohatera");
+            b.Reset();
+            Require(b,e.Tech(Upgrade.Guards)==0 && e.Limit(Upgrade.Melee)==6 && b.heroes[0].Limit==8,"Reset limitów");
+        }
+    }
+
+    static void CheckAbilities()
+    {
+        // A trained soldier for a side with 700 gold.
+        Fighter Learn(int kind,int choice,out Battle b)
+        {
+            b=Duel(Perk.Banner);
+            b.collision=0;
+            for(int i=0;i<200;i++) { b.economies[0].PayIncome(); b.economies[1].PayIncome(); }
+            int gold=b.economies[0].Gold;
+            var old=Add(b,0,kind,-4);
+            Require(b,!b.Train(0,kind,3) && b.Train(0,kind,choice) && !b.Train(0,kind,3-choice) &&
+                b.economies[0].Gold==gold-Economy.SkillCost && b.economies[0].Skill(kind)==choice && old.stats==b.stats[kind],
+                "Jedna umiejętność na jednostkę, od następnej fali");
+            b.ClearUnits();
+            System.Array.Clear(b.counts,0,b.counts.Length);
+            return Add(b,0,kind,-4);
+        }
+        Fighter Dummy(Battle b,float x)
+        {
+            var u=Add(b,1,0,x);
+            u.stats=new UnitStats { label="Cel",maxHp=150,attackInterval=1,range=1,detection=5,moveSpeed=2 };
+            return u;
+        }
+        var f=Learn(0,1,out var a);
+        a.shots.Add(new Shot { team=1,kind=1,target=f,x=-3,z=0,tx=f.x,tz=f.z,damage=20,speed=60,type=new MediumDamage() });
+        a.Step(.2f);
+        Require(a,f.hp==150-14,"Tarcze osłabiają pociski");
+        a=new Battle(opponent:Opening.Army);
+        a.Choose(0,Perk.Banner);
+        for(int i=0;i<200;i++) a.economies[0].PayIncome();
+        a.ClearUnits();
+        Require(a,a.Train(0,0,2) && a.Footmen(0)==4 && a.Footmen(1)==3,"Dodatkowy żołnierz w fali");
+        a.Spawn(0);
+        Require(a,a.units.FindAll(u=>u.kind==0).Count==4,"Czterech piechurów po treningu");
+        Require(a,Learn(1,1,out a).Damage==17 && Learn(1,2,out a).stats.range==7.5f,"Umiejętności łucznika");
+        Require(a,Learn(2,2,out a).hp==472 && Learn(Battle.Griffin,2,out a).hp==364,"Wytrzymałość po treningu");
+        Require(a,Learn(3,1,out a).stats.splash>2.2f && Learn(Battle.Griffin,1,out a).stats.splash==1.3f,"Obszar po treningu");
+
+        int Siege(int choice)
+        {
+            var u=Learn(2,choice,out var d);
+            u.stats.damage=100;
+            u.x=10; u.z=Battle.GateZ;
+            int before=d.gateHp[1];
+            for(int i=0;i<20 && before==d.gateHp[1];i++) d.Step(Dt);
+            return before-d.gateHp[1];
+        }
+        Require(a,Siege(1)==60 && Siege(2)==30,"Tarany niszczą budynki dwa razy szybciej");
+
+        f=Learn(3,2,out a);
+        var target=Dummy(a,0);
+        for(int i=0;i<60 && target.slow==0;i++) a.Step(Dt);
+        Require(a,target.hp<150 && target.slow>1.9f,"Mróz spowalnia trafionego");
+        a.ClearUnits();
+        target=Dummy(a,0);
+        var free=Dummy(a,0);
+        free.z=1;
+        target.slow=2;
+        a.Step(1);
+        Require(a,free.x<-1.9f && System.Math.Abs(target.x/free.x-.6f)<.03f,"Tempo po trafieniu mrozem");
+    }
+
+    static void CheckReinforcements()
+    {
+        var b=new Battle(four:true);
+        b.Choose(0,Perk.Banner);
+        b.autoWaves=false;
+        var e=b.economies[0];
+        for(int i=0;i<800;i++) e.PayIncome();
+        for(int level=0;level<=3;level++)
+        {
+            b.ClearUnits();
+            if(level>0) Require(b,b.Buy(0,Upgrade.Guards),"Poziom posiłków");
+            int gold=e.Gold;
+            Require(b,b.Price(0,Aid.Guards)==75+45*level && b.Support(0,Aid.Guards) && gold-e.Gold==75+45*level &&
+                b.units.Count==3+level && b.GuardCount(0)==3+level &&
+                b.units.Exists(u=>u.kind==2)==(level>0) && b.units.Exists(u=>u.kind==3)==(level>1) &&
+                b.units.Exists(u=>u.kind==Battle.Griffin)==(level>2),"Skład i cena posiłków");
+            b.ClearUnits();
+            b.Step(18);
+        }
+        b=new Battle(four:true);
+        b.Choose(0,Perk.Camps);
+        Require(b,b.economies[0].Tech(Upgrade.Guards)==1 && b.GuardCount(0)==4 && b.Price(0,Aid.Guards)==75 &&
+            b.CampPay(0)==4 && b.CampPay(1)==2,"Wojenne Obozy zaczynają z mocniejszymi posiłkami");
+    }
+
+    static void CheckLeader()
+    {
+        var b=new Battle(four:true);
+        b.Choose(0,Perk.Banner);
+        b.autoWaves=false;
+        void Idle(int seconds) { for(int i=0;i<seconds;i++) { b.ClearUnits(); b.Step(1); } }
+        for(int i=0;i<1000;i++) b.economies[0].PayIncome();
+        Idle(110);
+        Require(b,b.Leader==-1,"Bez nagrody za lidera na początku");
+        Idle(11);
+        Require(b,b.Leader==0,"Lider po zarobionym złocie");
+        int Prize(int team)
+        {
+            b.ClearUnits();
+            int before=b.economies[2].Gold;
+            b.units.Add(new Fighter {team=team,kind=0,stats=b.stats[0],hp=0,attacker=2});
+            b.Step(Dt);
+            return b.economies[2].Gold-before;
+        }
+        Require(b,Prize(0)==Battle.Bounty && Prize(3)==1,"Potrójne złoto za żołnierza lidera");
+        while(b.economies[1].Earned<b.economies[0].Earned) b.economies[1].PayIncome();
+        Idle(1);
+        Require(b,b.Leader==-1,"Wyrównana stawka nie ma lidera");
+        for(int i=0;i<1000;i++) b.economies[1].PayIncome();
+        Idle(1);
+        Require(b,b.Leader==1,"Zmiana lidera");
+        Idle(Battle.BountyEnd-122);
+        Require(b,b.Leader==-1,"Koniec nagrody za lidera");
+        b.Reset();
+        Require(b,b.Leader==-1,"Reset lidera");
+    }
+
+    static void CheckZeal()
+    {
+        var b=new Battle(four:true);
+        b.Choose(0,Perk.Banner);
+        b.autoWaves=false;
+        var scout=new Fighter {team=0,kind=2,x=b.camps[0].x,z=b.camps[0].z};
+        b.units.Add(scout);
+        for(int i=0;i<Camp.CaptureTicks;i++) b.camps[0].Update(b);
+        void Idle(int seconds) { for(int i=0;i<seconds;i++) { b.ClearUnits(); b.Step(1); } }
+        int Attack(int team)
+        {
+            b.ClearUnits();
+            b.units.Add(new Fighter {team=team,kind=0,stats=new UnitStats {label="Atak",maxHp=100,damage=100,range=1},hp=100,
+                x=Battle.X(team),z=Battle.Z(team)});
+            b.Step(1);
+            return b.units[0].Damage;
+        }
+        Idle(Battle.ZealStart-10);
+        Require(b,b.CampZeal==0 && Attack(0)==100,"Obozy bez premii do 10. minuty");
+        Idle(10);
+        Require(b,b.CampZeal==3 && Attack(0)==103 && Attack(2)==100,"Obóz wzmacnia atak właściciela");
+        Idle(360);
+        Require(b,b.CampZeal==18 && Attack(0)==118 && b.RepairPower==100,"Limit premii i słabsze naprawy");
+        b.Reset();
+        Require(b,b.CampZeal==0 && b.RepairPower==400,"Reset premii obozów");
     }
 
     static void CheckTowers()
@@ -367,7 +565,7 @@ public static class BattleChecks
             close.Add(u);
         }
         b.Step(1);
-        Require(b,b.shots.FindAll(s=>s.team==0 && s.damage==40).Count==3 && !b.shots.Exists(s=>s.target==close[4]),
+        Require(b,b.shots.FindAll(s=>s.team==0 && s.damage==55).Count==3 && !b.shots.Exists(s=>s.target==close[4]),
             "Trzy cele wieży w zasięgu");
         int gold=b.economies[0].Gold;
         b.ClearUnits();
@@ -439,7 +637,7 @@ public static class BattleChecks
     {
         var b=new Battle(four:true);
         Require(b,b.Choosing && b.Choose(0,Perk.Camps) && !b.Choose(0,Perk.Banner) &&
-            !b.Choosing && b.magic[1].Choice==Perk.Camps,"Jeden perk na stronę");
+            !b.Choosing && b.magic[3].Choice==Perk.Camps,"Jeden perk na stronę");
         var m=b.magic[0];
         Require(b,!b.Cast(0,1,Spell.Heal) && m.Mana==60,"Leczenie bez rannych");
         var f=b.units.Find(u=>u.team==0 && u.lane==1);
@@ -501,9 +699,9 @@ public static class BattleChecks
         var hero=h.Body;
         b.autoWaves=false;
         b.units.RemoveAll(u=>u!=hero);
-        for(int i=0;i<6;i++)
+        for(int i=0;i<22;i++)
             b.units.Add(new Fighter { team=3, hp=0, stats=b.stats[0],attacker=0,
-                x=hero.x+(i<5?2:15),z=hero.z });
+                x=hero.x+(i<21?2:15),z=hero.z });
         b.Step(Dt);
         Require(b,h.Level==2 && h.Xp==1 && hero.Damage==19 && hero.hp==220 &&
             b.stats[1].damage==12 && b.heroes[1].Level==1,"XP lokalne i niezależne statystyki");
@@ -519,7 +717,7 @@ public static class BattleChecks
         gold=b.economies[0].Gold;
         Require(b,b.Summon(0,1) && h.Body!=hero && h.Body.viaCenter && h.Level==2 &&
             h.Xp==1 && h.Body.hp==220 && b.economies[0].Gold==gold-60,"Powrót na inną linię");
-        for(int i=0;i<100;i++) h.Gain();
+        for(int i=0;i<500;i++) h.Gain();
         Require(b,h.Level==Hero.MaxLevel && h.Xp==0,"Limit poziomów");
         b.Reset();
         Require(b,b.heroes[0].Level==1 && !b.heroes[0].Recruited && b.heroes[0].Body==null,
@@ -570,6 +768,9 @@ public static class BattleChecks
         b.Reset();
         Require(b,b.commanders[1]!=c && e.Gold==30 && b.commanders[1].LastTime==0,"Restart AI");
 
+        // The Camps plan differs, so give them to this rival.
+        b.magic[1].Choice=e.perk=Perk.Camps;
+        e.Muster();
         // A distant wave triggers saving. After it vanishes the same funds can be invested.
         b.ClearUnits();
         for(int i=0;i<18;i++) e.PayIncome();
@@ -600,10 +801,10 @@ public static class BattleChecks
     static void CheckFronts()
     {
         var b=new Battle(four:true);
-        Require(b,b.units.Count==57 && b.economies.Length==4,"Cztery armie");
+        Require(b,b.units.Count==60 && b.economies.Length==4,"Cztery armie");
         for(int t=0;t<4;t++)
             for(int l=0;l<3;l++)
-                Require(b,b.units.FindAll(u=>u.team==t && u.lane==l && u.dest==(t+l+1)%4).Count==(t==2?4:5),
+                Require(b,b.units.FindAll(u=>u.team==t && u.lane==l && u.dest==(t+l+1)%4).Count==(t==2?4:t==3?6:5),
                     "Trzy niezależne linie");
         Require(b,b.Buy(0,Upgrade.Barracks,2) && b.economies[0].Gold==0,"Koszary prawe");
         b.Step(10);
@@ -643,8 +844,8 @@ public static class BattleChecks
         var b = new Battle(opponent:Opening.Army);
         var e = b.economies[0];
         Require(b,!b.Support(0,Aid.Castle) && e.Gold==150,"Niepotrzebna naprawa");
-        b.hp[0]=2300;
-        Require(b,b.Support(0,Aid.Castle) && b.hp[0]==2400 && e.Gold==110,"Limit naprawy");
+        b.hp[0]=2700;
+        Require(b,b.Support(0,Aid.Castle) && b.hp[0]==2800 && e.Gold==110,"Limit naprawy");
         b.hp[0]=1900;
         Require(b,!b.Support(0,Aid.Castle) && b.Support(0,Aid.Guards) && b.units.Count==13 &&
             b.Cooldown(0,Aid.Guards)==18 && e.Gold==35,"Posiłki i blokada");
@@ -663,7 +864,7 @@ public static class BattleChecks
         enemy.z=Battle.GateZ;
         int gold=b.economies[1].Gold;
         b.Step(Dt);
-        Require(b,b.gateHp[0]==0 && b.hp[0]==2400 && b.economies[1].Gold==gold+Battle.Salvage &&
+        Require(b,b.gateHp[0]==0 && b.hp[0]==2800 && b.economies[1].Gold==gold+Battle.Salvage &&
             !b.Support(0,Aid.Barracks) && b.Threat(0),"Utrata koszar");
         b.ClearUnits();
         b.Step(2);

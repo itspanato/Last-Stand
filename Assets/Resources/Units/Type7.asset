@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnitProfile
   values:
     label: Kusznik
-    maxHp: 75
-    damage: 16
+    maxHp: 80
+    damage: 14
     armor: 0
     moveSpeed: 1.9
     attackInterval: 2.1

@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnitProfile
   values:
     label: Rycerz
-    maxHp: 260
-    damage: 25
+    maxHp: 330
+    damage: 34
     armor: 0
     moveSpeed: 2.6
     attackInterval: 1.4

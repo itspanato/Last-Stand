@@ -248,6 +248,8 @@ public partial class BattleHud
             for(int t=0;t<4;t++)
                 if(Button(Box(bar,104+t*87,9,82,54),b.hp[t]>0?b.hp[t].ToString():"×",SideColor(t)))
                     visit(t);
+            // A gold strip marks the leader, whose soldiers are worth more gold.
+            if(b.Leader>=0) Fill(Box(bar,104+b.Leader*87,63,82,3),Gold);
         }
         else
         {

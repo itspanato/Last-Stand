@@ -104,11 +104,12 @@ public partial class Battle
 
     public readonly Commander[] commanders=new Commander[4];
 
-    // Two casts of rivals cover all six perks between them.
+    // Two casts of rivals cover all six perks between them. The slowest opening gets
+    // perks that are strong early, so that no rival is a free target.
     Perk RivalPerk(Opening style) =>
-        style==Opening.Market ? alternate ? Perk.Order : four ? Perk.Camps : Perk.Banner :
-        style==Opening.Army ? alternate ? Perk.Crossbows : four ? Perk.Halberds : Perk.Banner :
-        alternate ? Perk.Priests : Perk.Banner;
+        !four || style==Opening.Market ? alternate ? Perk.Priests : Perk.Banner :
+        style==Opening.Army ? alternate ? Perk.Crossbows : Perk.Halberds :
+        alternate ? Perk.Order : Perk.Camps;
 
     void StartCommanders()
     {

@@ -57,14 +57,15 @@ public sealed class Camp
         if(++Payment==PayTicks)
         {
             Payment=0;
-            b.economies[Owner].CampIncome();
-            b.campGold[Owner]+=Reward;
+            b.economies[Owner].CampIncome(b.CampPay(Owner));
+            b.campGold[Owner]+=b.CampPay(Owner);
         }
     }
 }
 
 public partial class Battle
 {
+    public int CampPay(int team) => Camp.Reward+(magic[team].Choice==Perk.Camps ? 2 : 0);
     public readonly Camp[] camps=new Camp[4];
     public readonly int[] campGold=new int[4], captures=new int[4];
     public int Owned(int team)
@@ -72,6 +73,20 @@ public partial class Battle
         int n=0;
         if(four) foreach(var camp in camps) if(camp.Owner==team) n++;
         return n;
+    }
+
+    // From minute 10 every camp strengthens the attack of its owner's whole army,
+    // so holding the map breaks a long stalemate.
+    public const int ZealStart=600, ZealStep=3, ZealLimit=18;
+    public int CampZeal => ticks<30*ZealStart ? 0 :
+        System.Math.Min(ZealLimit,ZealStep*(1+(ticks/30-ZealStart)/60));
+    public int Zeal(int team) => CampZeal*Owned(team);
+    void InspireArmies()
+    {
+        if(!four || CampZeal==0) return;
+        var zeal=new int[Sides];
+        for(int t=0;t<Sides;t++) zeal[t]=Zeal(t);
+        foreach(var u in units) u.zeal=zeal[u.team];
     }
 
     void ResetCamps()

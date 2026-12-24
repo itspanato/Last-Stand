@@ -4,13 +4,15 @@ public partial class BattleHud
 {
     static readonly string[] Perks={"—","Zakon Rycerski","Kusznicy","Kapłani","Gwardia Królewska","Wojenne Obozy","Sztandar Króla"};
     static readonly Color Muted=new Color32(190,202,214,255);
+    // Every perk peaks in another part of the match.
+    static readonly string[] Phases={ "początek","środek","koniec","środek","początek","koniec" };
     static readonly string[] Effects={
-        "Rycerze zamiast ciężkiej piechoty.\nSzarża: podwójny cios i ogłuszenie.",
-        "Kusznicy zamiast łuczników.\nBełt przebija do 3 wrogów.",
-        "Kapłani zamiast magów.\nSłabszy atak, leczą rannych.",
-        "2 włóczników zamiast 3 piechurów.\n+50% na ciężkich i bohaterów.",
-        "Każdy obóz: posiłki +10% siły\ni o 10% częściej. Najwyżej 3 obozy.",
-        "Wokół bohatera +2 ataku, +1 pancerza.\nBohater wraca po 10 s."
+        "Rycerz w każdej linii już od pierwszej fali.\nWręcz do poziomu VIII.",
+        "Kusznicy: bełt przebija do 3 wrogów w linii.\nDystans do poziomu VIII.",
+        "Kapłani zamiast magów, leczą rannych.\nMagia do poziomu VIII.",
+        "2 włóczników: +50% na ciężkich i bohaterów.\nWręcz do poziomu VIII.",
+        "Obóz daje 4 złota i wzmacnia posiłki o 10%.\nPosiłki od poziomu I, najwyżej do V.",
+        "Atak wokół bohatera +1, na końcu nawet +6.\nBohater do poziomu 11, wraca po 10 s."
     };
 
     // Three rows of two cards. Duels have no camps, so that card stays closed there.
@@ -29,7 +31,7 @@ public partial class BattleHud
             bool open=b.Available(perk);
             if(Button(Box(r,x,y,404,98),"",Key,open)) b.Choose(0,perk);
             Fill(Box(r,x,y,open?5:404,98),open?Gold:Slate);
-            string state=open?"":"  ·  tylko Last Stand";
+            string state=open?"  ·  "+Phases[i]+" meczu":"  ·  tylko Last Stand";
             Text(Box(r,x+8,y+6,390,34),Perks[i+1]+state,open?Gold:Muted,20);
             Text(Box(r,x+8,y+40,390,52),Effects[i],open?Color.white:Muted,16);
         }
