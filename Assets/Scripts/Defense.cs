@@ -4,9 +4,11 @@ public partial class Battle
 {
     public const int Griffin = 4, HalberdStats = 5;
     public const int CastleBase = 2800, BarracksBase = 1300, Salvage = 75, CastleSalvage = 200, Repair = 400;
+    // Strong attack is paid for with weaker buildings.
+    public const int DemonCastle = 2200, DemonBarracks = 1000;
     // The free sandbox keeps its original single base.
-    public int CastleMax(int t) => economies==null ? 1200 : CastleBase*(10+economies[t].Walls)/10;
-    public int BarracksMax(int t) => economies==null ? 600 : BarracksBase*(10+economies[t].Walls)/10;
+    public int CastleMax(int t) => economies==null ? 1200 : (Infernal(t) ? DemonCastle : CastleBase)*(10+economies[t].Walls)/10;
+    public int BarracksMax(int t) => economies==null ? 600 : (Infernal(t) ? DemonBarracks : BarracksBase)*(10+economies[t].Walls)/10;
 
     // Castle archers cover the barracks. They tire between minutes 12 and 14, so a match cannot stall.
     public const int TowerDamage = 55, TowerTargets = 3;
@@ -74,6 +76,8 @@ public partial class Battle
     {
         for(int t=0;t<Sides;t++)
         {
+            // Demons have no archers. Tainted ground and the portal do their work.
+            if(Infernal(t)) continue;
             int damage=TowerPower(t);
             if(hp[t]<=0 || damage<=0) continue;
             float x=HomeX(t), z=HomeZ(t), limit=TowerRange*TowerRange, after=-1;
@@ -112,9 +116,9 @@ public partial class Battle
 
     void Reinforce(int t)
     {
-        hp[t]+=CastleBase/10;
+        hp[t]+=(Infernal(t) ? DemonCastle : CastleBase)/10;
         for(int l=0;l<Lanes;l++)
-            if(gateHp[Slot(t,l)]>0) gateHp[Slot(t,l)]+=BarracksBase/10;
+            if(gateHp[Slot(t,l)]>0) gateHp[Slot(t,l)]+=(Infernal(t) ? DemonBarracks : BarracksBase)/10;
     }
 
     public const float GateX = 10.5f, GateZ = 2.45f;
@@ -134,7 +138,7 @@ public partial class Battle
     public float SecondsLeft(int t) => Period(t) - waveTicks[t]/30f;
     float Period(int t) => economies != null && gateHp[t]==0 ? interval+7 : interval;
     public int Price(int t,Aid aid) => aid != Aid.Guards ? 40 :
-        (magic[t].Choice == Perk.Halberds ? 85 : 75)+45*(economies[t].Tech(Upgrade.Guards)-(Races.Slot(magic[t].Choice)==Perk.Camps ? 1 : 0));
+        (magic[t].Choice == Perk.Halberds ? 85 : 75)+45*(economies[t].Tech(Upgrade.Guards)-(Races.WarCamps(magic[t].Choice) ? 1 : 0));
     int Timer(int t,Aid aid,int l) => aid==Aid.Barracks ? Slot(t,l) : t;
     // Remaining reinforcement delay in fixed units. Camps speed up recovery, also midway.
     const int GuardStep=2520, GuardDelay=540*GuardStep;

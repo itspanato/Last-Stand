@@ -19,9 +19,11 @@ public sealed class Commander
     readonly Front[] fronts = new Front[3];
     readonly int team;
     bool supported;
-    static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków", "Ulepszenie posiłków" };
+    static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków", "Ulepszenie posiłków",
+        "", "", "", "", "", "", "Portal" };
     static readonly string[] Troops = { "Piechota", "Strzelcy", "Ciężka jazda", "Magia", "Gryfy" };
     static readonly string[] FungiTroops = { "Opieńki", "Kurki", "Huby", "Muchomory", "Kanie" };
+    static readonly string[] DemonTroops = { "Chochliki", "Podpalacze", "Rogacze", "Czarnoksiężnicy", "Gargulce" };
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
 
@@ -121,19 +123,21 @@ public sealed class Commander
         if(damaged>=0 && wallet.Gold>=Reserve+b.Price(team,Aid.Barracks) &&
             AidOrder(b,Aid.Barracks,damaged,"Odbudowa obrony")) return;
 
-        var hero=b.heroes[team];
+        // Of the two demon heroes the one that is missing goes first.
+        bool twin=b.heroes[team+4]!=null && b.heroes[team].Body!=null | b.ReturnIn(team)>0;
+        var hero=b.heroes[team+(twin?4:0)];
         int heroLine=danger>=0 ? danger : team%b.Lanes;
         if(danger<0)
             for(int l=0;l<b.Lanes;l++)
                 if(fronts[l].advance>fronts[heroLine].advance) heroLine=l;
         // Keep the initial opening. Invest after the first few waves, or replace a fallen hero.
-        if((hero.Recruited || b.elapsed>=24) && b.CanSummon(team,heroLine))
+        if((hero.Recruited || b.elapsed>=24) && b.CanSummon(team,heroLine,twin))
         {
             Cost=hero.Price;
             Focus=heroLine;
             Goal=Name(b,hero.Recruited?"Powrót":hero.Stats.label,heroLine);
             Reason=danger>=0?"Pomoc w obronie":"Rozwój bohatera";
-            if(wallet.Gold>=Cost+Reserve && b.Summon(team,heroLine)) Record(b);
+            if(wallet.Gold>=Cost+Reserve && b.Summon(team,heroLine,twin)) Record(b);
             return;
         }
 
@@ -158,12 +162,13 @@ public sealed class Commander
         void Study(Upgrade item,int score,string reason) =>
             Consider(item,0,score+(style!=Opening.Research?0:b.elapsed<1?22:6)-9*wallet.Tech(item),reason);
         Study(Upgrade.Melee,80,"Atak piechoty");
+        if(b.races[team]==Race.Demons) Study(Upgrade.Portal,78,"Silniejsze demony");
         Study(Upgrade.Ranged,76,"Atak strzelców i wieży");
         if(mages>=3) Study(Upgrade.Magic,72,"Atak magów");
         Study(Upgrade.Armor,74+(danger>=0?12:0),"Ochrona całej armii");
         Study(Upgrade.Walls,58+(danger>=0?20:0),"Mocniejsze budynki");
 
-        bool warCamps=Races.Slot(b.magic[team].Choice)==Perk.Camps;
+        bool warCamps=Races.WarCamps(b.magic[team].Choice);
         Study(Upgrade.Guards,62+(warCamps?14:0),"Mocniejsze posiłki");
         int push=-1;
         for(int i=0;i<b.Lanes;i++)
@@ -200,7 +205,7 @@ public sealed class Commander
                 if(!wallet.CanTrain(k,pick) || (k>1 && mages<k)) continue;
                 Cost=wallet.SkillPrice;
                 Focus=-1;
-                Goal="Umiejętność · "+(b.races[team]==Race.Fungi?FungiTroops:Troops)[k];
+                Goal="Umiejętność · "+(b.races[team]==Race.Demons?DemonTroops:b.races[team]==Race.Fungi?FungiTroops:Troops)[k];
                 Reason="Mocniejsza jednostka";
                 if(wallet.Gold>=Cost+Reserve && b.Train(team,k,pick)) Record(b);
                 return;

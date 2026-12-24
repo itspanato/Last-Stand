@@ -17,6 +17,8 @@ PAL=dict(
  Cattail='4c2a18 7a4322 9d5c30',Petal='d9d0c0 ffffff ffffff',PetalB='c84a3a f4685a ff9a8a',Wheat='c58a26 eebb45 ffe07a',
  Soil='a87642 bd8a50 cf9d60',Water='1b8fb0 35b4cc a5ecec',Flame='e8561c ff9a2c ffe25a',Snow='b9cbd8 e8f1f4 ffffff',Coat='7a4a2c b0733f d99e5c',Mane='2e1b18 4e2d22 6f4430',
  Lion='b87a2c e5ab4b ffd485',White='c3c0c8 f1eee8 ffffff',Cliff='8a6f52 bd9c74 dfc49a',Char='2a211f 453733 63504a',
+ # Demony
+ Hide='2b1c36 4d3560 7a5a8c',Flesh='4b3a4c 7b6377 ab92a0',Horn='a58c6c e0cda6 fff3d8',Lava='c8330d ff7a1f ffd84f',Taint='1d1420 33233a 4a3452',TaintB='2a1b2e 443049 5d4562',Claw='1c1418 372a30 5a4850',
  # Lud Grzybni
  Stem='c79a68 f1d9ac fff3d6',Gill='a9784a dcb27c f7d7a4',Root='5a3a22 8a5e38 b58350',Bark='4a3022 74503a 9c7250',Venom='6f9a12 b9e02c f0ff8c',Cream='d8bf95 fbeccb fffaea',
 ).items()

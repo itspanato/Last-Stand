@@ -29,6 +29,7 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[15 Obozy i balans 0.0.9]] | Przejmowanie obozów, wyniki i testy całego meczu |
 | [[16 Pełny mecz 0.1.0]] | Minimapa, przerwy w grze, rewanż i pomiary wydajności |
 | [[22 Lud Grzybni]] | Druga rasa: zarodniki, wojsko, perki i pomiary siły |
+| [[23 Demony]] | Czwarta rasa: portal, spaczona ziemia, para bohaterów, perki i pomiary siły |
 
 ## Najważniejsze ustalenia
 

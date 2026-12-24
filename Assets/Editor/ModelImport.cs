@@ -23,7 +23,7 @@ public static class ModelImport
     // Promień cienia elementów mapy; 0 oznacza brak cienia.
     static float Shade(string name,Bounds b)
     {
-        if(name.StartsWith("Most") || name.StartsWith("Trawa") || name.StartsWith("Kwiaty") || name.StartsWith("Lilie") || name.StartsWith("Ruiny") || name=="Pole" || name=="Mlyn-Smigla") return 0;
+        if(name.StartsWith("Most") || name.StartsWith("Trawa") || name.StartsWith("Kwiaty") || name.StartsWith("Lilie") || name.StartsWith("Ruiny") || name=="Pole" || name.StartsWith("Ziemia") || name.StartsWith("Plama") || name=="Mlyn-Smigla") return 0;
         return Mathf.Max(b.extents.x,b.extents.z)*(name.StartsWith("Gora")?.9f:name=="Plot"?.55f:1.02f);
     }
 

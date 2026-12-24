@@ -19,7 +19,7 @@ public interface IGame
     void Rival(int team);
     void Front(int lane);
     void CampAt(int index);
-    void HeroView();
+    void HeroView(bool twin=false);
     void Jump(Vector2 point);
     void Overview();
 }
@@ -160,6 +160,7 @@ public sealed partial class BattleHud
             Skin.Icon(Skin.In(r,3,1,38,38),b.Owned(0)>0?"Oboz-0":"Oboz-4");
             Skin.Text(Skin.In(r,42,0,56,40),b.Owned(0)+" / 4",18,Skin.White);
         }
+        if(b.portals[0]!=null) PortalChip(Skin.At(8,b.four?104:60,164,40));
 
         float chip=b.four?92:150, clock=100, gap=4, total=b.Sides*(chip+gap)+clock, x=(W-total)/2;
         x=Mathf.Max(176,Mathf.Min(x,Mathf.Lerp(W-164,W-380,slide)-total));
@@ -178,6 +179,18 @@ public sealed partial class BattleHud
         if(Skin.Key(Skin.At(W-54,8,46,46),Skin.Sand,out face)) game.Menu();
         for(int i=-1;i<=1;i++) Skin.Fill(new Rect(face.center.x-10*Skin.U,face.center.y+(i*7-1.6f)*Skin.U,20*Skin.U,3.4f*Skin.U),Skin.Ink,2);
         Skin.Text(Skin.At(W-158,55,150,14),fps>0?fps+" FPS":"",10,new Color(1,1,1,.75f),TextAnchor.MiddleRight);
+    }
+    // Portal: ile do następnego demona i jakie jest ryzyko. Ostrzega, gdy pęta pękają.
+    void PortalChip(Rect r)
+    {
+        var p=b.portals[0];
+        if(Skin.Tap(r,out bool down)) Toggle(Page.Army);
+        bool alarm=p.Breaking;
+        Skin.Fill(r,down?Skin.Wood:alarm && Mathf.Repeat(Time.unscaledTime*3,1)<.5f?Skin.Red:Skin.Dark,12); Skin.Frame(r,alarm?Skin.Red:Skin.Ink,1.6f,12);
+        Skin.Icon(Skin.In(r,3,1,38,38),"Portal");
+        int risk=b.PortalRisk(0);
+        Skin.Text(Skin.In(r,44,2,116,20),alarm?"Pęta pękają!":$"Demon za {Mathf.Max(0,p.Wait)} s",14,Skin.White,TextAnchor.MiddleLeft);
+        Skin.Text(Skin.In(r,44,20,116,17),b.magic[0].Choice==Perk.Harvest?$"Dusze {p.Souls}/{Battle.SoulPrice}  ·  ryzyko {risk}%":risk==0?"Zawsze spętany":$"Ryzyko zerwania {risk}%",11,risk==0?Skin.Mint:Skin.Gold,TextAnchor.MiddleLeft);
     }
     static void PauseSign(Rect f,bool paused)
     {
@@ -224,6 +237,9 @@ public sealed partial class BattleHud
         var e=b.economies[0];
         if(b.Leader!=leader) { leader=b.Leader; leaderTime=b.elapsed; }
         if(b.elapsed-b.LevyTime<5) { Toast(mid,"Pospolite ruszenie! Dwie dodatkowe fale",Skin.Gold); return; }
+        var gate=b.portals[0];
+        if(gate!=null && gate.Breaking) { Toast(mid,$"Demon zrywa pęta! Wyjdzie za {Mathf.Max(1,gate.Wait)} s",Skin.Red); return; }
+        if(gate!=null && b.elapsed-gate.EscapeTime<4) { Toast(mid,$"Niespętany demon atakuje twoją bazę! Wypali się po {Battle.WildLife} s",Skin.Red); return; }
         if(b.Threat(0))
         {
             int l=b.four?b.Danger(0):0;
@@ -241,7 +257,7 @@ public sealed partial class BattleHud
             Skin.Text(Skin.In(face,40,0,128,38),side,17,Skin.White);
             return;
         }
-        if(e.Loot>0 && b.elapsed-e.LootTime<4) Toast(mid,$"+{e.Loot} złota za {(e.Loot==Battle.CastleSalvage?"zamek":"koszary")}!",Skin.Gold);
+        if(e.Loot>0 && b.elapsed-e.LootTime<4) Toast(mid,$"+{e.Loot} złota za {(e.Loot>=Battle.CastleSalvage?"zamek":"koszary")}!",Skin.Gold);
         else if(leader>=0 && b.elapsed-leaderTime<6) Toast(mid,leader==0?"Prowadzisz! Rywale celują w ciebie":$"{Teams[leader]} prowadzą: {Battle.Bounty}× złota za ich wojsko",Skin.Side(leader));
         else if(b.CampZeal>0 && b.elapsed-Battle.ZealStart<8) Toast(mid,"Od teraz obozy wzmacniają atak",Skin.Gold);
     }
@@ -297,15 +313,17 @@ public sealed partial class BattleHud
         if(alpha<=0 || b.Ended) return;
         float y=(1-alpha)*150;
         var e=b.economies[0];
-        var h=b.heroes[0];
+        // Z pary bohaterów przycisk pokazuje tego, którego brakuje.
+        bool other=b.Second(0)!=null && b.heroes[0].Body!=null && b.Second(0).Body==null;
+        var h=b.heroes[other?4:0];
         if(Skin.Key(Skin.At(W-84,H-84+y,76,75),Skin.Gold,out var face,16)) Open(Page.Army);
         Skin.Icon(Skin.In(face,13,0,46,46),"Mlot");
         Skin.Text(Skin.In(face,0,47,72,18),"Ulepszenia",12.5f,Skin.Ink);
         if(Affordable()) Badge(face,72);
 
-        if(Skin.Key(Skin.At(W-150,H-76+y,62,67),Skin.Sand,out face,14)) Open(Page.Hero);
-        int wait=b.ReturnIn(0);
-        Skin.Icon(Skin.In(face,5,-4,48,48),Mine.heroFace+"-0",h.Body==null && wait>0?.4f:1);
+        if(Skin.Key(Skin.At(W-150,H-76+y,62,67),Skin.Sand,out face,14)) { twin=other; Open(Page.Hero); }
+        int wait=b.ReturnIn(0,other);
+        Skin.Icon(Skin.In(face,5,-4,48,48),(other?Mine.secondFace:Mine.heroFace)+"-0",h.Body==null && wait>0?.4f:1);
         if(h.Body!=null) Skin.Bar(Skin.In(face,6,47,46,9),h.Body.hp/(float)h.Stats.maxHp,Skin.Green);
         else if(wait>0) Skin.Bold(Skin.In(face,0,10,58,30),wait+" s",19,Skin.White);
         else { Price(Skin.In(face,2,43,54,18),h.Price,13,e.Gold>=h.Price); }

@@ -30,11 +30,14 @@ public sealed class TacticalMap
             pixels=new Color32[N*N];
         }
         System.Array.Copy(land,pixels,land.Length);
+        var burnt=new Color32(74,51,96,255);
+        for(int t=0;t<4;t++) if(b.Infernal(t) && b.hp[t]>0) Dot(Battle.X(t),Battle.Z(t),Battle.TaintRadius*N/Span,burnt);
+        foreach(var s in b.taints) Dot(s.x,s.z,Battle.CreepRadius*N/Span,burnt);
         foreach(var f in b.units) Dot(f.x,f.z,2.6f,Ink);
         foreach(var f in b.units) Dot(f.x,f.z,1.9f,Skin.Side(f.team));
         for(int t=0;t<4;t++)
         {
-            if(b.heroes[t].Body!=null) Mark(b.heroes[t].Body.x,b.heroes[t].Body.z,3.4f,Skin.Side(t));
+            for(int i=t;i<8;i+=4) { var body=b.heroes[i]?.Body; if(body!=null) Mark(body.x,body.z,3.4f,Skin.Side(t)); }
             for(int l=0;l<3;l++) if(b.gateHp[b.Slot(t,l)]>0) Mark(Battle.GX(t,l),Battle.GZ(t,l),3,Skin.Side(t));
             Mark(Battle.X(t),Battle.Z(t),8,b.hp[t]>0?(Color32)Skin.Side(t):Neutral);
         }

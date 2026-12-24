@@ -15,19 +15,19 @@ public sealed partial class BattleHud
         Skin.Zone(r); Skin.Sheet(r);
         bool hero=f.kind==Hero.Kind;
         Skin.Card(Skin.In(r,10,10,78,78),Color.Lerp(Skin.Side(f.team),Skin.Paper,.5f),12);
-        Skin.Icon(Skin.In(r,11,10,76,76),Folk.Troops[f.Model]+"-"+f.team);
+        Skin.Icon(Skin.In(r,11,10,76,76),Folk.Troops[f.Model]+"-"+(f.wild?f.owner:f.team));
         Skin.Text(Skin.In(r,96,10,136,26),v.label,18,Skin.Ink,TextAnchor.MiddleLeft);
-        Skin.Text(Skin.In(r,96,34,136,18),hero?$"Poziom {b.heroes[f.team].Level}":Teams[f.team],13,Soft,TextAnchor.MiddleLeft);
+        Skin.Text(Skin.In(r,96,34,136,18),hero?$"Poziom {b.HeroOf(f).Level}":f.wild?"Niczyj":Teams[f.team],13,Soft,TextAnchor.MiddleLeft);
         if(Skin.Key(Skin.In(r,w-54,8,46,44),Skin.Red,out var face)) { b.selected=null; return; }
         Skin.Text(face,"×",28,Skin.White);
         Skin.Bar(Skin.In(r,96,62,180,17),f.hp/(float)Mathf.Max(1,v.maxHp),Skin.Side(f.team));
         Skin.Bold(Skin.In(r,96,61,180,17),$"{f.hp} / {v.maxHp}",12.5f,Skin.White);
-        int plus=f.bonus+f.PerkAttack+(f.buff>0?5:0), percent=(f.race==Race.Fungi?0:4*f.mastery)+f.zeal, guard=f.armorBonus+f.PerkArmor+(f.Fortified?2:0);
+        int plus=f.bonus+f.PerkAttack+(f.buff>0?5:0), percent=(f.race==Race.Fungi?0:4*f.mastery)+f.zeal+f.bond, guard=f.armorBonus+f.PerkArmor+(f.Fortified?2:0);
         Cell(r,0,v.projectileSpeed>0?"Dystans":"Wrecz",f.Damage.ToString(),$"{v.damage}{(plus!=0?$" {plus:+0;-0}":"")}{(percent>0?$" +{percent}%":"")}");
         Cell(r,1,"Pancerz",f.Armor.ToString(),$"{v.armor}{(guard>0?$" +{guard}":"")}  {v.armorType.Label.ToLower()}");
         Cell(r,2,"Klepsydra",v.attackInterval.ToString("0.##").Replace('.',',')+" s",v.damageType.Label.ToLower());
         Cell(r,3,"Gwiazda",v.range.ToString("0.#").Replace('.',','),v.splash>0?"obszar "+v.splash.ToString("0.#").Replace('.',','):"zasięg");
-        string skill=f.race==Race.Fungi?FungalSkill(f):f.Priest?$"Mana {f.mana}/30, leczy {Battle.Mending+f.bonus} HP":
+        string skill=f.race==Race.Demons?InfernalSkill(f):f.race==Race.Fungi?FungalSkill(f):f.Priest?$"Mana {f.mana}/30, leczy {Battle.Mending+f.bonus} HP":
             f.Knight?(f.chargeWait>0?$"Szarża za {Mathf.CeilToInt(f.chargeWait)} s":"Szarża: podwójny cios i ogłuszenie"):
             f.Crossbowman?"Bełt: 100%, 60% i 30% obrażeń":
             f.kind==3?$"Mana {f.mana}/30, potem wybuch +15":
@@ -39,12 +39,24 @@ public sealed partial class BattleHud
             f.banner>0?$"Sztandar: +{f.PerkAttack} ataku, +{f.PerkArmor} pancerza":f.camps>0?$"Wojenne Obozy: +{10*f.camps}% siły":
             f.zeal>0?$"Obozy: +{f.zeal}% ataku":
             v.trait==UnitStats.Trait.Shield?"Tarcze: −30% od strzał":v.trait==UnitStats.Trait.Ram?"Tarany: podwójnie w budynki":
-            v.trait==UnitStats.Trait.Frost?"Mróz: spowalnia o 40%":f.venomTime>0?$"Zatruty: −{f.venom} HP/s jeszcze {f.venomTime} s":
-            f.race==Race.Fungi && !f.sprout && !hero && b.economies!=null && f.kind<=Battle.Griffin && b.economies[f.team].Skill(f.kind)>0?"Umiejętność: "+Folk.Of(f.race).skills[2*f.kind+b.economies[f.team].Skill(f.kind)-1,0]:
+            v.trait==UnitStats.Trait.Frost?"Mróz: spowalnia o 40%":f.venomTime>0?$"Zatruty lub płonie: −{f.venom} HP/s jeszcze {f.venomTime} s":
+            f.race!=Race.Humans && !f.sprout && !f.fiend && !hero && b.economies!=null && f.kind<=Battle.Griffin && b.economies[f.team].Skill(f.kind)>0?"Umiejętność: "+Folk.Of(f.race).skills[2*f.kind+b.economies[f.team].Skill(f.kind)-1,0]:
             f.regrow>0?$"Odzyskuje {f.regrow} HP/s":f.state;
         Skin.Text(Skin.In(r,14,194,w-28,22),skill,13.5f,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(r,14,216,w-28,22),effect,13.5f,new Color32(58,120,44,255),TextAnchor.MiddleLeft);
         if(lab && Skin.Button(Skin.In(r,12,242,w-24,46),"Test: +5 ataku na 10 s",Skin.Gold,15)) f.buff=10;
+    }
+    string InfernalSkill(Fighter f)
+    {
+        if(f.kind==Hero.Kind)
+            return f.close && f.apart?"Więź: atak, obrona i pomoc z daleka naraz":f.close?$"Razem: +{f.bond}% ataku, −{f.guard}% obrażeń":
+                f.apart?f.twin?$"Osobno: Azar daje jej +{f.bond}% ataku":"Osobno: Nerga leczy go co 6 s":"Bez drugiego bohatera nie ma premii";
+        return f.wild?$"Zerwał pęta! Wypali się za {Mathf.CeilToInt(f.life)} s":
+            f.fiend?"Przywołany z portalu, spętany":
+            f.Summoner?"Dzięki niemu demony są zawsze spętane":
+            f.kind==3?$"Mana {f.mana}/30, potem wybuch +15":
+            f.stats.flying?"Lata: piechota i spaczona ziemia go nie sięgają":
+            f.stats.venom>0?$"Podpala: {f.stats.venom} HP/s, omija pancerz":"Każdy zabity daje demonom podwójne złoto";
     }
     string FungalSkill(Fighter f)
     {

@@ -29,7 +29,7 @@ public sealed class Camp
         Contested=false;
         foreach(var f in b.units)
         {
-            if(f.kind!=2 && f.kind!=Hero.Kind) continue;
+            if(f.kind!=2 && f.kind!=Hero.Kind || f.wild) continue;
             float dx=x-f.x,dz=z-f.z;
             if(dx*dx+dz*dz>Radius*Radius) continue;
             if(side!=-1 && side!=f.team) { Contested=true; break; }
@@ -86,7 +86,7 @@ public partial class Battle
         if(!four || CampZeal==0) return;
         var zeal=new int[Sides];
         for(int t=0;t<Sides;t++) zeal[t]=Zeal(t);
-        foreach(var u in units) u.zeal=zeal[u.team];
+        foreach(var u in units) if(!u.wild) u.zeal=zeal[u.team];
     }
 
     void ResetCamps()

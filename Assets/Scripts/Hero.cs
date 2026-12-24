@@ -7,7 +7,8 @@ public sealed class Hero
     public int Xp { get; private set; }
     public int Limit { get; internal set; } = MaxLevel;
     public int Required => Level==Limit ? 0 : 8+12*Level;
-    public int Price => Recruited ? 60 : 120;
+    public int Price => paired ? Recruited ? 40 : 75 : Recruited ? 60 : 120;
+    readonly bool paired;
     public bool Recruited { get; internal set; }
     internal int ready;
     public readonly UnitStats Stats=new UnitStats {
@@ -16,8 +17,18 @@ public sealed class Hero
     };
 
     readonly int growHp=60, growDamage=6;
-    public Hero(Race race=Race.Humans)
+    public Hero(Race race=Race.Humans,bool twin=false)
     {
+        if(race==Race.Demons)
+        {
+            // Two cheaper heroes: the executioner in the first row and the witch behind him.
+            paired=true;
+            Stats=twin ?
+                new UnitStats { label="Nerga",maxHp=120,damage=15,moveSpeed=1.95f,attackInterval=1.1f,range=5.6f,detection=7,projectileSpeed=11 } :
+                new UnitStats { label="Azar",maxHp=210,damage=21,moveSpeed=1.95f,attackInterval=1.1f,range=1.3f,detection=6,splash=.8f };
+            growHp=twin ? 42 : 65;
+            growDamage=5;
+        }
         if(race!=Race.Fungi) return;
         // King Bolete fights in the first row and strikes everyone around his target.
         Stats=new UnitStats { label="Król Borowik",maxHp=260,damage=20,moveSpeed=1.95f,attackInterval=1.2f,
@@ -30,9 +41,15 @@ public sealed class Hero
     {
         if(Level>=Limit || ++Xp<Required) return;
         Xp=0;
+        Rise();
+        Body.hp+=growHp;
+    }
+
+    // One level up, also before the hero first enters the field.
+    internal void Rise()
+    {
         Level++;
         Stats.maxHp+=growHp;
-        Body.hp+=growHp;
         Stats.damage+=growDamage;
         if(Level%2==0) Stats.armor++;
     }
@@ -40,27 +57,28 @@ public sealed class Hero
 
 public partial class Battle
 {
-    public readonly Hero[] heroes=new Hero[4];
-    public int ReturnIn(int team) => System.Math.Max(0,(heroes[team].ready-ticks+29)/30);
+    public readonly Hero[] heroes=new Hero[8];
+    // The second hero of the pair stands four places further. Other races have none.
+    public int ReturnIn(int team,bool twin=false) => System.Math.Max(0,(heroes[team+(twin ? 4 : 0)].ready-ticks+29)/30);
 
     public int ReturnDelay(int team) => Races.Slot(magic[team].Choice)==Perk.Banner ? Hero.BannerReturn : Hero.ReturnSeconds;
 
-    public bool CanSummon(int team,int line)
+    public bool CanSummon(int team,int line,bool twin=false)
     {
         if(economies==null || Ended || team<0 || team>=Sides || hp[team]<=0 ||
-           line<0 || line>=Lanes || heroes[team].Body!=null || ReturnIn(team)>0) return false;
+           line<0 || line>=Lanes || twin && heroes[team+4]==null || heroes[team+(twin ? 4 : 0)].Body!=null || ReturnIn(team,twin)>0) return false;
         int n=0;
         foreach(var f in units) if(f.team==team && f.lane==line) n++;
         return n<TeamLimit;
     }
 
-    public bool Summon(int team,int line)
+    public bool Summon(int team,int line,bool twin=false)
     {
-        if(!CanSummon(team,line)) return false;
-        var h=heroes[team];
+        if(!CanSummon(team,line,twin)) return false;
+        var h=heroes[team+(twin ? 4 : 0)];
         if(!economies[team].Spend(h.Price)) return false;
         var f=new Fighter {
-            id=++nextId,team=team,race=races[team],perk=magic[team].Choice,kind=Hero.Kind,stats=h.Stats,hp=h.Stats.maxHp,
+            id=++nextId,team=team,race=races[team],perk=magic[team].Choice,kind=Hero.Kind,twin=twin,stats=h.Stats,hp=h.Stats.maxHp,
             x=team==0?-12:12
         };
         Equip(f);
@@ -79,15 +97,18 @@ public partial class Battle
             if(f.hp>f.incoming) continue;
             if(f.kind==Hero.Kind)
             {
-                var h=heroes[f.team];
+                var h=HeroOf(f);
                 h.Body=null;
                 h.ready=ticks+ReturnDelay(f.team)*30;
             }
-            if(f.attacker==f.team || f.sprout) continue;
-            var winner=heroes[f.attacker];
-            var hero=winner.Body;
-            if(hero!=null && hero.hp>hero.incoming && Distance2(hero,f.x,f.z)<=81)
-                winner.Gain();
+            if(f.attacker==f.team || f.sprout || f.attacker==Wild) continue;
+            for(int i=f.attacker;i<8;i+=4)
+            {
+                var winner=heroes[i];
+                var hero=winner?.Body;
+                if(hero!=null && hero.hp>hero.incoming && Distance2(hero,f.x,f.z)<=81)
+                    winner.Gain();
+            }
         }
     }
 }

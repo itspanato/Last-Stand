@@ -3,8 +3,6 @@ using UnityEngine;
 // Pełne ekrany: menu, wybór perku, pauza i wyniki. W tle zawsze żyje mapa.
 public sealed partial class BattleHud
 {
-    // Każdy perk ma swoją najmocniejszą fazę meczu.
-    static readonly string[] Phases={ "początek","środek","koniec","środek","początek","koniec" };
     void Dim(float a) { Skin.Fill(new Rect(0,0,Screen.width,Screen.height),new Color(.09f,.05f,.03f,a)); Skin.Zone(new Rect(0,0,Screen.width,Screen.height)); }
 
     public void Menu(IGame g)
@@ -18,7 +16,7 @@ public sealed partial class BattleHud
         if(Skin.Key(Skin.At(x,182,330,84),Skin.Green,out var face,20)) { g.Play(null,true); return; }
         Skin.Icon(Skin.In(face,8,4,68,68),Folk.Of(g.Race).Castle(3)+"-0");
         Skin.Bold(Skin.In(face,78,8,240,38),"Graj",32,Skin.White);
-        Skin.Text(Skin.In(face,78,46,240,22),"4 strony, 3 linie, 2 rasy",15,Skin.Ink);
+        Skin.Text(Skin.In(face,78,46,240,22),"4 strony, 3 linie, 3 rasy",15,Skin.Ink);
         Skin.Bold(Skin.At(x,276,330,24),"Pojedynek: wybierz styl rywala",15,Skin.White);
         string[] icons={ "Targ","Wrecz","Magia" };
         for(int i=0;i<3;i++)
@@ -36,14 +34,15 @@ public sealed partial class BattleHud
         Dim(.55f);
         float x=(W-836)/2;
         Skin.Bold(Skin.At(x,4,230,46),"Rasa i perk",27,Skin.Gold,TextAnchor.MiddleLeft);
-        for(int i=0;i<Races.Count;i++)
+        int tabs=Races.All.Length; float step=472f/tabs;
+        for(int i=0;i<tabs;i++)
         {
-            var race=(Race)i;
-            var tab=Skin.At(x+236+i*236,5,230,46);
+            var race=Races.All[i];
+            var tab=Skin.At(x+236+i*step,5,step-5,46);
             bool on=b.races[0]==race;
             if(Skin.Key(tab,on?Skin.Green:Skin.Sand,out var face) && !on) { game.Pick(race); return; }
             Skin.Icon(Skin.In(face,8,0,42,42),Folk.Of(race).heroFace+"-0");
-            Skin.Text(Skin.In(face,54,0,166,42),Folk.Of(race).name,19,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft);
+            Skin.Text(Skin.In(face,50,0,step-62,42),Folk.Of(race).name,tabs>2?16:19,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft);
         }
         var folk=Mine;
         Skin.Bold(Skin.At(x,53,836,22),folk.motto,15,Skin.White);
@@ -61,11 +60,11 @@ public sealed partial class BattleHud
             Skin.Text(Skin.In(r,116,12,150,48),folk.perks[i],19,Skin.Ink,TextAnchor.MiddleLeft,true);
             for(int k=0;k<3;k++)
             {
-                bool on=Phases[i]==(k==0?"początek":k==1?"środek":"koniec");
+                bool on=folk.phases[i]==(k==0?"początek":k==1?"środek":"koniec");
                 var p=Skin.In(r,116+k*50,68,47,12);
                 Skin.Fill(p,Skin.Ink,6); Skin.Fill(Skin.Grow(p,-1.5f),on?Skin.Green:new Color32(196,166,126,255),6);
             }
-            Skin.Text(Skin.In(r,116,84,152,34),open?"Najmocniejszy: "+Phases[i]:"Tylko na 4 strony",12,Soft,TextAnchor.UpperLeft);
+            Skin.Text(Skin.In(r,116,84,152,34),open?"Najmocniejszy: "+folk.phases[i]:"Tylko na 4 strony",12,Soft,TextAnchor.UpperLeft);
             Skin.Text(Skin.In(r,14,122,252,r.height/Skin.U-126),folk.effects[i],15,Skin.Ink,TextAnchor.UpperLeft,true);
             if(!open) Skin.Fill(r,new Color(.2f,.15f,.1f,.45f),16);
             if(hit && open) { b.Choose(0,perk); game.Base(); return; }

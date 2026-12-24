@@ -18,6 +18,7 @@ public static class BattleChecks
         CheckCrossbows();
         CheckPriests();
         CheckFungi();
+        CheckDemons();
         CheckTechnologies();
         CheckLimits();
         CheckAbilities();
@@ -70,7 +71,7 @@ public static class BattleChecks
     {
         var b=Mushrooms(Perk.Deathcaps);
         Require(b,Races.Of(b.magic[1].Choice)==Race.Humans && Races.Of(b.magic[2].Choice)==Race.Fungi,"Rywale biorą perki swojej rasy");
-        Require(b,b.stats.Length==Battle.SproutStats+1 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
+        Require(b,b.stats.Length==Battle.FiendStats+1 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
         // Zarodnik wyrasta po czterech sekundach w miejscu śmierci, a grzybek nie zostawia kolejnego.
         void Slay(Fighter f) { f.incoming=999; b.Step(Dt); }
         Slay(Recruit(b,0,0,0,0));
@@ -125,6 +126,89 @@ public static class BattleChecks
         Require(b,b.sprouted[0]==Battle.RingSprouts,"Krąg wypuszcza grzybki");
         b.Reset();
         Require(b,b.spores.Count==0 && b.sprouted[0]==0 && b.races[0]==Race.Fungi,"Reset zachowuje rasy");
+    }
+
+    static Battle Hell(Perk perk)
+    {
+        var b=new Battle(four:true,races:new[]{Race.Demons,Race.Humans,Race.Fungi,Race.Humans}) { autoWaves=false };
+        Require(b,!b.Choose(0,Perk.Order) && !b.Choose(0,Perk.Stumps) && b.Choose(0,perk),"Demony wybierają tylko swoje perki");
+        b.ClearUnits();
+        return b;
+    }
+    static Fighter Imp(Battle b,int team,int kind,float x,float z)
+    {
+        var f=new Fighter { id=9000+b.units.Count,team=team,race=b.races[team],kind=kind,perk=b.magic[team].Choice,
+            stats=b.stats[team==0?Battle.DemonStats+kind:kind],hp=100,attacker=team,dest=(team+1)%4,x=x,z=z };
+        b.units.Add(f);
+        return f;
+    }
+    static void CheckDemons()
+    {
+        foreach(Race r in Races.All)
+            for(var slot=Perk.Order;slot<=Perk.Banner;slot++)
+                Require(new Battle(),Races.Of(Races.Pick(r,slot))==r && Races.Slot(Races.Pick(r,slot))==slot,"Numery perków");
+        // Portal: demon wychodzi regularnie, a przywoływacz nigdy nie puszcza pęt.
+        var b=Hell(Perk.Summoner);
+        Require(b,b.portals[0]!=null && b.portals[1]==null && b.heroes[4]!=null && b.heroes[5]==null,"Portal i para tylko u demonów");
+        b.immortal=true;
+        for(int i=0;i<200;i++) { b.Step(1); b.units.RemoveAll(u=>!u.fiend); }
+        Require(b,b.portals[0].Summoned>=8 && b.portals[0].Escaped==0 && b.PortalRisk(0)==0,"Przywoływacz pęta demony");
+        // Dzikie Wrota: częściej, mocniej i niebezpieczniej. Niespętany demon wypala się sam.
+        b=Hell(Perk.Gates);
+        b.immortal=true;
+        Require(b,b.PortalRisk(0)==Battle.RiskBase+Battle.GatesRisk && b.PortalEvery(0)<Battle.PortalPeriod && b.PortalPower(0)==8,"Dzikie Wrota");
+        Fighter wild=null; bool warned=false;
+        for(int i=0;i<900 && wild==null;i++)
+        {
+            bool alarm=b.portals[0].Breaking;
+            b.Step(1);
+            wild=b.units.Find(u=>u.wild);
+            if(wild!=null) warned=alarm;
+            else b.ClearUnits();
+        }
+        Require(b,wild!=null && warned && wild.owner==0 && wild.team==Battle.Wild && b.portals[0].Escaped==1,"Zerwane pęta po ostrzeżeniu");
+        b.units.RemoveAll(u=>u!=wild);
+        b.Step(Battle.WildLife+1);
+        Require(b,!b.units.Contains(wild),"Niespętany demon się wypala");
+        // Żniwa: dusze wrogów wypuszczają dodatkowego demona.
+        b=Hell(Perk.Harvest);
+        for(int i=0;i<Battle.SoulPrice;i++) { var f=Imp(b,1,0,10,10); f.hp=0; f.attacker=0; }
+        b.Step(Dt);
+        Require(b,b.portals[0].Souls+b.portals[0].Summoned*Battle.SoulPrice==Battle.SoulPrice,"Dusze zabitych");
+        b.Step(1.1f);
+        Require(b,b.portals[0].Summoned==1 && b.portals[0].Souls==0,"Demon za dusze");
+        // Krwawy Pakt: taniej, ale zamek krwawi.
+        b=Hell(Perk.Pact);
+        for(int i=0;i<200;i++) b.economies[0].PayIncome();
+        int before=b.hp[0], dear=Hell(Perk.Gates).economies[0].Cost(Upgrade.Melee), cheap=b.economies[0].Cost(Upgrade.Melee);
+        Require(b,cheap<dear && b.Buy(0,Upgrade.Melee) && b.hp[0]<before,"Krwawy Pakt");
+        // Spaczona ziemia parzy piechotę wroga, a nie swoich i nie latających.
+        b=Hell(Perk.Creep);
+        var foe=Imp(b,1,2,Battle.X(0)+3,Battle.Z(0)+3); var own=Imp(b,0,0,Battle.X(0)+1,Battle.Z(0)-4); var bird=Imp(b,1,Battle.Griffin,Battle.X(0)-3,Battle.Z(0)-3);
+        foe.hp=5000; own.hp=5000; bird.hp=5000;
+        b.Step(1.1f);
+        Require(b,foe.scorched && !own.scorched && !bird.scorched,"Spaczona ziemia");
+        Require(b,b.taints.Count==3 && b.taints.TrueForAll(g=>g.team==0),"Pełzające Spaczenie zaczyna od koszar");
+        // Para: blisko obrona i atak, daleko leczenie i premia Nergi, a z perkiem wszystko naraz.
+        foreach(var perk in new[]{ Perk.Gates,Perk.Twins })
+        {
+            b=Hell(perk);
+            for(int i=0;i<200;i++) b.economies[0].PayIncome();
+            Require(b,b.Summon(0,1) && b.Summon(0,1,true) && !b.Summon(0,1,true),"Dwóch bohaterów");
+            var a=b.heroes[0].Body; var c=b.heroes[4].Body;
+            b.Step(Dt);
+            bool both=perk==Perk.Twins;
+            Require(b,a.close && c.close && a.guard>0 && a.apart==both && c.apart==both && a.Model==36 && c.Model==37,"Bohaterowie razem");
+            c.x=a.x+12;
+            b.Step(Dt);
+            Require(b,a.apart && c.apart && a.close==both && c.bond>=(both?1:Battle.FarDamage),"Bohaterowie osobno");
+        }
+        // Jedno ulepszenie ataku dla wszystkich oprócz magów.
+        b=Hell(Perk.Gates);
+        for(int i=0;i<200;i++) b.economies[0].PayIncome();
+        Require(b,b.Buy(0,Upgrade.Melee) && b.economies[0].Bonus(31)>0 && b.economies[0].Bonus(32)>0 && b.economies[0].Bonus(35)>0 && b.economies[0].Bonus(34)==0,"Wspólna furia");
+        b.Reset();
+        Require(b,b.taints.Count==0 && b.portals[0].Summoned==0 && b.races[0]==Race.Demons,"Reset demonów");
     }
 
     static void CheckGrid()

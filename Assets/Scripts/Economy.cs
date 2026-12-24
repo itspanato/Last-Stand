@@ -1,5 +1,7 @@
 public enum Opening { Market, Army, Research }
-public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guards }
+public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guards,
+    // Numbers 8-13 belong to the runes of the stone circle.
+    Portal=14 }
 
 public sealed class Economy
 {
@@ -8,11 +10,16 @@ public sealed class Economy
     static readonly int[] barracksCosts={ 150, 300, 500 };
 
     public readonly RaceTree tree;
-    public Economy(Race race=Race.Humans) => tree=RaceTree.Of(race);
+    public Economy(Race race=Race.Humans) 
+    {
+        tree=RaceTree.Of(race);
+        demons=race==Race.Demons;
+    }
+    readonly bool demons;
 
     public int Gold { get; private set; }
     public int Market { get; private set; }
-    readonly int[] levels = new int[3], tech = new int[System.Enum.GetValues(typeof(Upgrade)).Length], skills = new int[5];
+    readonly int[] levels = new int[3], tech = new int[RaceTree.Upgrades], skills = new int[5];
     internal Perk perk;
     public int Barracks => levels[0];
     public int Level(int lane) => levels[lane];
@@ -29,7 +36,9 @@ public sealed class Economy
     }
     // Learned abilities of a unit kind: 1 the first, 2 the second, 3 both where the race allows it.
     public int Skill(int kind) => skills[kind];
-    public int SkillPrice => tree.skillCost;
+    public int SkillPrice => Bargain(tree.skillCost);
+    // Blood Pact lowers every price.
+    int Bargain(int cost) => perk==Perk.Pact ? (cost*(100-Battle.PactDiscount)/100+4)/5*5 : cost;
     public bool CanTrain(int kind,int choice) => skills[kind]==0 || tree.bothSkills && (skills[kind]&choice)==0;
     internal bool Train(int kind,int choice)
     {
@@ -48,7 +57,7 @@ public sealed class Economy
         }
     }
 
-    public int Income => IncomeAt(Market);
+    public int Income => IncomeAt(Market)-(demons ? 1 : 0);
     public static int IncomeAt(int level) => incomes[level];
 
     // Expects Fighter.Model. Heroes grow through levels only. The priest's bonus
@@ -74,6 +83,12 @@ public sealed class Economy
             case 12: return 3*Tech(Upgrade.Melee);
             case 17: return 4*Tech(Upgrade.Melee);
             case 15: return 0;
+            // Demons share one attack upgrade. Only the warlock and the summoner study magic.
+            case Fighter.DemonModels+3: return 5*Tech(Upgrade.Magic);
+            case Fighter.DemonModels+7: return 4*Tech(Upgrade.Magic);
+            case Fighter.DemonModels+2:
+            case Fighter.DemonModels+4: return 3*Tech(Upgrade.Melee);
+            case Fighter.DemonModels+8: return 4*Tech(Upgrade.Melee);
             default: return 2*Tech(Upgrade.Melee);
         }
     }
@@ -113,22 +128,24 @@ public sealed class Economy
     public float LootTime { get; private set; } = -100;
     internal void Capture(int gold,float time)
     {
+        if(demons) gold=gold*3/2;
         Earn(gold);
         Loot = gold;
         LootTime = time;
     }
+    // Demons live from plunder: a poorer castle, but twice the gold for the fallen and half more for buildings.
     internal void PayIncome() => Earn(Income);
     internal void Reward(int kind,int times=1) =>
-        Earn((kind < 2 ? 1 : kind == Battle.Griffin ? 3 : 2) * times);
+        Earn((kind < 2 ? 1 : kind == Battle.Griffin ? 3 : 2) * times * (demons ? 2 : 1));
 
     // Zero means that nothing is left to buy.
     public int Cost(Upgrade item,int lane=0)
     {
         switch (item)
         {
-            case Upgrade.Market: return Market < MaxMarket ? marketCosts[Market] : 0;
-            case Upgrade.Barracks: return levels[lane] < MaxBarracks ? barracksCosts[levels[lane]-1] : 0;
-            default: return Tech(item) >= Limit(item) ? 0 : tree.techs[tree.Find(item)].costs[Tech(item)];
+            case Upgrade.Market: return Market < MaxMarket ? Bargain(marketCosts[Market]) : 0;
+            case Upgrade.Barracks: return levels[lane] < MaxBarracks ? Bargain(barracksCosts[levels[lane]-1]) : 0;
+            default: return Tech(item) >= Limit(item) ? 0 : Bargain(tree.techs[tree.Find(item)].costs[Tech(item)]);
         }
     }
 

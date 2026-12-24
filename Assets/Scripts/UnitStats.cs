@@ -70,6 +70,19 @@ public class UnitStats
             }
             return s;
         }
+        if(race==Race.Demons)
+        {
+            // The second ability of the imps, one more in every wave, is counted when a wave is sent.
+            switch(kind)
+            {
+                case 0: if(first) s.attackInterval*=.75f; break;
+                case 1: if(first) s.splash+=.9f; else s.venom+=5; break;
+                case 2: s.trait=first ? Trait.Ram : Trait.Leech; break;
+                case 3: if(first) s.splash+=.7f; else s.trait=Trait.Numb; break;
+                case Battle.Griffin: if(first) s.splash=1.3f; else s.trait=Trait.Thorns; break;
+            }
+            return s;
+        }
         switch(kind)
         {
             case 0: if(first) s.trait=Trait.Shield; break;
@@ -116,6 +129,14 @@ public class UnitStats
         new UnitStats { label="Pniak", maxHp=480, damage=32, moveSpeed=1.4f, attackInterval=1.6f, range=1.2f, detection=5, bark=true },
         new UnitStats { label="Smardz", maxHp=75, damage=17, moveSpeed=1.8f, attackInterval=2.1f, range=6.5f, detection=7.9f, projectileSpeed=16 },
         new UnitStats { label="Sromotnik", maxHp=65, damage=12, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=11 },
-        new UnitStats { label="Grzybek", maxHp=55, damage=8, moveSpeed=2.2f, attackInterval=.85f, range=.9f, detection=5 }
+        new UnitStats { label="Grzybek", maxHp=55, damage=8, moveSpeed=2.2f, attackInterval=.85f, range=.9f, detection=5 },
+        // Demons, from Battle.DemonStats: the same five kinds, the summoner and the guest from the portal.
+        new UnitStats { label="Chochlik", maxHp=118, damage=18, moveSpeed=2.2f, attackInterval=.85f, range=1, detection=5 },
+        new UnitStats { label="Podpalacz", maxHp=65, damage=15, moveSpeed=1.9f, attackInterval=1.1f, range=5.6f, detection=7, projectileSpeed=11 },
+        new UnitStats { label="Rogacz", maxHp=280, damage=33, moveSpeed=1.7f, attackInterval=1.4f, range=1.1f, detection=5 },
+        new UnitStats { label="Czarnoksiężnik", maxHp=55, damage=34, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f },
+        new UnitStats { label="Gargulec", maxHp=205, damage=38, moveSpeed=2.6f, attackInterval=1.3f, range=1.4f, detection=6, flying=true },
+        new UnitStats { label="Przywoływacz", maxHp=80, damage=31, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f },
+        new UnitStats { label="Demon z portalu", maxHp=390, damage=44, moveSpeed=1.8f, attackInterval=1.5f, range=1.4f, detection=6, splash=.9f }
     };
 }

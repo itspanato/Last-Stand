@@ -236,36 +236,55 @@ public sealed partial class BattleHud
         if(Offer(y,h,icon,name,effect,0,0,b.Price(0,aid),null,blocked)) b.Support(0,aid,b.lane);
     }
 
+    bool twin;
     void HeroPage()
     {
-        var h=b.heroes[0];
+        bool pair=b.Second(0)!=null;
+        if(!pair) twin=false;
+        var h=b.heroes[twin?4:0];
         int line=h.Body?.lane??b.lane;
-        Skin.Card(D(12,112,140,150),Skin.Sand,14);
-        Skin.Icon(D(18,114,128,128),Mine.heroFace+"-0",h.Body==null && h.Recruited?.5f:1);
-        Skin.Text(D(162,112,198,30),Mine.hero,22,Skin.Ink,TextAnchor.MiddleLeft);
+        if(!pair)
+        {
+            Skin.Card(D(12,112,140,150),Skin.Sand,14);
+            Skin.Icon(D(18,114,128,128),Mine.heroFace+"-0",h.Body==null && h.Recruited?.5f:1);
+        }
+        else for(int i=0;i<2;i++)
+        {
+            // Para bohaterów: dotknięcie twarzy wybiera, o kim mówi strona.
+            var one=b.heroes[4*i];
+            var r=D(12+72*i,112,68,150);
+            bool on=twin==(i==1);
+            if(Skin.Tap(r,out _)) twin=i==1;
+            Skin.Card(r,on?Skin.Gold:Skin.Sand,14);
+            Skin.Icon(Skin.In(r,2,8,64,64),(i==0?Mine.heroFace:Mine.secondFace)+"-0",one.Body==null && one.Recruited?.5f:1);
+            Skin.Text(Skin.In(r,2,76,64,22),i==0?Mine.hero:Mine.second,15,Skin.Ink);
+            int back=b.ReturnIn(0,i==1);
+            Skin.Text(Skin.In(r,2,100,64,40),one.Body!=null?"walczy":back>0?$"za {back} s":one.Price+" złota",12.5f,one.Body!=null?new Color32(58,132,44,255):Soft,TextAnchor.UpperCenter,true);
+        }
+        Skin.Text(D(162,112,198,30),twin?Mine.second:Mine.hero,22,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(D(162,140,198,22),$"Poziom {h.Level}",16,new Color32(176,104,20,255),TextAnchor.MiddleLeft);
         Skin.Bar(D(162,166,196,14),h.Required==0?1:h.Xp/(float)h.Required,Skin.Gold);
         Skin.Bold(D(162,165,196,14),h.Required==0?"Poziom maksymalny":$"{h.Xp} / {h.Required}",11,Skin.White);
         Stat(162,190,"Leczenie",h.Body!=null?$"{h.Body.hp} / {h.Stats.maxHp}":h.Stats.maxHp.ToString());
-        Stat(162,214,Fungal?"Wrecz":"Dystans",(h.Body!=null?h.Body.Damage:h.Stats.damage).ToString());
+        Stat(162,214,h.Stats.projectileSpeed==0?"Wrecz":"Dystans",(h.Body!=null?h.Body.Damage:h.Stats.damage).ToString());
         Stat(162,238,"Pancerz",(h.Body!=null?h.Body.Armor:h.Stats.armor).ToString());
         Skin.Text(D(16,268,340,40),Choice==Perk.Banner?$"Sztandar daje +{b.BannerPower(0)} ataku wojsku wokół bohatera i rośnie z poziomem.":
-            Choice==Perk.Court?"W kręgu króla zarodniki rosną 2× szybciej, wyrasta o 1 grzybka więcej i każdy jest silniejszy.":Mine.heroTip,13,Soft,TextAnchor.MiddleLeft,true);
+            Choice==Perk.Court?"W kręgu króla zarodniki rosną 2× szybciej, wyrasta o 1 grzybka więcej i każdy jest silniejszy.":Choice==Perk.Twins?$"Więź: premie „blisko” i „daleko” działają cały czas, z {Battle.TwinShare}% siły.":twin?Mine.secondTip:Mine.heroTip,13,Soft,TextAnchor.MiddleLeft,true);
         var big=D(12,b.four?364:318,DW-24,62);
         if(h.Body!=null)
         {
             if(b.four) Skin.Text(D(16,314,340,40),"Walczy na linii: "+Fronts[line].ToLower(),15,Skin.Ink);
-            if(Skin.Button(big,"Pokaż bohatera",Skin.Blue,20)) { game.HeroView(); b.selected=h.Body; page=Page.None; }
+            if(Skin.Button(big,"Pokaż bohatera",Skin.Blue,20)) { game.HeroView(twin); b.selected=h.Body; page=Page.None; }
             return;
         }
         LaneTabs(314);
         line=b.lane;
-        int wait=b.ReturnIn(0), missing=h.Price-b.economies[0].Gold;
+        int wait=b.ReturnIn(0,twin), missing=h.Price-b.economies[0].Gold;
         string verb=h.Recruited?"Przywróć":"Przywołaj";
         if(wait>0) Skin.Button(big,$"Wraca za {wait} s",Skin.Grey,20,false);
-        else if(!b.CanSummon(0,line)) Skin.Button(big,"Za dużo wojska na linii",Skin.Grey,18,false);
+        else if(!b.CanSummon(0,line,twin)) Skin.Button(big,"Za dużo wojska na linii",Skin.Grey,18,false);
         else if(missing>0) Skin.Button(big,$"{verb}: {h.Price} złota, brakuje {missing}",Skin.Grey,17,false);
-        else if(Skin.Button(big,$"{verb} za {h.Price} złota",Skin.Green,20)) b.Summon(0,line);
+        else if(Skin.Button(big,$"{verb} za {h.Price} złota",Skin.Green,20)) b.Summon(0,line,twin);
     }
     void Stat(float x,float y,string icon,string value)
     {
@@ -291,7 +310,7 @@ public sealed partial class BattleHud
         }
         string bonus=b.CampZeal>0?$"Każdy obóz daje całej armii +{b.CampZeal}% ataku.":Choice==Perk.Rings?$"Czarcie Kręgi: obóz co {Battle.RingPeriod} s wypuszcza {Battle.RingSprouts} grzybki.":Choice==Perk.Camps?
             (b.CampBonus(0)==0?"Zdobądź obóz, żeby wzmocnić posiłki.":$"Posiłki: +{10*b.CampBonus(0)}% siły, co {b.GuardPeriod(0):0.0} s.".Replace('.',',')):$"Od {Battle.ZealStart/60}. minuty każdy obóz wzmacnia atak armii.";
-        Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(!Fungal?"ciężka piechota":Choice==Perk.Stumps?"pniak":"huba")+" albo bohater po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
+        Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(b.races[0]==Race.Demons?"rogacz, demon z portalu":!Fungal?"ciężka piechota":Choice==Perk.Stumps?"pniak":"huba")+" albo bohater po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
     }
 
     void RivalPage()

@@ -1,16 +1,21 @@
 using System;
 using System.Collections.Generic;
 
-public enum Race { Humans, Fungi }
+// Number 2 belongs to the stone circle, which grows on its own branch.
+public enum Race { Humans, Fungi, Demons=3 }
 
 // Every race has six perks in the same order, so upgrades and limits share one set of rules.
 public static class Races
 {
-    public const int Count=2, PerksEach=6;
-    public static Race Of(Perk perk) => perk>Perk.Banner ? Race.Fungi : Race.Humans;
+    public const int Count=4, PerksEach=6;
+    // Playable races in the order of the selection screen.
+    public static readonly Race[] All={ Race.Humans, Race.Fungi, Race.Demons };
+    public static Race Of(Perk perk) => perk==Perk.None ? Race.Humans : (Race)(((int)perk-1)/PerksEach);
     // The human perk with the same place in the progression.
-    public static Perk Slot(Perk perk) => perk>Perk.Banner ? perk-PerksEach : perk;
-    public static Perk Pick(Race race,Perk slot) => race==Race.Fungi ? slot+PerksEach : slot;
+    public static Perk Slot(Perk perk) => perk==Perk.None ? perk : (Perk)(((int)perk-1)%PerksEach+1);
+    public static Perk Pick(Race race,Perk slot) => slot+PerksEach*(int)race;
+    // Perks that live from roadside camps and from extra reinforcements. Creeping Taint only shares their place.
+    public static bool WarCamps(Perk perk) => Slot(perk)==Perk.Camps && perk!=Perk.Creep;
 }
 
 // A fallen mushroom leaves a spore. It grows into a sprout unless an enemy tramples it first.

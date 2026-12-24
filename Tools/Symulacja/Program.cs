@@ -1,5 +1,5 @@
 // Mecze komputera z komputerem, do ostatniego zamku. Zasady pochodzą wprost z Assets/Scripts.
-//   dotnet run -c Release -- [liczba meczów] [losowo|mieszane|ludzie|grzyby|2v2] [ziarno]
+//   dotnet run -c Release -- [liczba meczów] [losowo|mieszane|ludzie|grzyby|demony|trzy|2v2|demony-ludzie|demony-grzyby] [ziarno]
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +9,7 @@ namespace UnityEngine { public sealed class SerializeReference : Attribute { } }
 
 public partial class Battle
 {
-    public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills; }
+    public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; }
     public static Result Play(Perk[] perks,Opening[] styles)
     {
         Script=new Lineup { Perks=perks, Styles=styles };
@@ -24,8 +24,10 @@ public partial class Battle
             b.Step(1);
             for(int t=0;t<4;t++) if(b.hp[t]<=0 && r.fall[t]==0) r.fall[t]=b.elapsed;
             if(s==600) { int best=0; for(int t=1;t<4;t++) if(b.economies[t].Earned>b.economies[best].Earned) best=t; r.leader=best; }
+            if(s==300) { int best=0; for(int t=1;t<4;t++) if(b.economies[t].Earned>b.economies[best].Earned) best=t; r.led[best]=true; }
         }
         for(int t=0;t<4;t++) if(b.hp[t]>0 && b.Ended) r.winner=t;
+        for(int t=0;t<4;t++) if(b.portals[t]!=null) { r.summoned[t]=b.portals[t].Summoned; r.escaped[t]=b.portals[t].Escaped; }
         r.time=b.elapsed; r.peak=b.PeakUnits; r.sprouted=(int[])b.sprouted.Clone(); r.kills=(int[])b.kills.Clone();
         return r;
     }
@@ -43,7 +45,10 @@ static class Program
         for(int i=0;i<n;i++)
         {
             var races=new Race[4];
-            for(int t=0;t<4;t++) races[t]=mode=="ludzie"?Race.Humans:mode=="grzyby"?Race.Fungi:(Race)rnd.Next(2);
+            for(int t=0;t<4;t++) races[t]=mode=="ludzie"?Race.Humans:mode=="grzyby"?Race.Fungi:mode=="demony"?Race.Demons:Races.All[rnd.Next(Races.All.Length)];
+            // Każda rasa raz, a czwarte miejsce bierze kolejna rasa. Miejsca na mapie są losowe.
+            if(mode=="trzy") races=Races.All.Append(Races.All[i%3]).OrderBy(_=>rnd.Next()).ToArray();
+            if(mode.StartsWith("demony-")) { var foe=mode=="demony-ludzie"?Race.Humans:Race.Fungi; int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=(k>>t&1)==1?Race.Demons:foe; }
             if(mode=="2v2") { int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=(Race)(k>>t&1); }
             var slots=Enumerable.Range(1,6).OrderBy(_=>rnd.Next()).ToArray();
             setups.Add((Enumerable.Range(0,4).Select(t=>Races.Pick(races[t],(Perk)slots[t])).ToArray(),Enumerable.Range(0,4).Select(_=>(Opening)rnd.Next(3)).ToArray()));
@@ -57,9 +62,9 @@ static class Program
         // Strona wygrywa mecz w 25% przy idealnej równowadze.
         void Row(string name,Func<Battle.Result,int,bool> of)
         {
-            int c=0,w=0,first=0; double sprouts=0;
-            foreach(var r in all) for(int t=0;t<4;t++) if(of(r,t)) { c++; if(r.winner==t) w++; if(r.fall[t]>0 && r.fall[t]==r.fall.Where(f=>f>0).Min()) first++; sprouts+=r.sprouted[t]; }
-            if(c>0) Console.WriteLine($"{name,-12} gra {c,4} | wygrywa {P(w/(double)c)} ±{100*Math.Sqrt(.1875/c):0} | odpada pierwszy {P(first/(double)c)} | odrosło {sprouts/c:0}");
+            int c=0,w=0,first=0; double sprouts=0,came=0,fled=0; int led=0,kept=0;
+            foreach(var r in all) for(int t=0;t<4;t++) if(of(r,t)) { c++; if(r.winner==t) w++; if(r.fall[t]>0 && r.fall[t]==r.fall.Where(f=>f>0).Min()) first++; sprouts+=r.sprouted[t]; came+=r.summoned[t]; fled+=r.escaped[t]; if(r.led[t]) { led++; if(r.winner==t) kept++; } }
+            if(c>0) Console.WriteLine($"{name,-12} gra {c,4} | wygrywa {P(w/(double)c)} ±{100*Math.Sqrt(.1875/c):0} | odpada pierwszy {P(first/(double)c)} | odrosło {sprouts/c:0} | demony {came/c:0}, zerwane {fled/c:0.0} | lider 5. min {led}, wygrał {P(kept/(double)Math.Max(1,led))}");
         }
         foreach(Race race in Enum.GetValues(typeof(Race))) Row(race.ToString(),(r,t)=>Races.Of(r.perks[t])==race);
         foreach(Perk p in Enum.GetValues(typeof(Perk))) if(p!=Perk.None) Row(p.ToString(),(r,t)=>r.perks[t]==p);

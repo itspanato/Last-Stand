@@ -1,7 +1,8 @@
 using System;
 
-// Perks in the order shown on the selection screen: six for humans, then six for the mushroom folk.
-public enum Perk { None, Order, Crossbows, Priests, Halberds, Camps, Banner, Stumps, Morels, Deathcaps, Puffballs, Rings, Court }
+// Perks in the order shown on the selection screen: six for each race. Numbers 13-18 belong to the stone circle.
+public enum Perk { None, Order, Crossbows, Priests, Halberds, Camps, Banner, Stumps, Morels, Deathcaps, Puffballs, Rings, Court,
+    Gates=19, Harvest, Summoner, Pact, Creep, Twins }
 public enum Spell { Rally, Heal }
 
 public sealed class Magic
@@ -24,16 +25,22 @@ public partial class Battle
 
     public const float BannerRadius=6;
     // Camps exist only on the four-sided map.
-    public bool Available(Perk perk) => Races.Slot(perk)!=Perk.Camps || four;
+    public bool Available(Perk perk) => !Races.WarCamps(perk) || four;
 
     public bool Choose(int team,Perk perk)
     {
-        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Court || Races.Of(perk)!=races[team] ||
+        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Twins || Races.Of(perk)!=races[team] ||
            !Available(perk) || magic[team].Choice!=Perk.None) return false;
         magic[team].Choice=economies[team].perk=perk;
         var slot=Races.Slot(perk);
-        if(slot==Perk.Camps) economies[team].Muster();
-        if(slot==Perk.Banner) heroes[team].Limit=Hero.BannerLevel;
+        if(Races.WarCamps(perk)) economies[team].Muster();
+        if(slot==Perk.Banner)
+        {
+            heroes[team].Limit=Hero.BannerLevel;
+            if(heroes[team+4]!=null) heroes[team+4].Limit=Hero.BannerLevel;
+            if(perk==Perk.Twins)
+                for(int i=1;i<TwinStart;i++) { heroes[team].Rise(); heroes[team+4].Rise(); }
+        }
         foreach(var f in units) if(f.team==team) f.perk=perk;
         if(slot<Perk.Banner)
         {

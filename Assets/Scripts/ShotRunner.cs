@@ -35,7 +35,7 @@ public sealed class ShotRunner : MonoBehaviour
         var g=FindFirstObjectByType<Prototype>();
         if(Want("menu")) yield return Shot("01-menu",40);
         // -rasa grzyby robi te same zdjęcia drugą rasą.
-        var race=Arg("-rasa","ludzie")=="grzyby" ? Race.Fungi : Race.Humans;
+        var race=Arg("-rasa","ludzie") switch { "grzyby"=>Race.Fungi, "demony"=>Race.Demons, _=>Race.Humans };
         void New(Opening? rival,bool four) { g.Play(rival,four); g.Pick(race); }
         if(Want("zblizenia"))
         {
@@ -56,7 +56,7 @@ public sealed class ShotRunner : MonoBehaviour
             Perk[] slots={ Perk.Order,Perk.Order,Perk.Banner,Perk.Banner,Perk.Banner,Perk.Halberds,Perk.Crossbows,Perk.Order,Perk.Priests };
             int[] kinds={ 0,1,2,3,4,0,1,2,3 };
             for(int i=0;i<9;i++)
-                m.units.Add(new Fighter { id=70000+i,race=race,kind=kinds[i],perk=Races.Pick(race,slots[i]),stats=m.stats[race==Race.Fungi?Battle.FungiStats+i:i],hp=999,
+                m.units.Add(new Fighter { id=70000+i,race=race,kind=kinds[i],perk=Races.Pick(race,slots[i]),stats=m.stats[race==Race.Demons?Battle.DemonStats+(i<5?i:i<8?i-5:5):race==Race.Fungi?Battle.FungiStats+i:i],hp=999,
                     x=i<5?-3.6f+1.8f*i:-3.6f+2.4f*(i-5),z=i<5?1:-1.6f,yaw=90 });
             m.units.Add(new Fighter { id=70010,race=race,kind=Hero.Kind,perk=Races.Pick(race,Perk.Order),stats=m.heroes[0].Stats,hp=999,x=0,z=3.6f,yaw=90 });
             if(race==Race.Fungi)
@@ -64,8 +64,36 @@ public sealed class ShotRunner : MonoBehaviour
                 for(int i=0;i<5;i++) m.spores.Add(new Spore { team=0,x=-3+1.5f*i,z=-3.4f,age=i,id=i });
                 m.units.Add(new Fighter { id=70011,race=race,sprout=true,perk=Races.Pick(race,Perk.Order),stats=m.stats[Battle.SproutStats],hp=999,x=4.6f,z=-3.4f,yaw=90 });
             }
+            if(race==Race.Demons)
+            {
+                m.units.Add(new Fighter { id=70012,race=race,kind=Hero.Kind,twin=true,perk=Perk.Gates,stats=m.heroes[4].Stats,hp=999,x=2.4f,z=3.6f,yaw=90 });
+                m.units.Add(new Fighter { id=70013,race=race,kind=2,fiend=true,perk=Perk.Gates,stats=m.stats[Battle.FiendStats],hp=999,x=-3.4f,z=3.8f,yaw=90 });
+            }
             foreach(var u in m.units) u.hp=u.stats.maxHp;
             g.Paused=false; g.Speed=0; g.Frame(0,.2f,5.2f); yield return Shot("40-portret",70);
+        }
+        if(race==Race.Demons && Want("demony"))
+        {
+            // Zamek na każdym poziomie, portal tuż przed demonem, niespętany demon i para bohaterów.
+            New(null,true); var m=g.Sim; m.Choose(0,Perk.Gates); var lead=new Commander(0,Opening.Army);
+            bool wild=false, pair=false; int seen=-1;
+            for(int i=0;i<900 && !m.Ended && (!wild || !pair || seen<3);i++)
+            {
+                Advance(m,1,lead);
+                int level=Battlefield.CastleLevel(m,0);
+                if(level>seen) { seen=level; g.Paused=false; g.Speed=0; g.Frame(m.PortalX(0)+3,m.PortalZ(0)+1,7.5f); yield return Shot($"50-zamek-{level}",45); }
+                if(!wild && m.portals[0].Breaking && m.portals[0].Wait>1)
+                {
+                    g.Paused=false; g.Speed=0; g.Frame(m.PortalX(0)+3,m.PortalZ(0)+1,7.5f); yield return Shot("51-ostrzezenie",45);
+                    Advance(m,5,lead); var f=m.units.FirstOrDefault(u=>u.wild && u.owner==0);
+                    if(f!=null) { wild=true; m.selected=f; g.Frame(f.x,f.z,6.5f); yield return Shot("52-niespetany",45); m.selected=null; }
+                }
+                m.Summon(0,1); m.Summon(0,1,true);
+                var a=m.heroes[0].Body; var c=m.heroes[4].Body;
+                if(!pair && a!=null && c!=null && a.close && m.elapsed>60) { pair=true; g.Frame(a.x,a.z,5.5f); yield return Shot("53-para",45); }
+            }
+            g.Speed=1;
+            Debug.Log($"DEMONY wyszło {m.portals[0].Summoned}, uciekło {m.portals[0].Escaped}, poziom {seen}");
         }
         if(Want("blisko"))
         {
@@ -161,14 +189,18 @@ public sealed class ShotRunner : MonoBehaviour
         var b=g.Sim;
         for(int i=0;i<5;i++) yield return null;
         float x=(Skin.W-836)/2;
-        yield return Click(Skin.At(x+472,5,230,46));
-        Expect("rasa Lud Grzybni",g.Race==Race.Fungi && g.Sim.races[0]==Race.Fungi && g.Sim.Choosing && g.Sim.races.Count(q=>q==Race.Fungi)==2);
-        yield return Click(Skin.At(x+236,5,230,46));
+        float tab=472f/3; Rect Tab(int i) => Skin.At(x+236+i*tab,5,tab-5,46);
+        yield return Click(Tab(1));
+        Expect("rasa Lud Grzybni",g.Race==Race.Fungi && g.Sim.races[0]==Race.Fungi && g.Sim.Choosing && Races.All.All(r=>g.Sim.races.Contains(r)));
+        yield return Click(Tab(2));
+        Expect("rasa Demony",g.Race==Race.Demons && g.Sim.races[0]==Race.Demons && Races.All.All(r=>g.Sim.races.Contains(r)));
+        yield return Click(Tab(0));
         Expect("powrót do ludzi",g.Race==Race.Humans && g.Sim.races[0]==Race.Humans);
-        if(Arg("-rasa","ludzie")=="grzyby") yield return Click(Skin.At(x+472,5,230,46));
+        if(Arg("-rasa","ludzie")=="grzyby") yield return Click(Tab(1));
+        if(Arg("-rasa","ludzie")=="demony") yield return Click(Tab(2));
         b=g.Sim;
         yield return Click(Skin.At(x+280,78+Skin.H/2-39,276,Skin.H/2-45));
-        Expect("perk Wojenne Obozy",b.magic[0].Choice==Races.Pick(g.Race,Perk.Camps));
+        Expect("perk na miejscu obozów",b.magic[0].Choice==Races.Pick(g.Race,Perk.Camps));
         yield return Click(Skin.At(Skin.W/2-95,Skin.H/2-34,190,68));
         Expect("start bitwy",!g.Paused);
         yield return Click(Skin.At(Skin.W-158,8,48,46));
@@ -196,6 +228,15 @@ public sealed class ShotRunner : MonoBehaviour
         yield return Click(Skin.At(Skin.W-150,Skin.H-76,62,67));
         yield return Click(Skin.At(dx+12,4+364,348,62));
         Expect("bohater",b.heroes[0].Body!=null);
+        if(g.Race==Race.Demons)
+        {
+            for(int i=0;i<200 && b.economies[0].Gold<100;i++) b.Step(1);
+            b.lane=1;
+            yield return Click(Skin.At(dx+84,130,68,130)); Expect("wybór Nergi",(bool)Get(g.Hud,"twin"));
+            yield return Click(Skin.At(dx+12,4+364,348,62)); Expect("druga bohaterka",b.heroes[4].Body!=null);
+            g.Hud.Close(); yield return null;
+            yield return Click(Skin.At(8,104,164,40)); Expect("portal otwiera ulepszenia",Page()=="Army");
+        }
         g.Hud.Close(); for(int i=0;i<30;i++) yield return null;
         int casts=b.magic[0].Casts;
         yield return Click(Skin.At(Skin.W-150,Skin.H-140,69,59));

@@ -24,7 +24,7 @@ public partial class Battle
     public static float GX(int t,int l) => X(t)+DX(t,l)*7;
     public static float GZ(int t,int l) => Z(t)+DZ(t,l)*7;
     static float Distance2(Fighter u,float x,float z) => (u.x-x)*(u.x-x)+(u.z-z)*(u.z-z);
-    static bool AtHome(Fighter u) => Distance2(u,X(u.team),Z(u.team))<100;
+    static bool AtHome(Fighter u) => u.team!=Wild && Distance2(u,X(u.team),Z(u.team))<100;
 
     static void Deploy(Fighter u,int l,bool guards)
     {
@@ -86,10 +86,12 @@ public partial class Battle
             eliminated |= 1<<t;
             for(int l=0;l<3;l++) gateHp[Slot(t,l)]=0;
             heroes[t].Body=null;
+            if(heroes[t+4]!=null) heroes[t+4].Body=null;
             if(selected?.team==t) selected=null;
             for(int i=units.Count-1;i>=0;i--)
                 if(units[i].team==t) { units[i].hp=0; units.RemoveAt(i); }
             spores.RemoveAll(s => s.team==t);
+            taints.RemoveAll(s => s.team==t);
             for(int i=shots.Count-1;i>=0;i--)
                 if(shots[i].team==t || shots[i].target?.team==t) shots.RemoveAt(i);
         }

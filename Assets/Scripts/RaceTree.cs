@@ -29,10 +29,18 @@ public sealed class RaceTree
             Line(Upgrade.Armor,6,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
         branches=new[]{ Upgrade.Melee, Upgrade.Ranged, Upgrade.Magic, Upgrade.Melee, Upgrade.Guards, Upgrade.Market }
     };
-    static readonly RaceTree[] trees={ classic, classic };
+    // One attack line for nearly the whole army, so it costs more. The portal takes the place of ranged weapons.
+    static readonly RaceTree demons=new RaceTree {
+        techs=new[]{ Line(Upgrade.Melee,6,150,260,410,600,825,1050,1275,1500), Line(Upgrade.Portal,5,120,200,300,425,575,700,850), Line(Upgrade.Magic,6,big),
+            Line(Upgrade.Armor,6,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
+        branches=new[]{ Upgrade.Portal, Upgrade.Melee, Upgrade.Magic, Upgrade.Market, Upgrade.Walls, Upgrade.Market }
+    };
+    // In the order of Race. The third place waits for the stone circle.
+    static readonly RaceTree[] trees={ classic, classic, null, demons };
+    public const int Upgrades=(int)Upgrade.Portal+1;
     public static RaceTree Of(Race race) => trees[(int)race];
 
-    readonly int[] places=new int[Enum.GetValues(typeof(Upgrade)).Length];
+    readonly int[] places=new int[Upgrades];
     bool ready;
     // Position of the technology in the table, -1 when the race does not know it.
     public int Find(Upgrade item)
