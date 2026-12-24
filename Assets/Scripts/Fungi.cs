@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 
-public enum Race { Humans, Fungi }
+public enum Race { Humans, Fungi, Stones }
 
 // Every race has six perks in the same order, so upgrades and limits share one set of rules.
 public static class Races
 {
-    public const int Count=2, PerksEach=6;
-    public static Race Of(Perk perk) => perk>Perk.Banner ? Race.Fungi : Race.Humans;
+    public const int Count=3, PerksEach=6;
+    public static Race Of(Perk perk) => perk==Perk.None ? Race.Humans : (Race)(((int)perk-1)/PerksEach);
     // The human perk with the same place in the progression.
-    public static Perk Slot(Perk perk) => perk>Perk.Banner ? perk-PerksEach : perk;
-    public static Perk Pick(Race race,Perk slot) => race==Race.Fungi ? slot+PerksEach : slot;
+    public static Perk Slot(Perk perk) => perk==Perk.None ? perk : (Perk)(((int)perk-1)%PerksEach+1);
+    public static Perk Pick(Race race,Perk slot) => slot+PerksEach*(int)race;
 }
 
 // A fallen mushroom leaves a spore. It grows into a sprout unless an enemy tramples it first.
@@ -56,6 +56,7 @@ public partial class Battle
             Seed(u.team,u.x,u.z,u,u.Stump ? StumpSprouts : u.stats.trait==UnitStats.Trait.Twin ? 2 : 1);
             if(u.Puffball) bursts.Add(new Burst { team=u.team,x=u.x,z=u.z,damage=BurstDamage+2*u.bonus });
         }
+        else if(u.Lodestone) echoes.Add(new Echo { team=u.team,x=u.x,z=u.z,time=EchoTime });
         // A morel sows its own army in the soldier it has killed.
         else if(u.sower!=null && u.sower.team==u.attacker && u.kind!=Hero.Kind) Seed(u.sower.team,u.x,u.z,u.sower,1);
     }
@@ -139,7 +140,7 @@ public partial class Battle
         foreach(var u in units)
         {
             if(u.numb>0) u.numb--;
-            if(u.race==Race.Fungi && u.hp>0 && u.hp<u.stats.maxHp) u.hp=Math.Min(u.stats.maxHp,u.hp+u.regrow);
+            if(u.race!=Race.Humans && u.hp>0 && u.hp<u.stats.maxHp) u.hp=Math.Min(u.stats.maxHp,u.hp+u.regrow+u.mend);
             if(u.venomTime<=0) continue;
             u.venomTime--;
             if(u.incoming<u.hp) u.attacker=u.venomTeam;

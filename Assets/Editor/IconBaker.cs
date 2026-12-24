@@ -17,7 +17,7 @@ public static class IconBaker
         {
             if(m.name.StartsWith("Ikona-")) Shoot(m,m.name.Substring(6),0,0,0,0);
             else if(m.frames>0) for(int t=0;t<4;t++) Shoot(m,m.name+"-"+t,t,14,m.name=="Gryf"?0:24,24);
-            else if(m.name.StartsWith("Zamek") || m.name.StartsWith("Koszary") || m.name=="Oboz" || m.name=="Wieza") for(int t=0;t<5;t++) Shoot(m,m.name+"-"+t,t,34,0,0);
+            else if(m.name.StartsWith("Zamek") || m.name.StartsWith("Koszary") || m.name=="Oboz" || m.name=="Wieza" || m.name=="Wieza-Krag") for(int t=0;t<5;t++) Shoot(m,m.name+"-"+t,t,34,0,0);
             else if(m.name.StartsWith("Ruiny")) Shoot(m,m.name,4,40,0,0);
         }
         MiniMap(art);
@@ -46,6 +46,18 @@ public static class IconBaker
         o.AddComponent<MeshFilter>().sharedMesh=m.mesh;
         var r=o.AddComponent<MeshRenderer>(); r.sharedMaterial=m.material;
         var p=new MaterialPropertyBlock(); p.SetVector("_Inst",new Vector4(team,frame,0,0)); r.SetPropertyBlock(p);
+        // Kryształ kręgu unosi się w grze osobno, więc ikona dostaje go tutaj.
+        if(m.name.StartsWith("Zamek-Krag") || m.name.StartsWith("Koszary-Krag"))
+        {
+            var heart=GameArt.Load()["Krag-Serce"];
+            int level=System.Array.IndexOf(new[]{ "I","II","III","IV" },m.name.Substring(m.name.LastIndexOf('-')+1));
+            var c=Battlefield.Crystal(m.name.StartsWith("Zamek"),level);
+            var h=new GameObject("Kryształ");
+            h.transform.SetParent(o.transform);
+            h.transform.localPosition=new Vector3(0,c.x,0); h.transform.localRotation=Quaternion.Euler(0,20,0); h.transform.localScale=Vector3.one*c.y;
+            h.AddComponent<MeshFilter>().sharedMesh=heart.mesh;
+            var q=h.AddComponent<MeshRenderer>(); q.sharedMaterial=heart.material; q.SetPropertyBlock(p);
+        }
         var cam=new GameObject("Kamera").AddComponent<Camera>();
         cam.orthographic=true; cam.nearClipPlane=.1f; cam.farClipPlane=60;
         cam.transform.rotation=Quaternion.Euler(pitch,0,0);

@@ -10,12 +10,16 @@ public sealed class Battlefield
     public long Triangles => scenery.Triangles+stage.Triangles;
     public static Color32 Side(int t) => Sides[t<0?4:t];
     static readonly float[] Heights={ 1.5f,1.5f,1.75f,1.8f,3.0f,2.3f,1.75f,2.2f,1.5f,1.75f,
-        1.4f,1.4f,1.45f,1.65f,2.9f,2.1f,1.2f,1.65f,1.75f,1.85f,.95f };
+        1.4f,1.4f,1.45f,1.65f,2.9f,2.1f,1.2f,1.65f,1.75f,1.85f,.95f,
+        1.2f,1.55f,1.75f,1.9f,2.5f,2.6f,1.45f,2,1.9f,1.7f };
+    // Barwy aur: atak, tempo, pancerz, życie.
+    static readonly Color32[] Auras={ new Color32(255,96,62,255),new Color32(255,214,84,255),new Color32(92,170,255,255),new Color32(112,240,150,255) };
+    static readonly Color32 Rune=new Color32(88,232,214,255);
     static readonly Color32 Venom=new Color32(190,232,52,255);
     public static readonly Vector3 BarracksCenter=new Vector3(-Battle.GateX,1,Battle.GateZ+1.15f);
     const float Size=.82f, Stride=1.15f, Altitude=1.35f, Guard=24;
 
-    struct Prop { public GameArt.Model model, fungal; public Matrix4x4 matrix; public Vector3 at; public float reach,shadow; public int team; }
+    struct Prop { public GameArt.Model model; public GameArt.Model[] other; public Matrix4x4 matrix; public Vector3 at; public float reach,shadow; public int team; }
     sealed class View
     {
         public Vector3 from,to;
@@ -33,8 +37,8 @@ public sealed class Battlefield
     // Pierwszy indeks to rasa.
     readonly GameArt.Model[,] castles=new GameArt.Model[Races.Count,4], gates=new GameArt.Model[Races.Count,4];
     readonly GameArt.Model[] gateRuins=new GameArt.Model[Races.Count], castleRuins=new GameArt.Model[Races.Count];
-    readonly GameArt.Model tent, arrow, orb, coin, sprout, spit;
-    readonly bool[] fungal=new bool[4];
+    readonly GameArt.Model tent, arrow, orb, coin, sprout, spit, heart, menhir, pebble;
+    readonly Race[] folk=new Race[4];
     readonly Building[] keep=new Building[4], camp=new Building[4], barracks=new Building[12];
     readonly Dictionary<int,View> views=new Dictionary<int,View>(256);
     readonly List<int> gone=new List<int>();
@@ -72,6 +76,9 @@ public sealed class Battlefield
         for(int i=0;i<4;i++) { keep[i]=new Building(); camp[i]=new Building(); }
         for(int i=0;i<12;i++) barracks[i]=new Building();
         tent=art["Oboz"]; arrow=art["Strzala"]; orb=art["Kula-Magii"]; coin=art["Ikona-Zloto"]; sprout=art["Zarodnik"]; spit=art["Pocisk-Jad"];
+        heart=art["Krag-Serce"]; menhir=art["Wieza-Krag"]; pebble=art["Pocisk-Runa"];
+        // Wieże i chaty przy zamku należą do rasy strony. Kolejność jak w Race.
+        GameArt.Model[] towers={ art["Wieza"],art["Wieza-Grzyby"],menhir }, huts={ null,art["Chata-Grzyby"],art["Chata-Krag"] };
 
         var byMesh=new Dictionary<Mesh,GameArt.Model>();
         foreach(var m in art.models) byMesh[m.mesh]=m;
@@ -83,7 +90,7 @@ public sealed class Battlefield
                 byMesh[mesh]=model=new GameArt.Model { name=mesh.name,mesh=mesh,material=p.GetComponent<MeshRenderer>().sharedMaterial };
             var matrix=p.transform.localToWorldMatrix;
             float size=matrix.lossyScale.x;
-            var prop=new Prop { model=model,fungal=p.team<0?null:model.name=="Wieza"?art["Wieza-Grzyby"]:model.name.StartsWith("Chata")?art["Chata-Grzyby"]:null,matrix=matrix,at=p.transform.position,reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
+            var prop=new Prop { model=model,other=p.team<0?null:model.name=="Wieza"?towers:model.name.StartsWith("Chata")?huts:null,matrix=matrix,at=p.transform.position,reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
             (model.name=="Mlyn-Smigla"?sails:props).Add(prop);
         }
     }
@@ -110,8 +117,7 @@ public sealed class Battlefield
         for(int t=0;t<b.Sides;t++)
         {
             int own=b.hp[t]>0?t:4;
-            bool shroom=b.races[t]==Race.Fungi;
-            if(owners[t]!=own || fungal[t]!=shroom) { owners[t]=own; fungal[t]=shroom; stale=true; }
+            if(owners[t]!=own || folk[t]!=b.races[t]) { owners[t]=own; folk[t]=b.races[t]; stale=true; }
         }
         Scenery(view);
         foreach(var s in sails)
@@ -119,6 +125,7 @@ public sealed class Battlefield
         Buildings(b,right,up,view);
         if(four) for(int i=0;i<4;i++) CampSite(b,i,right,up);
         Spores(b,view);
+        Echoes(b,view);
         Units(b,Mathf.Clamp01(alpha),right,up,cam,view);
         Shots(b,right,up);
         Impacts(b,right,up);
@@ -139,7 +146,7 @@ public sealed class Battlefield
         foreach(var p in props)
         {
             if(!Sees(view,p.at,p.reach)) continue;
-            scenery.Draw(p.fungal!=null && fungal[p.team]?p.fungal:p.model,p.matrix,p.team<0?4:owners[p.team]);
+            scenery.Draw(p.other?[(int)folk[p.team]]??p.model,p.matrix,p.team<0?4:owners[p.team]);
             if(p.shadow>0) scenery.Shadow(p.at.x,p.at.z,p.shadow);
         }
     }
@@ -176,6 +183,7 @@ public sealed class Battlefield
             if(Sees(view,new Vector3(x,0,z),6))
             {
                 Place(live?castles[race,level]:castleRuins[race],x,z,live?t:4,Pop(keep[t],live?level:9),live?2.9f:0);
+                if(live && race==(int)Race.Stones) { var c=Crystal(true,level); Hover(x,c.x,z,t,c.y,t); }
                 if(live && b.hp[t]<b.CastleMax(t)) overlay.Bar(new Vector3(x,0,z)-up*2.35f,right*2.1f,up*.2f,b.hp[t]/(float)b.CastleMax(t),Sides[t]);
             }
             if(b.economies==null) continue;
@@ -187,10 +195,29 @@ public sealed class Battlefield
                 bool stands=b.gateHp[i]>0;
                 int rank=Mathf.Clamp(b.economies[t].Level(l)-1,0,3);
                 Place(stands?gates[race,rank]:gateRuins[race],gx,gz,live?t:4,Pop(barracks[i],stands?rank:9),stands?1.75f:0);
+                if(stands && race==(int)Race.Stones) { var c=Crystal(false,rank); Hover(gx,c.x,gz,t,c.y,i); }
                 int max=b.BarracksMax(t);
                 if(stands && b.gateHp[i]<max) overlay.Bar(new Vector3(gx,0,gz)+up*3.1f,right*1.25f,up*.13f,b.gateHp[i]/(float)max,Sides[t]);
                 if(four && t==0 && l==b.lane && live) marks.Ring(gx,gz,2.35f+.06f*Mathf.Sin(clock*4),.17f,Gold,.035f);
             }
+        }
+    }
+
+    // Wysokość i rozmiar kryształu nad zamkiem albo koszarami kręgu.
+    public static Vector2 Crystal(bool castle,int level) => castle ? new Vector2(1.9f+.35f*level,.95f+.15f*level) : new Vector2(1.3f+.2f*level,.42f+.07f*level);
+    // Kryształ kręgu wisi w powietrzu: kołysze się i powoli obraca.
+    void Hover(float x,float y,float z,int team,float size,int seed) =>
+        stage.Draw(heart,Matrix4x4.TRS(new Vector3(x,y+.12f*Mathf.Sin(clock*1.6f+seed),z),Quaternion.Euler(0,clock*28+seed*50,0),Vector3.one*size),team);
+
+    // W miejscu śmierci magnetytu aura gaśnie przez kilka sekund.
+    void Echoes(Battle b,in Rect view)
+    {
+        foreach(var e in b.echoes)
+        {
+            if(!Sees(view,new Vector3(e.x,0,e.z),Battle.EchoRadius)) continue;
+            var tint=Auras[0]; float left=e.time/Battle.EchoTime;
+            tint.a=(byte)(40*left); marks.Disc(e.x,e.z,Battle.EchoRadius,tint,.022f);
+            tint.a=(byte)(200*left); marks.Ring(e.x,e.z,Battle.EchoRadius,.08f,tint,.027f,1,3);
         }
     }
 
@@ -223,6 +250,14 @@ public sealed class Battlefield
                 stage.Draw(sprout,Matrix4x4.TRS(new Vector3(c.x+Mathf.Cos(a)*Camp.Radius,0,c.z+Mathf.Sin(a)*Camp.Radius),Quaternion.Euler(0,i*70,0),Vector3.one*(.8f+.5f*grown)),c.Owner);
             }
         }
+        if(c.Owner>=0 && b.magic[c.Owner].Choice==Perk.Menhirs)
+            // Święty obóz: menhiry wokół kręgu i kryształ nad namiotem.
+            for(int i=0;i<5;i++)
+            {
+                float a=i*Mathf.PI*2/5+.3f;
+                stage.Draw(menhir,Matrix4x4.TRS(new Vector3(c.x+Mathf.Cos(a)*(Camp.Radius+.3f),0,c.z+Mathf.Sin(a)*(Camp.Radius+.3f)),Quaternion.Euler(0,i*40,0),Vector3.one*.42f),c.Owner);
+                if(i==0) Hover(c.TentX,3.2f,c.TentZ,c.Owner,.5f,index);
+            }
         var tint=c.Contested?Violet:Side(c.Owner);
         marks.Ring(c.x,c.z,Camp.Radius,.13f,tint,.03f,1,2);
         if(c.Challenger>=0) marks.Ring(c.x,c.z,Camp.Radius+.12f,.36f,Sides[c.Challenger],.035f,c.Progress/(float)Camp.CaptureTicks);
@@ -281,9 +316,23 @@ public sealed class Battlefield
             stage.Shadow(pos.x,pos.z,flying?.75f:hero?.62f:f.Knight?.7f:big?.5f:f.sprout?.28f:.38f);
             pos.y=0;
 
+            if(f.race==Race.Stones && !hero)
+            {
+                // Plamy aur nakładają się na siebie: im gęstsza armia, tym mocniej świeci ziemia.
+                var glow=f.kind<4?Auras[f.kind]:Rune;
+                glow.a=(byte)(16+5*Mathf.Min(8,f.Runes));
+                marks.Disc(pos.x,pos.z,.95f,glow,.02f);
+                if(f.Dimmer) marks.Ring(pos.x,pos.z,Battle.GloomRadius,.05f,new Color32(150,96,214,120),.026f,1,3);
+            }
+            if(f.gloom>0) marks.Disc(pos.x,pos.z,.45f,new Color32(74,40,120,(byte)(50+25*f.gloom)),.028f);
             if(hero)
             {
                 marks.Ring(pos.x,pos.z,.92f,.13f,Gold,.03f);
+                if(f.race==Race.Stones)
+                {
+                    var soft=Rune; soft.a=150;
+                    marks.Ring(pos.x,pos.z,b.HeartReach(f.team),.12f,soft,.028f,1,3);
+                }
                 if(f.perk==Perk.Banner || f.perk==Perk.Court)
                 {
                     var soft=Sides[f.team]; soft.a=150;
@@ -353,6 +402,11 @@ public sealed class Battlefield
                 float size=(cloud?1.25f:.8f)*(s.empowered?1.3f:1)*(1+.08f*Mathf.Sin(clock*30));
                 stage.Draw(spit,Matrix4x4.TRS(at,Quaternion.LookRotation(-way),Vector3.one*size),s.team);
             }
+            else if(s.race==Race.Stones)
+            {
+                float size=(s.kind==3?1.15f:.85f)*(s.empowered?1.3f:1);
+                stage.Draw(pebble,Matrix4x4.TRS(at,Quaternion.LookRotation(-way)*Quaternion.Euler(0,0,clock*400),Vector3.one*size),s.team);
+            }
             else if(magic)
             {
                 float size=(s.empowered?1.35f:.95f)*(1+.08f*Mathf.Sin(clock*30));
@@ -387,7 +441,7 @@ public sealed class Battlefield
                 }
                 continue;
             }
-            var tint=e.team>=0 && e.team<4 && b.races[e.team]==Race.Fungi?Venom:e.kind==3?Violet:Gold;
+            var tint=e.team>=0 && e.team<4 && b.races[e.team]==Race.Fungi?Venom:e.team>=0 && e.team<4 && b.races[e.team]==Race.Stones?Rune:e.kind==3?Violet:Gold;
             if(e.radius>0)
             {
                 float r=e.radius*(1-life*life);

@@ -18,6 +18,7 @@ public static class BattleChecks
         CheckCrossbows();
         CheckPriests();
         CheckFungi();
+        CheckStones();
         CheckTechnologies();
         CheckLimits();
         CheckAbilities();
@@ -62,15 +63,83 @@ public static class BattleChecks
     static Fighter Recruit(Battle b,int team,int kind,float x,float z)
     {
         var f=new Fighter { id=9000+b.units.Count,team=team,race=b.races[team],kind=kind,perk=b.magic[team].Choice,
-            stats=b.stats[b.races[team]==Race.Fungi?Battle.FungiStats+kind:kind],hp=1,attacker=team,dest=(team+1)%4,x=x,z=z };
+            stats=b.stats[b.races[team]==Race.Stones?Battle.StoneStats+kind:b.races[team]==Race.Fungi?Battle.FungiStats+kind:kind],hp=1,attacker=team,dest=(team+1)%4,x=x,z=z };
         b.units.Add(f);
         return f;
+    }
+    static Battle Circle(Perk perk)
+    {
+        var b=new Battle(four:true,races:new[]{Race.Stones,Race.Humans,Race.Fungi,Race.Humans}) { autoWaves=false };
+        Require(b,!b.Choose(0,Perk.Order) && !b.Choose(0,Perk.Morels) && b.Choose(0,perk),"Krąg wybiera tylko swoje perki");
+        b.ClearUnits();
+        return b;
+    }
+    static void CheckStones()
+    {
+        // Środek mapy leży poza zasięgiem bram. Żołnierz nie wzmacnia sam siebie.
+        var b=Circle(Perk.Resonators);
+        var alone=Recruit(b,0,2,0,0); alone.hp=200;
+        b.Step(.4f);
+        Require(b,alone.Runes==0 && alone.fury==0 && alone.shell==0,"Samotny głaz nie ma aury");
+        // Sześć okruchów daje najwyżej trzy warstwy, a Runa Głębi podnosi limit.
+        for(int i=0;i<6;i++) Recruit(b,0,0,.3f*i,.5f).hp=140;
+        b.Step(.4f);
+        Require(b,alone.rage==Battle.LayerLimit && alone.haste==0 && alone.fury==12,"Limit warstw aury");
+        for(int i=0;i<600 && b.economies[0].Gold<150;i++) b.economies[0].PayIncome();
+        Require(b,b.Buy(0,Upgrade.Depth),"Zakup Runy Głębi");
+        b.Step(.4f);
+        Require(b,alone.rage==Battle.LayerLimit+1,"Runa Głębi podnosi limit");
+        Require(b,!b.Buy(0,Upgrade.Melee) && !b.Buy(1,Upgrade.Rage),"Każda rasa ma swoje ulepszenia");
+        // Aura życia leczy rannych w marszu, a daleki sąsiad już nic nie daje.
+        b=Circle(Perk.Dimmers);
+        var hurt=Recruit(b,0,2,0,0); hurt.hp=100;
+        Recruit(b,0,3,1,0).hp=70;
+        Recruit(b,0,3,20,0).hp=70;
+        b.Step(1.5f);
+        Require(b,hurt.life==1 && hurt.mend==1 && hurt.hp>100,"Aura życia leczy, a daleki sąsiad nie dokłada warstwy");
+        // Gasiciel osłabia tylko wrogów.
+        b=Circle(Perk.Dimmers);
+        var dimmer=Recruit(b,0,3,0,0); dimmer.hp=80;
+        var foe=Recruit(b,1,2,1.5f,0); foe.hp=350;
+        int strong=foe.Damage;
+        b.Step(.4f);
+        Require(b,foe.gloom==1 && foe.Damage<strong && dimmer.gloom==0,"Gasiciel osłabia wroga");
+        // Magnetyt zostawia echo, które gaśnie po ośmiu sekundach.
+        b=Circle(Perk.Lodestones);
+        Require(b,b.Footmen(0)==2,"Dwa magnetyty w fali");
+        Recruit(b,0,0,0,0).incoming=999;
+        b.Step(.1f);
+        Require(b,b.echoes.Count==1,"Magnetyt zostawia echo");
+        b.Step(Battle.EchoTime+.5f);
+        Require(b,b.echoes.Count==0,"Echo gaśnie");
+        // Podwójna fala wychodzi dwa razy rzadziej.
+        b=Circle(Perk.Dolmens);
+        Require(b,b.WaveTimes(0)==2 && b.WaveTimes(1)==1 && b.Period(b.Slot(0,1))==2*b.Period(b.Slot(1,1)) && b.RidesEarly(0,1),"Fale kręgu");
+        // Obie umiejętności jednego oddziału, każda taniej niż u ludzi.
+        for(int i=0;i<900 && b.economies[0].Gold<2*b.economies[0].SkillPrice;i++) b.economies[0].PayIncome();
+        Require(b,b.Train(0,2,1) && b.Train(0,2,2) && !b.Train(0,2,1) && b.economies[0].Skill(2)==3,"Obie umiejętności");
+        // Zamek bez łuczników: fala rani wszystkich wokół naraz.
+        b=Circle(Perk.Heart);
+        var near=Recruit(b,1,2,Battle.X(0)+4,Battle.Z(0)+4); near.hp=350;
+        var other=Recruit(b,2,2,Battle.X(0)+5,Battle.Z(0)+3); other.hp=350;
+        b.Step(Battle.WavePeriod+.1f);
+        Require(b,near.hp<350 && other.hp<350,"Fala zamku");
+        // Serce Kręgu daje warstwy ponad limit.
+        for(int i=0;i<200 && b.economies[0].Gold<b.heroes[0].Price;i++) b.economies[0].PayIncome();
+        b.ClearUnits();
+        Require(b,b.Summon(0,1),"Serce wchodzi na pole");
+        var body=b.heroes[0].Body;
+        var guard=Recruit(b,0,0,body.x+.5f,body.z); guard.hp=140;
+        b.Step(.4f);
+        Require(b,guard.Runes>=b.HeartLayers(0),"Serce dzieli warstwy");
+        b.Reset();
+        Require(b,b.races[0]==Race.Stones && b.echoes.Count==0,"Reset kręgu");
     }
     static void CheckFungi()
     {
         var b=Mushrooms(Perk.Deathcaps);
         Require(b,Races.Of(b.magic[1].Choice)==Race.Humans && Races.Of(b.magic[2].Choice)==Race.Fungi,"Rywale biorą perki swojej rasy");
-        Require(b,b.stats.Length==Battle.SproutStats+1 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
+        Require(b,b.stats.Length==Battle.StoneStats+9 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
         // Zarodnik wyrasta po czterech sekundach w miejscu śmierci, a grzybek nie zostawia kolejnego.
         void Slay(Fighter f) { f.incoming=999; b.Step(Dt); }
         Slay(Recruit(b,0,0,0,0));

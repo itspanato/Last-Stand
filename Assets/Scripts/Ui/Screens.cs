@@ -18,7 +18,7 @@ public sealed partial class BattleHud
         if(Skin.Key(Skin.At(x,182,330,84),Skin.Green,out var face,20)) { g.Play(null,true); return; }
         Skin.Icon(Skin.In(face,8,4,68,68),Folk.Of(g.Race).Castle(3)+"-0");
         Skin.Bold(Skin.In(face,78,8,240,38),"Graj",32,Skin.White);
-        Skin.Text(Skin.In(face,78,46,240,22),"4 strony, 3 linie, 2 rasy",15,Skin.Ink);
+        Skin.Text(Skin.In(face,78,46,240,22),"4 strony, 3 linie, 3 rasy",15,Skin.Ink);
         Skin.Bold(Skin.At(x,276,330,24),"Pojedynek: wybierz styl rywala",15,Skin.White);
         string[] icons={ "Targ","Wrecz","Magia" };
         for(int i=0;i<3;i++)
@@ -35,15 +35,15 @@ public sealed partial class BattleHud
     {
         Dim(.55f);
         float x=(W-836)/2;
-        Skin.Bold(Skin.At(x,4,230,46),"Rasa i perk",27,Skin.Gold,TextAnchor.MiddleLeft);
+        Skin.Bold(Skin.At(x,4,156,46),"Rasa i perk",23,Skin.Gold,TextAnchor.MiddleLeft);
         for(int i=0;i<Races.Count;i++)
         {
             var race=(Race)i;
-            var tab=Skin.At(x+236+i*236,5,230,46);
+            var tab=Skin.At(x+158+i*184,5,180,46);
             bool on=b.races[0]==race;
             if(Skin.Key(tab,on?Skin.Green:Skin.Sand,out var face) && !on) { game.Pick(race); return; }
             Skin.Icon(Skin.In(face,8,0,42,42),Folk.Of(race).heroFace+"-0");
-            Skin.Text(Skin.In(face,54,0,166,42),Folk.Of(race).name,19,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft);
+            Skin.Text(Skin.In(face,50,0,126,42),Folk.Of(race).name,16.5f,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft);
         }
         var folk=Mine;
         Skin.Bold(Skin.At(x,53,836,22),folk.motto,15,Skin.White);

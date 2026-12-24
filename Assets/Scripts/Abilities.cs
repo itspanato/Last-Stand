@@ -1,7 +1,8 @@
 using System;
 
-// Perks in the order shown on the selection screen: six for humans, then six for the mushroom folk.
-public enum Perk { None, Order, Crossbows, Priests, Halberds, Camps, Banner, Stumps, Morels, Deathcaps, Puffballs, Rings, Court }
+// Perks in the order shown on the selection screen: six for each race.
+public enum Perk { None, Order, Crossbows, Priests, Halberds, Camps, Banner, Stumps, Morels, Deathcaps, Puffballs, Rings, Court,
+    Dolmens, Resonators, Dimmers, Lodestones, Menhirs, Heart }
 public enum Spell { Rally, Heal }
 
 public sealed class Magic
@@ -28,7 +29,7 @@ public partial class Battle
 
     public bool Choose(int team,Perk perk)
     {
-        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Court || Races.Of(perk)!=races[team] ||
+        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Heart || Races.Of(perk)!=races[team] ||
            !Available(perk) || magic[team].Choice!=Perk.None) return false;
         magic[team].Choice=economies[team].perk=perk;
         var slot=Races.Slot(perk);

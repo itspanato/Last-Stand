@@ -40,6 +40,9 @@ public class UnitStats
     // Poison per second, and bark that weakens projectiles.
     public int venom;
     public bool bark;
+    // Additional layers and reach of the carried rune.
+    [NonSerialized] public int auraExtra;
+    [NonSerialized] public float auraReach;
     public bool HitsAir => flying || projectileSpeed > 0;
     [UnityEngine.SerializeReference] public DamageType damageType = new MediumDamage();
     [UnityEngine.SerializeReference] public ArmorType armorType = new MediumArmor();
@@ -67,6 +70,20 @@ public class UnitStats
                 case 2: s.trait=first ? Trait.Thorns : Trait.Leech; break;
                 case 3: if(first) s.splash+=.7f; else s.trait=Trait.Numb; break;
                 case Battle.Griffin: if(first) s.splash+=.7f; else s.trait=Trait.Shade; break;
+            }
+            return s;
+        }
+        if(race==Race.Stones)
+        {
+            // Bit 1 and bit 2: both abilities can work together.
+            bool a=(choice&1)!=0, b=(choice&2)!=0;
+            switch(kind)
+            {
+                case 0: if(a) s.maxHp=maxHp*130/100; if(b) s.damage=damage*125/100; break;
+                case 1: if(a) s.splash+=.9f; if(b) { s.range+=1.2f; s.detection+=1; } break;
+                case 2: if(a) s.auraExtra++; if(b) s.trait=Trait.Ram; break;
+                case 3: if(a) { s.auraExtra++; s.auraReach+=1; } if(b) s.trait=Trait.Frost; break;
+                case Battle.Griffin: if(a) s.splash=1.2f; if(b) s.maxHp=maxHp*140/100; break;
             }
             return s;
         }
@@ -116,6 +133,16 @@ public class UnitStats
         new UnitStats { label="Pniak", maxHp=480, damage=32, moveSpeed=1.4f, attackInterval=1.6f, range=1.2f, detection=5, bark=true },
         new UnitStats { label="Smardz", maxHp=75, damage=17, moveSpeed=1.8f, attackInterval=2.1f, range=6.5f, detection=7.9f, projectileSpeed=16 },
         new UnitStats { label="Sromotnik", maxHp=65, damage=12, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f, venom=11 },
-        new UnitStats { label="Grzybek", maxHp=55, damage=8, moveSpeed=2.2f, attackInterval=.85f, range=.9f, detection=5 }
+        new UnitStats { label="Grzybek", maxHp=55, damage=8, moveSpeed=2.2f, attackInterval=.85f, range=.9f, detection=5 },
+        // The stone circle, from Battle.StoneStats, in the same order.
+        new UnitStats { label="Okruch", maxHp=122, damage=13, moveSpeed=1.9f, attackInterval=.95f, range=1, detection=5 },
+        new UnitStats { label="Miotacz", maxHp=69, damage=12, moveSpeed=1.8f, attackInterval=1.3f, range=5.6f, detection=7, projectileSpeed=10 },
+        new UnitStats { label="Głaz", maxHp=312, damage=22, moveSpeed=1.6f, attackInterval=1.6f, range=1.2f, detection=5 },
+        new UnitStats { label="Runiarz", maxHp=65, damage=22, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.5f },
+        new UnitStats { label="Kometa", maxHp=220, damage=24, moveSpeed=2.4f, attackInterval=1.4f, range=1.4f, detection=6, flying=true },
+        new UnitStats { label="Magnetyt", maxHp=184, damage=18, moveSpeed=1.8f, attackInterval=1.05f, range=1.1f, detection=5 },
+        new UnitStats { label="Dolmen", maxHp=365, damage=24, moveSpeed=1.5f, attackInterval=1.7f, range=1.2f, detection=5, auraExtra=1, auraReach=1 },
+        new UnitStats { label="Rezonator", maxHp=74, damage=10, moveSpeed=1.8f, attackInterval=1.5f, range=6, detection=7, projectileSpeed=13 },
+        new UnitStats { label="Gasiciel", maxHp=102, damage=26, moveSpeed=1.8f, attackInterval=2.2f, range=4.5f, detection=6, projectileSpeed=7, splash=1.5f }
     };
 }

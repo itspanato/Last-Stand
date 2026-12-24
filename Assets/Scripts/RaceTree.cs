@@ -29,7 +29,15 @@ public sealed class RaceTree
             Line(Upgrade.Armor,6,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
         branches=new[]{ Upgrade.Melee, Upgrade.Ranged, Upgrade.Magic, Upgrade.Melee, Upgrade.Guards, Upgrade.Market }
     };
-    static readonly RaceTree[] trees={ classic, classic };
+    // Eight cheap runes and both abilities. More to buy than one match allows, but every step costs little.
+    static readonly int[] rune={ 90, 150, 220, 300, 390, 480 }, deep={ 150, 275, 425 };
+    static readonly RaceTree stones=new RaceTree {
+        techs=new[]{ Line(Upgrade.Rage,4,rune), Line(Upgrade.Ward,4,rune), Line(Upgrade.Haste,4,rune), Line(Upgrade.Life,4,rune),
+            Line(Upgrade.Depth,3,deep), Line(Upgrade.Reach,3,deep), Line(Upgrade.Armor,4,rune), Line(Upgrade.Walls,4,rune), Line(Upgrade.Guards,3,guards) },
+        branches=new[]{ Upgrade.Ward, Upgrade.Haste, Upgrade.Life, Upgrade.Rage, Upgrade.Guards, Upgrade.Market },
+        skillCost=400, bothSkills=true
+    };
+    static readonly RaceTree[] trees={ classic, classic, stones };
     public static RaceTree Of(Race race) => trees[(int)race];
 
     readonly int[] places=new int[Enum.GetValues(typeof(Upgrade)).Length];

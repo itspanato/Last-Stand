@@ -35,7 +35,8 @@ public sealed class ShotRunner : MonoBehaviour
         var g=FindFirstObjectByType<Prototype>();
         if(Want("menu")) yield return Shot("01-menu",40);
         // -rasa grzyby robi te same zdjęcia drugą rasą.
-        var race=Arg("-rasa","ludzie")=="grzyby" ? Race.Fungi : Race.Humans;
+        string wanted=Arg("-rasa","ludzie");
+        var race=wanted=="grzyby" ? Race.Fungi : wanted=="kamienie" ? Race.Stones : Race.Humans;
         void New(Opening? rival,bool four) { g.Play(rival,four); g.Pick(race); }
         if(Want("zblizenia"))
         {
@@ -56,7 +57,7 @@ public sealed class ShotRunner : MonoBehaviour
             Perk[] slots={ Perk.Order,Perk.Order,Perk.Banner,Perk.Banner,Perk.Banner,Perk.Halberds,Perk.Crossbows,Perk.Order,Perk.Priests };
             int[] kinds={ 0,1,2,3,4,0,1,2,3 };
             for(int i=0;i<9;i++)
-                m.units.Add(new Fighter { id=70000+i,race=race,kind=kinds[i],perk=Races.Pick(race,slots[i]),stats=m.stats[race==Race.Fungi?Battle.FungiStats+i:i],hp=999,
+                m.units.Add(new Fighter { id=70000+i,race=race,kind=kinds[i],perk=Races.Pick(race,slots[i]),stats=m.stats[race==Race.Stones?Battle.StoneStats+i:race==Race.Fungi?Battle.FungiStats+i:i],hp=999,
                     x=i<5?-3.6f+1.8f*i:-3.6f+2.4f*(i-5),z=i<5?1:-1.6f,yaw=90 });
             m.units.Add(new Fighter { id=70010,race=race,kind=Hero.Kind,perk=Races.Pick(race,Perk.Order),stats=m.heroes[0].Stats,hp=999,x=0,z=3.6f,yaw=90 });
             if(race==Race.Fungi)
@@ -161,11 +162,14 @@ public sealed class ShotRunner : MonoBehaviour
         var b=g.Sim;
         for(int i=0;i<5;i++) yield return null;
         float x=(Skin.W-836)/2;
-        yield return Click(Skin.At(x+472,5,230,46));
-        Expect("rasa Lud Grzybni",g.Race==Race.Fungi && g.Sim.races[0]==Race.Fungi && g.Sim.Choosing && g.Sim.races.Count(q=>q==Race.Fungi)==2);
-        yield return Click(Skin.At(x+236,5,230,46));
+        yield return Click(Skin.At(x+342,5,180,46));
+        Expect("rasa Lud Grzybni",g.Race==Race.Fungi && g.Sim.races[0]==Race.Fungi && g.Sim.Choosing && g.Sim.races.Distinct().Count()==3);
+        yield return Click(Skin.At(x+526,5,180,46));
+        Expect("rasa Kamienny Krąg",g.Race==Race.Stones && g.Sim.races[0]==Race.Stones && g.Sim.Choosing && g.Sim.races.Distinct().Count()==3);
+        yield return Click(Skin.At(x+158,5,180,46));
         Expect("powrót do ludzi",g.Race==Race.Humans && g.Sim.races[0]==Race.Humans);
-        if(Arg("-rasa","ludzie")=="grzyby") yield return Click(Skin.At(x+472,5,230,46));
+        if(Arg("-rasa","ludzie")=="grzyby") yield return Click(Skin.At(x+342,5,180,46));
+        if(Arg("-rasa","ludzie")=="kamienie") yield return Click(Skin.At(x+526,5,180,46));
         b=g.Sim;
         yield return Click(Skin.At(x+280,78+Skin.H/2-39,276,Skin.H/2-45));
         Expect("perk Wojenne Obozy",b.magic[0].Choice==Races.Pick(g.Race,Perk.Camps));

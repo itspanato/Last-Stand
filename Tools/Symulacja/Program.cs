@@ -1,5 +1,5 @@
 // Mecze komputera z komputerem, do ostatniego zamku. Zasady pochodzą wprost z Assets/Scripts.
-//   dotnet run -c Release -- [liczba meczów] [losowo|mieszane|ludzie|grzyby|2v2] [ziarno]
+//   dotnet run -c Release -- [liczba meczów] [mieszane|trzy|ludzie|grzyby|kamienie|2v2|kamienie-ludzie|kamienie-grzyby] [ziarno]
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -43,7 +43,10 @@ static class Program
         for(int i=0;i<n;i++)
         {
             var races=new Race[4];
-            for(int t=0;t<4;t++) races[t]=mode=="ludzie"?Race.Humans:mode=="grzyby"?Race.Fungi:(Race)rnd.Next(2);
+            for(int t=0;t<4;t++) races[t]=mode=="ludzie"?Race.Humans:mode=="grzyby"?Race.Fungi:mode=="kamienie"?Race.Stones:(Race)rnd.Next(Races.Count);
+            // Każda rasa raz, a czwarte miejsce bierze kolejna rasa. Miejsca na mapie są losowe.
+            if(mode=="trzy") races=new[]{ Race.Humans,Race.Fungi,Race.Stones,(Race)(i%3) }.OrderBy(_=>rnd.Next()).ToArray();
+            if(mode.StartsWith("kamienie-")) { var foe=mode=="kamienie-ludzie"?Race.Humans:Race.Fungi; int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=(k>>t&1)==1?Race.Stones:foe; }
             if(mode=="2v2") { int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=(Race)(k>>t&1); }
             var slots=Enumerable.Range(1,6).OrderBy(_=>rnd.Next()).ToArray();
             setups.Add((Enumerable.Range(0,4).Select(t=>Races.Pick(races[t],(Perk)slots[t])).ToArray(),Enumerable.Range(0,4).Select(_=>(Opening)rnd.Next(3)).ToArray()));

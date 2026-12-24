@@ -56,7 +56,7 @@ public partial class Battle
     void SendLevies()
     {
         foreach(int slot in levies)
-            for(int i=0;i<LevyWaves;i++) Spawn(slot%Sides,false,slot/Sides);
+            for(int i=0;i<LevyWaves/WaveTimes(slot%Sides);i++) Spawn(slot%Sides,false,slot/Sides);
         levies.Clear();
     }
 
@@ -74,6 +74,11 @@ public partial class Battle
     {
         for(int t=0;t<Sides;t++)
         {
+            if(Stony(t))
+            {
+                if(hp[t]>0) Pulse(t);
+                continue;
+            }
             int damage=TowerPower(t);
             if(hp[t]<=0 || damage<=0) continue;
             float x=HomeX(t), z=HomeZ(t), limit=TowerRange*TowerRange, after=-1;
@@ -132,7 +137,7 @@ public partial class Battle
     public int Wave => waves[Active];
     public float UntilWave => SecondsLeft(Active);
     public float SecondsLeft(int t) => Period(t) - waveTicks[t]/30f;
-    float Period(int t) => economies != null && gateHp[t]==0 ? interval+7 : interval;
+    public float Period(int t) => (economies != null && gateHp[t]==0 ? interval+7 : interval)*WaveTimes(t%Sides);
     public int Price(int t,Aid aid) => aid != Aid.Guards ? 40 :
         (magic[t].Choice == Perk.Halberds ? 85 : 75)+45*(economies[t].Tech(Upgrade.Guards)-(Races.Slot(magic[t].Choice)==Perk.Camps ? 1 : 0));
     int Timer(int t,Aid aid,int l) => aid==Aid.Barracks ? Slot(t,l) : t;

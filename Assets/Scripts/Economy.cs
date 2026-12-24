@@ -1,5 +1,5 @@
 public enum Opening { Market, Army, Research }
-public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guards }
+public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guards, Rage, Ward, Haste, Life, Depth, Reach }
 
 public sealed class Economy
 {
@@ -65,6 +65,8 @@ public sealed class Economy
             case Hero.Kind+2:
             case Battle.Griffin: return 3*Tech(Upgrade.Melee);
             case Hero.Kind: return 0;
+            // The stones grow through auras only.
+            case int stone when stone>=Fighter.StoneModels: return 0;
             // The mushroom folk, in the order of Fighter.Model.
             case 11: return 2*Tech(Upgrade.Ranged);
             case 14: return 3*Tech(Upgrade.Ranged);

@@ -192,7 +192,7 @@ public sealed partial class BattleHud
         Skin.Text(Skin.In(r,0,3,100,24),Clock(b.elapsed),20,Skin.White);
         float until=b.UntilWave;
         Skin.Text(Skin.In(r,0,24,100,14),b.Ended?b.Outcome:$"Fala {b.Wave+1} za {Mathf.CeilToInt(until)} s",11.5f,Skin.Gold);
-        if(!b.Ended) Skin.Bar(Skin.In(r,10,39,80,6),1-until/Mathf.Max(1,b.gateHp[b.Active]==0?b.interval+7:b.interval),Skin.Gold);
+        if(!b.Ended) Skin.Bar(Skin.In(r,10,39,80,6),1-until/Mathf.Max(1,b.Period(b.Active)),Skin.Gold);
     }
 
     static int CastleRank(Battle b,int t) => Battlefield.CastleLevel(b,t);

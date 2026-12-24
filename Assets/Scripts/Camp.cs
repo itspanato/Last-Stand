@@ -65,7 +65,7 @@ public sealed class Camp
 
 public partial class Battle
 {
-    public int CampPay(int team) => Camp.Reward+(magic[team].Choice==Perk.Camps ? 2 : magic[team].Choice==Perk.Rings ? 2 : 0);
+    public int CampPay(int team) => Camp.Reward+(magic[team].Choice==Perk.Camps ? 2 : magic[team].Choice==Perk.Rings ? 2 : magic[team].Choice==Perk.Menhirs ? 1 : 0);
     public readonly Camp[] camps=new Camp[4];
     public readonly int[] campGold=new int[4], captures=new int[4];
     public int Owned(int team)

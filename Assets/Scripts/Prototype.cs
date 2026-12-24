@@ -37,7 +37,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         cam.clearFlags=CameraClearFlags.SolidColor;
         cam.backgroundColor=new Color(.53f,.75f,.24f);
         transform.rotation=Quaternion.Euler(58,0,0);
-        Race=PlayerPrefs.GetInt(RaceKey,0)==1 ? Race.Fungi : Race.Humans;
+        Race=(Race)Mathf.Clamp(PlayerPrefs.GetInt(RaceKey,0),0,Races.Count-1);
         sim=new Battle(UnitProfile.Read());
         hud=new BattleHud();
         board=new Battlefield(true);
@@ -49,9 +49,8 @@ public sealed class Prototype : MonoBehaviour, IGame
     // Tło menu: prawdziwa bitwa czterech stron.
     void StartDemo()
     {
-        // Dwie rasy na przemian, a gracz ogląda w tle swoją.
-        var other=Race==Race.Fungi ? Race.Humans : Race.Fungi;
-        demo=new Battle(sim.stats,null,true,matches%2==0,new[]{ Race,other,Race,other });
+        // Gracz ogląda w tle swoją rasę, a obok niej dwie pozostałe.
+        demo=new Battle(sim.stats,null,true,matches%2==0,new[]{ Race,Other(1),Race,Other(2) });
         demo.Choose(0,Races.Pick(Race,Perk.Order));
         for(int i=0;i<30*24;i++) demo.Step(Tick);
         board.Snap();
@@ -80,14 +79,15 @@ public sealed class Prototype : MonoBehaviour, IGame
         zoom=goal=sim.four?18:Mathf.Clamp(20/cam.aspect,8,14);
         Look(sim.four?Vector3.zero:new Vector3(0,0,1));
     }
-    // Na mapie czterech stron zawsze grają po dwie strony każdej rasy, a rywal tej samej rasy co mecz jest gdzie indziej.
-    // W pojedynku rywal na zmianę ma inną i tę samą rasę. Swobodne testy zostają przy ludziach.
+    // Następna rasa po rasie gracza: 1 i 2 to obie pozostałe, 3 to znowu jego.
+    Race Other(int step) => (Race)(((int)Race+step)%Races.Count);
+    // Na mapie czterech stron gra każda rasa, a czwarte miejsce bierze co mecz inna. Miejsca przesuwają się co mecz.
+    // W pojedynku rywale trzech ras zmieniają się po kolei. Swobodne testy zostają przy ludziach.
     Battle Fresh(Opening? opponent,bool four,int match)
     {
-        var other=Race==Race.Fungi ? Race.Humans : Race.Fungi;
-        var sides=new[]{ Race,other,other,other };
-        if(four) sides[1+match%3]=Race;
-        else if(opponent.HasValue) sides[1]=match%2==0 ? other : Race;
+        var sides=new[]{ Race,Race,Race,Race };
+        if(four) for(int i=0;i<3;i++) sides[1+(match+i)%3]=i<2 ? Other(1+i) : Other(match/3);
+        else if(opponent.HasValue) sides[1]=Other(1+match);
         else sides=new Race[4];
         return new Battle(sim.stats,opponent,four,match%2==0,sides);
     }

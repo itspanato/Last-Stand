@@ -9,8 +9,9 @@ public sealed class Folk
     static readonly string[] Levels={ "I","II","III","IV" };
     // Kolejność jak w Fighter.Model.
     public static readonly string[] Troops={ "Piechur","Lucznik","Ciezka","Mag","Gryf","Straznik","Halabardnik","Rycerz","Kusznik","Kaplan",
-        "Opienka","Kurka","Huba","Muchomor","Kania","Borowik","Purchawka","Pniak-Wojak","Smardz","Sromotnik","Grzybek" };
-    public static Folk Of(Race race) => race==Race.Fungi ? Fungi : Humans;
+        "Opienka","Kurka","Huba","Muchomor","Kania","Borowik","Purchawka","Pniak-Wojak","Smardz","Sromotnik","Grzybek",
+        "Okruch","Miotacz","Glaz","Runiarz","Kometa","Serce-Kregu","Magnetyt","Dolmen","Rezonator","Gasiciel" };
+    public static Folk Of(Race race) => race==Race.Stones ? Stones : race==Race.Fungi ? Fungi : Humans;
     public static Folk Of(Battle b,int team) => Of(b.races[team]);
     public static string PerkName(Perk perk) => perk==Perk.None ? "—" : Of(Races.Of(perk)).perks[(int)Races.Slot(perk)-1];
 
@@ -37,8 +38,15 @@ public sealed class Folk
             case Upgrade.Ranged: return ("Dystans","Dystans",perk==Perk.Crossbows?"+3 kusznikom, +4 wieży":perk==Perk.Morels?"+3 smardzom, +4 wieży":fungi?"+2 kurkom, +4 wieży":"+2 łucznikom, +4 wieży");
             case Upgrade.Magic: return ("Magia","Magia",perk==Perk.Priests?"+4 leczenia i ataku kapłanów":fungi?"+3 ataku i +1 jadu muchomorom":"+5 ataku magom");
             case Upgrade.Armor: return ("Pancerz","Pancerz","+1 pancerza całej armii");
-            case Upgrade.Walls: return ("Mury","Mury","+10% HP budynków, −8% obrażeń");
+            case Upgrade.Walls: return ("Mury","Mury",this==Stones?"+10% HP budynków, +6 do fali zamku":"+10% HP budynków, −8% obrażeń");
             case Upgrade.Guards: return ("Posilki","Większe posiłki","+1 żołnierz w posiłkach");
+            // Ikona runy pokazuje, kto niesie jej aurę.
+            case Upgrade.Rage: return (Face(perk,0)+"-0","Runa Gniewu","+1,5% ataku za warstwę");
+            case Upgrade.Ward: return (Face(perk,2)+"-0","Runa Opoki","+0,2 pancerza za warstwę");
+            case Upgrade.Haste: return (Face(perk,1)+"-0","Runa Pędu","+1% tempa ciosów za warstwę");
+            case Upgrade.Life: return (Face(perk,3)+"-0","Runa Życia","+0,33 HP/s za warstwę");
+            case Upgrade.Depth: return ("Kometa-0","Runa Głębi","+1 do limitu warstw aur");
+            case Upgrade.Reach: return ("Serce-Kregu-0","Runa Zasięgu","+0,4 zasięgu aur");
         }
         return ("Gwiazda",item.ToString(),"");
     }
@@ -91,5 +99,29 @@ public sealed class Folk
             {"Kolce","Oddaje 30% obrażeń z walki wręcz"}, {"Pijawka","Leczy się o 40% zadanych obrażeń"},
             {"Gęsta chmura","Większy promień jadu"}, {"Odrętwienie","Zatruci biją o 25% słabiej przez 3 s"},
             {"Deszcz jadu","Większy promień ataku"}, {"Cień parasola","Leczy swoich pod sobą: 5 HP/s"} }
+    };
+    static readonly Folk Stones=new Folk {
+        name="Kamienny Krąg", motto="Każdy niesie runę, a aury układają się w warstwy. Trzymaj armię razem.", castle="Zamek-Krag-", barracks="Koszary-Krag-",
+        hero="Serce Kręgu", heroFace="Serce-Kregu", finished="Ukończone: cała armia +2% ataku",
+        heroTip="Dodaje warstwy ponad limit i rani falą wszystkich wokół siebie, także w powietrzu.",
+        army=new[]{ "Okruchy","Miotacze","Głazy","Runiarze","Komety","Magnetyty","Dolmeny","Rezonatory","Gasiciele" },
+        faces=new[]{ "Okruch","Miotacz","Glaz","Runiarz","Kometa","Magnetyt","Dolmen","Rezonator","Gasiciel" },
+        join=new[]{ "głaz","runiarz","latająca kometa","dolmen","gasiciel" },
+        reinforcements=new[]{ "Dołącza głaz","Dołącza runiarz","Dołącza kometa","Dołącza drugi głaz","Dołącza drugi runiarz" },
+        perks=new[]{ "Chodzące Dolmeny","Rezonatory","Gasiciele","Magnetyty","Święte Menhiry","Serce Kręgu" },
+        perkFaces=new[]{ "Dolmen-0","Rezonator-0","Gasiciel-0","Magnetyt-0","Wieza-Krag-0","Serce-Kregu-0" },
+        effects=new[]{
+            "Dolmen od pierwszej fali: podwójna, szersza aura pancerza. Runa Opoki do poziomu VI.",
+            "Rezonator bije tym mocniej, im więcej ma na sobie warstw aur. Runa Pędu do VI.",
+            "Gasiciel osłabia wrogów obok o 10% ataku, do 4 warstw. Runa Życia do VI.",
+            "2 mocne magnetyty zamiast 3 okruchów. Po śmierci zostawiają aurę na 8 s. Runa Gniewu do VI.",
+            "Obóz daje 3 złota i dodaje całej armii jedną warstwę aury. Posiłki do V.",
+            "Bohater daje więcej warstw w większym kręgu. Serce do poziomu 11." },
+        skills=new[,]{
+            {"Granit","+30% HP"}, {"Ostre krawędzie","+25% ataku"},
+            {"Odłamki","Pocisk rani także obok celu"}, {"Długi rzut","+1,2 zasięgu"},
+            {"Echo opoki","Niesie o 1 warstwę pancerza więcej"}, {"Taran","Podwójne obrażenia budynkom"},
+            {"Pieśń życia","O 1 warstwę leczenia więcej i szersza aura"}, {"Mróz","Trafieni idą o 40% wolniej przez 2 s"},
+            {"Deszcz skał","Rani wszystkich wokół celu"}, {"Żelazny rdzeń","+40% HP"} }
     };
 }
