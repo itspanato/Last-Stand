@@ -555,8 +555,10 @@ public partial class Battle
                 int hit = Math.Min(gateHp[slot], damage);
                 gateHp[slot] -= hit;
                 dealt[team] += hit;
+                wounded[slot] = ticks;
                 if (gateHp[slot]==0)
                 {
+                    if (Fungal(enemy)) burst.Add(slot);
                     economies[team].Capture(Salvage,elapsed);
                     CallLevy(slot);
                 }
@@ -567,6 +569,7 @@ public partial class Battle
             if (!immortal)
             {
                 hp[enemy] -= loss;
+                hurt[enemy] = ticks;
                 if (loss > 0 && hp[enemy] == 0) economies?[team].Capture(CastleSalvage,elapsed);
             }
         }

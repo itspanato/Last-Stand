@@ -168,7 +168,7 @@ public sealed partial class BattleHud
         Skin.Text(D(132,y+8,226,30),stands?"Koszary "+Levels[level-1]:"Koszary zburzone",21,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Bar(D(132,y+42,226,16),b.gateHp[slot]/(float)b.BarracksMax(0),Skin.Blue);
         Skin.Bold(D(132,y+41,226,16),$"{b.gateHp[slot]} / {b.BarracksMax(0)}",12,Skin.White);
-        Skin.Text(D(132,y+62,226,40),stands?$"Fala {b.Wave+1} wyrusza za {Mathf.CeilToInt(b.UntilWave)} s":"Bez koszar fale wychodzą co 17 s",13.5f,Soft,TextAnchor.MiddleLeft,true);
+        Skin.Text(D(132,y+62,226,40),stands?$"Fala {b.Wave+1} wyrusza za {Mathf.CeilToInt(b.UntilWave)} s":b.RegrowLeft(slot) is int left && left>=0?$"Odrosną za {left} s, jeśli wróg odejdzie od ruin":"Bez koszar fale wychodzą co 17 s",13.5f,Soft,TextAnchor.MiddleLeft,true);
         Skin.Text(D(14,y+112,340,20),"Skład każdej fali",13.5f,Soft,TextAnchor.MiddleLeft);
         float x=10;
         Troop(x,y+133,0,b.Footmen(0)); x+=66;

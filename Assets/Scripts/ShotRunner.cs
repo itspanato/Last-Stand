@@ -67,6 +67,16 @@ public sealed class ShotRunner : MonoBehaviour
             foreach(var u in m.units) u.hp=u.stats.maxHp;
             g.Paused=false; g.Speed=0; g.Frame(0,.2f,5.2f); yield return Shot("40-portret",70);
         }
+        if(Want("budynki"))
+        {
+            // Baza po 0, 4 i 9 minutach, a na końcu zburzone koszary, które odrastają.
+            New(null,true); var m=g.Sim; m.Choose(0,Races.Pick(race,Perk.Order)); var lead=new Commander(0,Opening.Army);
+            g.Paused=false; g.Base(); yield return Shot("50-start",150);
+            Advance(m,240,lead); yield return Shot("51-srodek",60);
+            Advance(m,300,lead); yield return Shot("52-koniec",60);
+            for(int l=0;l<3;l++) if(l!=1) m.gateHp[m.Slot(0,l)]=0;
+            Advance(m,35,lead); yield return Shot("53-ruiny",60);
+        }
         if(Want("blisko"))
         {
             // Walka z bliska: kamera nad największym skupiskiem wojsk i zarodników.

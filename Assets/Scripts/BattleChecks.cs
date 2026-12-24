@@ -125,6 +125,31 @@ public static class BattleChecks
         Require(b,b.sprouted[0]==Battle.RingSprouts,"Krąg wypuszcza grzybki");
         b.Reset();
         Require(b,b.spores.Count==0 && b.sprouted[0]==0 && b.races[0]==Race.Fungi,"Reset zachowuje rasy");
+        // Żywe budynki: cieńsze mury, gojenie, grzybnia, pęknięcie i jedno odrośnięcie.
+        b=Mushrooms(Perk.Deathcaps);
+        Require(b,b.CastleMax(0)==2800*Battle.LivingWalls/100 && b.CastleMax(1)==2800 && b.BarracksMax(0)==1300*Battle.LivingWalls/100,"Zdrowie żywych budynków");
+        b.hp[0]-=100; b.hp[1]-=100;
+        b.Step(2.1f);
+        Require(b,b.hp[0]==b.CastleMax(0)-100+2*Battle.CastleMend && b.hp[1]==2700,"Tylko żywy zamek się goi");
+        float gx=Battle.GX(0,1), gz=Battle.GZ(0,1);
+        Require(b,b.OnMycelium(0,gx+3,gz) && !b.OnMycelium(0,0,0) && !b.OnMycelium(1,Battle.X(1),Battle.Z(1)),"Zasięg grzybni");
+        b.ClearUnits();
+        Slay(Recruit(b,0,0,gx,gz));
+        int grown=b.sprouted[0];
+        b.Step(2.2f);
+        Require(b,b.sprouted[0]==grown+1,"Zarodnik na grzybni rośnie dwa razy szybciej");
+        int nest=b.Slot(0,1);
+        b.ClearUnits();
+        b.gateHp[nest]=1;
+        var raider=Recruit(b,1,0,gx+.8f,gz+.8f); raider.dest=0; raider.entry=1; raider.hp=9999;
+        for(int i=0;i<90 && b.gateHp[nest]>0;i++) b.Step(Dt);
+        b.Step(Dt);
+        Require(b,b.gateHp[nest]==0 && b.sprouted[0]>=grown+1+Battle.NestSprouts && b.RegrowLeft(nest)>0,"Pęknięcie koszar");
+        b.ClearUnits();
+        for(int i=0;i<Battle.RegrowSeconds+2 && b.gateHp[nest]==0;i++) { b.Step(1); b.ClearUnits(); }
+        Require(b,b.gateHp[nest]==b.BarracksMax(0)*Battle.RegrowShare/100,"Koszary odrastają");
+        b.gateHp[nest]=0;
+        Require(b,b.RegrowLeft(nest)==-1,"Koszary odrastają tylko raz");
     }
 
     static void CheckGrid()

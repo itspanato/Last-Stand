@@ -18,7 +18,7 @@ public sealed class Spore
 {
     public int team, id;
     public float x, z, age;
-    public bool royal;
+    public bool royal, rooted;
     public float Growth => Math.Min(1,age/Battle.SporeTime);
     internal int lane, dest, entry, count=1;
     internal bool viaCenter;
@@ -42,6 +42,7 @@ public partial class Battle
 
     void ResetSpores()
     {
+        ResetGrowth();
         spores.Clear();
         bursts.Clear();
         Array.Clear(ringWork,0,ringWork.Length);
@@ -66,12 +67,13 @@ public partial class Battle
         int n=0;
         foreach(var s in spores) if(s.team==team) n++;
         if(n>=SporeLimit) return;
-        spores.Add(new Spore { id=++nextSpore,team=team,x=x,z=z,count=count,lane=path.lane,dest=path.dest,entry=path.entry,viaCenter=path.viaCenter });
+        spores.Add(new Spore { id=++nextSpore,team=team,x=x,z=z,count=count,rooted=OnMycelium(team,x,z),lane=path.lane,dest=path.dest,entry=path.entry,viaCenter=path.viaCenter });
     }
     int nextSpore;
 
     void GrowSpores()
     {
+        BurstNests();
         bool check=ticks%3==0;
         for(int i=spores.Count-1;i>=0;i--)
         {
@@ -82,7 +84,7 @@ public partial class Battle
                 var king=heroes[s.team].Body;
                 s.royal=king!=null && king.hp>0 && Distance2(king,s.x,s.z)<=CourtRadius*CourtRadius;
             }
-            s.age+=s.royal ? 2*Dt : Dt;
+            s.age+=s.royal || s.rooted ? 2*Dt : Dt;
             if(check && !s.royal && Trampled(s))
             {
                 impacts.Add(new Impact { x=s.x,z=s.z,radius=.35f,team=s.team,kind=0 });
@@ -139,7 +141,7 @@ public partial class Battle
         foreach(var u in units)
         {
             if(u.numb>0) u.numb--;
-            if(u.race==Race.Fungi && u.hp>0 && u.hp<u.stats.maxHp) u.hp=Math.Min(u.stats.maxHp,u.hp+u.regrow);
+            if(u.race==Race.Fungi && u.hp>0 && u.hp<u.stats.maxHp) u.hp=Math.Min(u.stats.maxHp,u.hp+u.regrow+(OnMycelium(u.team,u.x,u.z) ? MyceliumHeal : 0));
             if(u.venomTime<=0) continue;
             u.venomTime--;
             if(u.incoming<u.hp) u.attacker=u.venomTeam;
@@ -170,6 +172,7 @@ public partial class Battle
                         v.hp=Math.Min(v.stats.maxHp,v.hp+5);
         }
         if(four) GrowRings();
+        MendBuildings();
     }
 
     static void Poison(Fighter v,int strength,int seconds,int team,bool plague)

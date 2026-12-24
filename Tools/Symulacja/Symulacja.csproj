@@ -13,6 +13,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
-    <Compile Include="$(Rules)/Battle.cs;$(Rules)/Fungi.cs;$(Rules)/Abilities.cs;$(Rules)/Camp.cs;$(Rules)/Commander.cs;$(Rules)/Defense.cs;$(Rules)/Economy.cs;$(Rules)/Fronts.cs;$(Rules)/Hero.cs;$(Rules)/TargetGrid.cs;$(Rules)/UnitStats.cs" />
+    <Compile Include="$(Rules)/Battle.cs;$(Rules)/Fungi.cs;$(Rules)/Mycelium.cs;$(Rules)/Abilities.cs;$(Rules)/Camp.cs;$(Rules)/Commander.cs;$(Rules)/Defense.cs;$(Rules)/Economy.cs;$(Rules)/Fronts.cs;$(Rules)/Hero.cs;$(Rules)/TargetGrid.cs;$(Rules)/UnitStats.cs" />
   </ItemGroup>
 </Project>

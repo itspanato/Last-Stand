@@ -5,8 +5,8 @@ public partial class Battle
     public const int Griffin = 4, HalberdStats = 5;
     public const int CastleBase = 2800, BarracksBase = 1300, Salvage = 75, CastleSalvage = 200, Repair = 400;
     // The free sandbox keeps its original single base.
-    public int CastleMax(int t) => economies==null ? 1200 : CastleBase*(10+economies[t].Walls)/10;
-    public int BarracksMax(int t) => economies==null ? 600 : BarracksBase*(10+economies[t].Walls)/10;
+    public int CastleMax(int t) => economies==null ? 1200 : Base(t,CastleBase)*(10+economies[t].Walls)/10;
+    public int BarracksMax(int t) => economies==null ? 600 : Base(t,BarracksBase)*(10+economies[t].Walls)/10;
 
     // Castle archers cover the barracks. They tire between minutes 12 and 14, so a match cannot stall.
     public const int TowerDamage = 55, TowerTargets = 3;
@@ -112,9 +112,9 @@ public partial class Battle
 
     void Reinforce(int t)
     {
-        hp[t]+=CastleBase/10;
+        hp[t]+=Base(t,CastleBase)/10;
         for(int l=0;l<Lanes;l++)
-            if(gateHp[Slot(t,l)]>0) gateHp[Slot(t,l)]+=BarracksBase/10;
+            if(gateHp[Slot(t,l)]>0) gateHp[Slot(t,l)]+=Base(t,BarracksBase)/10;
     }
 
     public const float GateX = 10.5f, GateZ = 2.45f;

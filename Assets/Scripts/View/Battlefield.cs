@@ -33,7 +33,8 @@ public sealed class Battlefield
     // Pierwszy indeks to rasa.
     readonly GameArt.Model[,] castles=new GameArt.Model[Races.Count,4], gates=new GameArt.Model[Races.Count,4];
     readonly GameArt.Model[] gateRuins=new GameArt.Model[Races.Count], castleRuins=new GameArt.Model[Races.Count];
-    readonly GameArt.Model tent, arrow, orb, coin, sprout, spit;
+    readonly GameArt.Model tent, arrow, orb, coin, sprout, spit, mycelium;
+    readonly float[] spread=new float[16];
     readonly bool[] fungal=new bool[4];
     readonly Building[] keep=new Building[4], camp=new Building[4], barracks=new Building[12];
     readonly Dictionary<int,View> views=new Dictionary<int,View>(256);
@@ -71,7 +72,7 @@ public sealed class Battlefield
         }
         for(int i=0;i<4;i++) { keep[i]=new Building(); camp[i]=new Building(); }
         for(int i=0;i<12;i++) barracks[i]=new Building();
-        tent=art["Oboz"]; arrow=art["Strzala"]; orb=art["Kula-Magii"]; coin=art["Ikona-Zloto"]; sprout=art["Zarodnik"]; spit=art["Pocisk-Jad"];
+        tent=art["Oboz"]; arrow=art["Strzala"]; orb=art["Kula-Magii"]; coin=art["Ikona-Zloto"]; sprout=art["Zarodnik"]; mycelium=art["Grzybnia"]; spit=art["Pocisk-Jad"];
 
         var byMesh=new Dictionary<Mesh,GameArt.Model>();
         foreach(var m in art.models) byMesh[m.mesh]=m;
@@ -163,6 +164,15 @@ public sealed class Battlefield
         stage.Draw(m,Matrix4x4.TRS(new Vector3(x,0,z),Quaternion.identity,new Vector3(2-scale,scale,2-scale)),team);
         stage.Shadow(x,z,shadow);
     }
+    // Grzybnia wrasta w ziemię wokół żywych budynków. Rozrasta się i zanika powoli.
+    void Mycelium(int slot,float x,float z,float reach,in Rect view)
+    {
+        spread[slot]=clock<1 || !Sees(view,new Vector3(x,0,z),8) ? reach : Mathf.MoveTowards(spread[slot],reach,Time.unscaledDeltaTime*2.5f);
+        float r=spread[slot];
+        if(r<.1f || !Sees(view,new Vector3(x,0,z),r)) return;
+        // Większe kręgi leżą niżej, żeby nakładki nie migotały.
+        stage.Draw(mycelium,Matrix4x4.TRS(new Vector3(x,.004f+.002f*(slot%4),z),Quaternion.Euler(0,slot*67,0),new Vector3(r,.3f,r)),4);
+    }
     void Buildings(Battle b,Vector3 right,Vector3 up,in Rect view)
     {
         for(int t=0;t<b.Sides;t++)
@@ -170,6 +180,7 @@ public sealed class Battlefield
             float x=four?Battle.X(t):t==0?-14:14,z=four?Battle.Z(t):0;
             bool live=b.hp[t]>0;
             int level=CastleLevel(b,t), race=(int)b.races[t];
+            Mycelium(12+t,x,z,b.CastleMycelium(t),view);
             if(Sees(view,new Vector3(x,0,z),6))
             {
                 Place(live?castles[race,level]:castleRuins[race],x,z,live?t:4,Pop(keep[t],live?level:9),live?2.9f:0);
@@ -180,11 +191,19 @@ public sealed class Battlefield
             {
                 int i=b.Slot(t,l);
                 float gx=four?Battle.GX(t,l):t==0?BarracksCenter.x:-BarracksCenter.x,gz=four?Battle.GZ(t,l):BarracksCenter.z;
+                Mycelium(i,gx,gz,b.BarracksMycelium(t,l),view);
                 if(!Sees(view,new Vector3(gx,0,gz),4)) continue;
                 bool stands=b.gateHp[i]>0;
                 int rank=Mathf.Clamp(b.economies[t].Level(l)-1,0,3);
                 Place(stands?gates[race,rank]:gateRuins[race],gx,gz,live?t:4,Pop(barracks[i],stands?rank:9),stands?1.75f:0);
-                int max=b.BarracksMax(t);
+                int max=b.BarracksMax(t), left=b.RegrowLeft(i);
+                if(left>=0 && left<Battle.RegrowSeconds)
+                {
+                    // W ruinach dojrzewa nowy kokon.
+                    float grown=1-left/(float)Battle.RegrowSeconds, size=1.2f+2.6f*grown, beat=.05f*Mathf.Sin(clock*(3+4*grown));
+                    stage.Draw(sprout,Matrix4x4.TRS(new Vector3(gx,.3f,gz),Quaternion.identity,new Vector3(size*(1-beat),size*(1+beat),size*(1-beat))),t);
+                    overlay.Bar(new Vector3(gx,0,gz)+up*3.1f,right*1.25f,up*.13f,grown,Venom);
+                }
                 if(stands && b.gateHp[i]<max) overlay.Bar(new Vector3(gx,0,gz)+up*3.1f,right*1.25f,up*.13f,b.gateHp[i]/(float)max,Sides[t]);
                 if(four && t==0 && l==b.lane && live) marks.Ring(gx,gz,2.35f+.06f*Mathf.Sin(clock*4),.17f,Gold,.035f);
             }

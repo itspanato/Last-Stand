@@ -103,6 +103,12 @@ MonoBehaviour:
     walk: 24
     hit: 34
     frames: 50
+  - name: Grzybnia
+    mesh: {fileID: 4300000, guid: 3fd93aec0a74afc4a91c6c777e970489, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
   - name: Grzyby
     mesh: {fileID: 4300000, guid: cfe1ff9233f4a634f9dfa843ea98b11b, type: 2}
     material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}

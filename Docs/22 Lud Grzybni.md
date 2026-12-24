@@ -30,6 +30,22 @@ Rozwój idzie tą samą drogą co u ludzi: koszary I–IV, sześć ulepszeń, dw
 
 Każde ulepszenie doprowadzone do poziomu VI daje całej armii 2 HP/s odzyskiwania zdrowia. Ludzie dostają za to 4% ataku.
 
+## Żywe budynki
+
+Budynki grzybów nie są domami, tylko organizmami. Mają 80% zdrowia ludzkich murów, ale działają inaczej:
+
+- **Grzybnia** porasta ziemię wokół zamku i koszar, a zasięg rośnie z poziomem koszar. Wojsko grzybów odzyskuje na niej 2 HP/s, a zarodniki rosną 2× szybciej.
+- **Gojenie.** Budynek, który od 8 s nie dostał ciosu, odzyskuje 3 HP/s. Nie zastępuje to płatnej naprawy w czasie oblężenia.
+- **Pęknięcie.** Zburzone koszary wypuszczają od razu 5 grzybków.
+- **Odrastanie.** Każde koszary raz w meczu odrastają same po 90 s, z 40% zdrowia i na tym samym poziomie. Wróg stojący przy ruinach zatrzymuje licznik, więc warto ich pilnować.
+
+| Budynek | Czym jest | Jak się rozwija |
+| --- | --- | --- |
+| Zamek | okratek w spróchniałym pniu | jajo, pęknięte jajo, macki, świecąca klatka |
+| Koszary | gwiazdosz | rozkłada płaty, potem staje na nich jak na nogach |
+| Wieża | palce diabła | pięć macek z rozerwanego jaja |
+| Chata | czernidłaki | kępa wysokich dzwonów |
+
 ## Perki
 
 | Perk | Skutek |
