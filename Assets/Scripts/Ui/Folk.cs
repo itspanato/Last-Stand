@@ -159,7 +159,7 @@ public sealed class Folk
             "Gasiciel osłabia wrogów obok o 10% ataku, do 4 warstw. Runa Życia do VI.",
             "2 mocne magnetyty zamiast 3 okruchów. Po śmierci zostawiają aurę na 8 s. Runa Gniewu do VI.",
             "Obóz daje 3 złota i dodaje całej armii jedną warstwę aury. Posiłki do V.",
-            "Bohater daje więcej warstw w większym kręgu. Serce do poziomu 11." },
+            "Limit warstw aur +1. Bohater daje więcej warstw w większym kręgu i rośnie do poziomu 11." },
         skills=new[,]{
             {"Granit","+30% HP"}, {"Ostre krawędzie","+25% ataku"},
             {"Odłamki","Pocisk rani także obok celu"}, {"Długi rzut","+1,2 zasięgu"},

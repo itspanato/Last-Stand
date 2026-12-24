@@ -20,7 +20,7 @@ public partial class Battle
     public bool Stony(int team) => races[team]==Race.Stones;
     // The gate opens half as often, but lets out two waves at once.
     public int WaveTimes(int team) => economies!=null && Stony(team) ? 2 : 1;
-    public int Layers(int team) => LayerLimit+economies[team].Tech(Upgrade.Depth);
+    public int Layers(int team) => LayerLimit+economies[team].Tech(Upgrade.Depth)+(magic[team].Choice==Perk.Heart ? 1 : 0);
     public float Reach(int team) => AuraRadius+.4f*economies[team].Tech(Upgrade.Reach);
     public float HeartReach(int team) => magic[team].Choice==Perk.Heart ? WideHeart : HeartRadius;
     // Layers shared by the hero, spread over four auras: attack, armour, healing, pace.
