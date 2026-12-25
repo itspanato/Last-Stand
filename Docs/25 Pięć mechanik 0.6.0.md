@@ -83,6 +83,29 @@ Co się zmieniło w liczbach, żeby to wyrównać:
 
 Pomiary grał komputer, nie człowiek. Zaklęcie zamku i rozkazy bohatera w rękach gracza mogą być warte więcej.
 
+## Bohaterowie 0.6.1
+
+Piotr zauważył po graniu, że bohaterowie są bardzo słabi. Pomiar to potwierdził: bohater zadawał 4–7% obrażeń swojej strony, a Król Borowik i Azar ginęli średnio po 17–21 s.
+
+| Bohater | Zdrowie na 1. poziomie | Atak na 1. poziomie | Za poziom | Inne |
+| --- | --- | --- | --- | --- |
+| Strażnik | 160 → 325 | 13 → 28 | +80 HP, +9 ataku | strzela co 0,8 s zamiast 1 s, rani też wrogów tuż obok celu |
+| Król Borowik | 260 → 720 | 20 → 32 | +195 HP, +8 ataku | |
+| Serce Kręgu | 260 → 720 | 12 → 32 | +178 HP, +10 ataku | fala co 1,6 s zamiast 2,4 s i szersza, o jedną warstwę aur więcej |
+| Azar | 210 → 460 | 21 → 32 | +122 HP, +7 ataku | |
+| Nerga | 120 → 225 | 15 → 23 | +60 HP, +8 ataku | |
+
+Ceny, czas powrotu i limit poziomów się nie zmieniły.
+
+| Co zmierzono | Przed | Po |
+| --- | --- | --- |
+| Udział bohatera w obrażeniach strony | 4–7% | 12–15% |
+| Życie Strażnika / Borowika / Serca / Azara / Nergi | 65 / 17 / 29 / 21 / 50 s | 93 / 30 / 61 / 35 / 65 s |
+
+Krwawy Pakt obniża teraz ceny o 25% zamiast 22%.
+
+**Balans 0.6.1** (800 meczów, błąd około 1,5%): ludzie 26%, Lud Grzybni 26%, Kamienny Krąg 22%, demony 26%. Połowa meczów kończy się przed 14,6 min, a lider z 10. minuty wygrywa 33–40%. Perki dają od 17% (Gasiciele) do 36% (Bliźniacza Więź). Bliźniacza Więź zyskała najwięcej, bo wzmacnia samych bohaterów, więc jest do obserwacji. Pomiary wyżej dotyczą wersji 0.6.0.
+
 ## Gdzie co jest
 
 - Zasady: `Assets/Scripts/Powers.cs` (zaklęcie, superbroń, potwór), `Abilities.cs` (drugi perk), `Hero.cs` (rozkaz). Decyzje rywali: `Commander.cs`.

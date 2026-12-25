@@ -613,7 +613,7 @@ public static class BattleChecks
         var far=Unit(0,8);
         b.Step(Dt);
         Require(b,near.banner==1 && near.Damage==16 && near.Armor==0 && far.banner==0 && far.Damage==15 && far.Armor==0 &&
-            hero.banner==0 && hero.Damage==13,"Zasięg sztandaru");
+            hero.banner==0 && hero.Damage==28,"Zasięg sztandaru");
         var enemy=Unit(2,3);
         b.Step(Dt);
         Require(b,enemy.banner==0,"Sztandar nie działa na wrogów");
@@ -792,7 +792,7 @@ public static class BattleChecks
         spent=e.Gold;
         for(int i=1;i<=6;i++) Require(b,b.Buy(0,Upgrade.Ranged) && archer.Damage==(i<6?12+2*i:25),"Walka dystansowa");
         Require(b,!b.Buy(0,Upgrade.Ranged) && spent-e.Gold==2200 && e.Mastery==1 && foot.Damage==16 &&
-            hero.Damage==13 && b.TowerPower(0)==79,"Mistrzostwo armii, bohater rośnie tylko z poziomem");
+            hero.Damage==hero.stats.damage && b.TowerPower(0)==79,"Mistrzostwo armii, bohater rośnie tylko z poziomem");
         b.gateHp[b.Slot(0,2)]=0;
         b.hp[0]=1000;
         Require(b,b.Buy(0,Upgrade.Walls) && b.hp[0]==1280 && b.CastleMax(0)==3080 && b.gateHp[0]==1430 &&
@@ -1153,11 +1153,11 @@ public static class BattleChecks
         Require(b,m.Mana==40 && b.SpellWait(0,Spell.Heal)==0 && !b.Cast(0,0,Spell.Rally),"Brak celów okrzyku");
         b.Summon(0,1);
         var h=b.heroes[0].Body;
-        Require(b,b.Cast(0,1,Spell.Rally) && h.Damage==18 && m.Mana==0,"Okrzyk bohatera");
+        Require(b,b.Cast(0,1,Spell.Rally) && h.Damage==h.stats.damage+5 && m.Mana==0,"Okrzyk bohatera");
         b.Spawn(0);
         Require(b,b.units.TrueForAll(u=>u==h || u.buff==0),"Okrzyk nie przechodzi na nową falę");
         b.Step(8);
-        Require(b,h.buff==0 && h.Damage==13 && m.Mana==16,"Wygaśnięcie okrzyku");
+        Require(b,h.buff==0 && h.Damage==h.stats.damage && m.Mana==16,"Wygaśnięcie okrzyku");
         b.Reset();
         Require(b,b.Choosing && b.magic[0].Mana==60 && b.SpellWait(0,Spell.Rally)==0 &&
             b.Choose(0,Perk.Banner),"Reset i nowy wybór perka");
@@ -1201,7 +1201,7 @@ public static class BattleChecks
             b.units.Add(new Fighter { team=3, hp=0, stats=b.stats[0],attacker=0,
                 x=hero.x+(i<21?2:15),z=hero.z });
         b.Step(Dt);
-        Require(b,h.Level==2 && h.Xp==1 && hero.Damage==19 && hero.hp==220 &&
+        Require(b,h.Level==2 && h.Xp==1 && hero.Damage==37 && hero.hp==405 &&
             b.stats[1].damage==12 && b.heroes[1].Level==1,"XP lokalne i niezależne statystyki");
         hero.hp=0;
         hero.attacker=3;
@@ -1214,7 +1214,7 @@ public static class BattleChecks
         b.Step(1);
         gold=b.economies[0].Gold;
         Require(b,b.Summon(0,1) && h.Body!=hero && h.Body.viaCenter && h.Level==2 &&
-            h.Xp==1 && h.Body.hp==220 && b.economies[0].Gold==gold-60,"Powrót na inną linię");
+            h.Xp==1 && h.Body.hp==405 && b.economies[0].Gold==gold-60,"Powrót na inną linię");
         for(int i=0;i<500;i++) h.Gain();
         Require(b,h.Level==Hero.MaxLevel && h.Xp==0,"Limit poziomów");
         b.Reset();

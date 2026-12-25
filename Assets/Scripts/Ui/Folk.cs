@@ -78,7 +78,7 @@ public sealed class Folk
     static readonly Folk Humans=new Folk {
         name="Ludzie", motto="Zwarta armia: tarcze, kusze i twarda ciężka piechota.", castle="Zamek-", barracks="Koszary-",
         hero="Strażnik", heroFace="Straznik", finished="Ukończone: cała armia +4% ataku",
-        heroTip="Zdobywa doświadczenie za wrogów pokonanych w pobliżu. Po śmierci zachowuje poziom.",
+        heroTip="Strzela szybko i rani też wrogów tuż obok celu. Doświadczenie zdobywa za pokonanych w pobliżu.",
         army=new[]{ "Piechurzy","Łucznicy","Ciężka piechota","Magowie","Jeźdźcy gryfów","Włócznicy","Rycerze","Kusznicy","Kapłani" },
         faces=new[]{ "Piechur","Lucznik","Ciezka","Mag","Gryf","Halabardnik","Rycerz","Kusznik","Kaplan" },
         join=new[]{ "ciężki piechur","mag","jeździec gryfa","rycerz","kapłan" },

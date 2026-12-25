@@ -613,14 +613,25 @@ public partial class Battle
             }
             HitCastle(team,enemy,damage);
         }
-        if (target != null && target.hp > 0) Hurt(target, damage, type,team,shot);
+        if (target != null && target.hp > 0) Hit(target, damage, type,team,shot,kind);
         if (splash <= 0) return;
         foreach (var v in units)
         {
             if (v.team == team || v == target) continue;
             float dx = v.x - x, dz = v.z - z;
-            if (dx * dx + dz * dz <= splash * splash) Hurt(v, damage, type,team,shot);
+            if (dx * dx + dz * dz <= splash * splash) Hit(v, damage, type,team,shot,kind);
         }
+    }
+
+    void Hit(Fighter v,int damage,DamageType type,int team,Shot shot,int kind)
+    {
+#if LASTSTAND_SIM
+        int before=v.incoming;
+#endif
+        Hurt(v,damage,type,team,shot);
+#if LASTSTAND_SIM
+        Tally(team,kind,v,before);
+#endif
     }
 
     void HitGate(int team,int slot,int damage)
@@ -646,6 +657,17 @@ public partial class Battle
         if (loss > 0 && hp[enemy] == 0 && team!=Wild) economies?[team].Capture(CastleSalvage,elapsed);
     }
 
+#if LASTSTAND_SIM
+    // Damage done by heroes and by everyone, to see what a hero is worth.
+    public readonly long[] heroDealt=new long[4], allDealt=new long[4];
+    void Tally(int team,int kind,Fighter v,int before)
+    {
+        if(team>3) return;
+        int done=Math.Max(0,Math.Min(v.hp,v.incoming)-Math.Min(v.hp,before));
+        allDealt[team]+=done;
+        if(kind==Hero.Kind) heroDealt[team]+=done;
+    }
+#endif
     static void Hurt(Fighter v, int damage, DamageType type,int team,Shot shot)
     {
         // Shields stop projectiles only. Frost never freezes a shielded march completely.
