@@ -135,10 +135,10 @@ public partial class Battle
         for(int t=1;t<Sides;t++)
         {
 #if LASTSTAND_SIM
-            commanders[t]=new Commander(t,Script.Styles[t]);
+            commanders[t]=new Commander(t,Script.Styles[t],level);
             Choose(t,Script.Perks[t]);
 #else
-            commanders[t]=new Commander(t,four?(Opening)(t-1):opponent.Value);
+            commanders[t]=new Commander(t,four?(Opening)(t-1):opponent.Value,level);
             Choose(t,Races.Pick(races[t],RivalPerk(commanders[t].style)));
 #endif
             commanders[t].Decide(this);

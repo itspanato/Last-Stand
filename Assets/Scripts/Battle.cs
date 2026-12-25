@@ -133,8 +133,11 @@ public partial class Battle
     public readonly Opening? opponent;
 
     public readonly bool alternate;
-    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null)
+    // How fast the rivals act. Both levels share one economy and one set of rules.
+    public readonly Level level;
+    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null, Level level = Level.Advanced)
     {
+        this.level=level;
         races?.CopyTo(this.races,0);
         this.alternate=alternate;
         this.stats = stats ?? UnitStats.Defaults();

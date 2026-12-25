@@ -243,7 +243,7 @@ public sealed class ShotRunner : MonoBehaviour
         if(press==null || Event.current.type!=EventType.Repaint) return;
         var real=Event.current;
         Event.current=new Event { type=up?EventType.MouseUp:EventType.MouseDown,button=0,mousePosition=press.Value.center };
-        target.Hud.Draw(target);
+        if((bool)Get(target,"menu")) target.Hud.Menu(target); else target.Hud.Draw(target);
         Event.current=real;
         press=null;
     }
@@ -257,6 +257,22 @@ public sealed class ShotRunner : MonoBehaviour
     IEnumerator Clicks(Prototype g)
     {
         target=g;
+        // Test zaczyna się w trwającej bitwie, więc najpierw wraca do menu.
+        g.Leave(); yield return null; yield return null;
+        foreach(var level in new[]{ Level.Advanced,Level.Medium,Level.Advanced })
+        {
+            yield return Click(BattleHud.LevelTab((int)level));
+            Expect("poziom rywali "+level,g.Level==level && PlayerPrefs.GetInt("game.level",-1)==(int)level && (bool)Get(g,"menu"));
+        }
+        yield return Click(BattleHud.LevelTab(0));
+        yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f),198,330,78));
+        Expect("Graj na średnim",!(bool)Get(g,"menu") && g.Sim.Choosing && g.Sim.four && g.Sim.level==Level.Medium);
+        g.Leave(); yield return null;
+        yield return Click(BattleHud.LevelTab(1));
+        yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f)+111,308,108,78));
+        Expect("pojedynek na zaawansowanym",!(bool)Get(g,"menu") && !g.Sim.four && g.Sim.opponent==Opening.Army && g.Sim.level==Level.Advanced);
+        g.Pick(Race.Stones); Expect("poziom zostaje po zmianie rasy",g.Sim.level==Level.Advanced);
+        g.Restart(); Expect("poziom zostaje po restarcie",g.Sim.level==Level.Advanced);
         g.Play(null,true);
         var b=g.Sim;
         for(int i=0;i<5;i++) yield return null;

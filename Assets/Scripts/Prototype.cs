@@ -17,6 +17,15 @@ public sealed class Prototype : MonoBehaviour, IGame
     int previousTouches, matches;
     const string RaceKey="game.race";
     public Race Race { get; private set; }
+    const string LevelKey="game.level";
+    // Poziom rywali wybiera gracz w menu. Nowy gracz zaczyna od średniego.
+    public Level Level { get; private set; }
+    public void Set(Level level)
+    {
+        Level=level;
+        PlayerPrefs.SetInt(LevelKey,(int)level);
+        PlayerPrefs.Save();
+    }
 
     public Battle Sim => sim;
     public BattleHud Hud => hud;
@@ -39,6 +48,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         transform.rotation=Quaternion.Euler(58,0,0);
         Race=(Race)PlayerPrefs.GetInt(RaceKey,0);
         if(System.Array.IndexOf(Races.All,Race)<0) Race=Race.Humans;
+        Level=PlayerPrefs.GetInt(LevelKey,(int)Level.Medium)==(int)Level.Advanced ? Level.Advanced : Level.Medium;
         sim=new Battle(UnitProfile.Read());
         hud=new BattleHud();
         board=new Battlefield(true);
@@ -100,7 +110,7 @@ public sealed class Prototype : MonoBehaviour, IGame
             sides[0]=Race;
             sides[1]=match%2==0 ? others[match/2%others.Length] : Race;
         }
-        return new Battle(sim.stats,opponent,four,match%2==0,sides);
+        return new Battle(sim.stats,opponent,four,match%2==0,sides,Level);
     }
     // Zmiana rasy na ekranie perków: ten sam mecz, inna armia.
     public void Pick(Race race)

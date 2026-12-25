@@ -10,12 +10,14 @@ namespace UnityEngine { public sealed class SerializeReference : Attribute { } }
 public partial class Battle
 {
     public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills, wards, fired, prizes; public Perk[] seconds; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; public long[] heroDealt, allDealt; public int[] heroAlive=new int[8], heroCame=new int[8], heroLevel=new int[8], heroHalf=new int[8]; }
+    public static Level Rivals=Level.Advanced;
+    public static int Mine;
     public static Result Play(Perk[] perks,Perk[] seconds,Opening[] styles)
     {
         Script=new Lineup { Perks=perks, Seconds=seconds, Styles=styles };
-        var b=new Battle(UnitStats.Defaults(),four:true,races:perks.Select(Races.Of).ToArray());
+        var b=new Battle(UnitStats.Defaults(),four:true,races:perks.Select(Races.Of).ToArray(),level:Rivals);
         if(!b.Choose(0,perks[0])) throw new Exception("perk");
-        var player=new Commander(0,styles[0]);
+        var player=new Commander(0,styles[0]) { pause=Mine };
         var r=new Result { perks=perks, seconds=seconds, styles=styles };
         var seen=new int[8];
         for(int s=0;s<2400 && !b.Ended;s++)
@@ -49,6 +51,10 @@ static class Program
         // Czwarty argument wyłącza zasady (zaklęcie, broń, potwór, perk, linia), "skrót" ukrywa perki.
         string extra=a.Length>3?a[3]:"";
         Battle.Without=extra;
+        // Poziomy: "średni" osłabia trzech rywali, Kolejne argumenty: przerwa rywala i przerwa gracza w sekundach. Gracz to pierwsze z czterech miejsc.
+        if(extra.Contains("średni")) Battle.Rivals=Level.Medium;
+        if(a.Length>4) Commander.Pause=int.Parse(a[4]);
+        if(a.Length>5) Battle.Mine=int.Parse(a[5]);
         int n=a.Length>0?int.Parse(a[0]):200;
         string mode=a.Length>1?a[1]:"mieszane";
         var rnd=new Random(a.Length>2?int.Parse(a[2]):1);

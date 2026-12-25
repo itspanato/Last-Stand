@@ -1,7 +1,18 @@
 using System;
 
+// Advanced is the original computer: it can act every second. Medium has the same army, gold and rules,
+// but after every order it rests, so it repairs, reinforces and invests later.
+public enum Level { Medium, Advanced }
+
 public sealed class Commander
 {
+#if LASTSTAND_SIM
+    public static int Pause=15;
+#else
+    public const int Pause=15;
+#endif
+    internal int pause;
+    int rested;
     public readonly Opening style;
     public string Goal { get; private set; }
     public string Reason { get; private set; }
@@ -30,8 +41,9 @@ public sealed class Commander
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
 
-    public Commander(int team, Opening style)
+    public Commander(int team, Opening style, Level level=Level.Advanced)
     {
+        pause=level==Level.Medium ? Pause : 0;
         this.team=team;
         this.style=style;
     }
@@ -86,6 +98,7 @@ public sealed class Commander
     {
         Last=Goal;
         LastTime=(int)b.elapsed;
+        rested=LastTime+pause;
     }
 
     bool AidOrder(Battle b,Aid aid,int l,string reason)
@@ -157,7 +170,7 @@ public sealed class Commander
 
     public void Decide(Battle b)
     {
-        if(b.Ended || b.hp[team]<=0) return;
+        if(b.Ended || b.hp[team]<=0 || b.elapsed<rested) return;
         var wallet=b.economies[team];
         int danger=Assess(b);
         if(b.CanChooseSecond(team)) b.ChooseSecond(team,SecondPerk(b));

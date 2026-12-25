@@ -9,6 +9,8 @@ public interface IGame
     float Speed { get; set; }
     bool Wide { get; }
     Race Race { get; }
+    Level Level { get; }
+    void Set(Level level);
     void Play(Opening? opponent,bool four);
     void Pick(Race race);
     void Restart();
@@ -30,6 +32,7 @@ public sealed partial class BattleHud
     static readonly string[] Levels={ "I","II","III","IV","V","VI","VII","VIII" };
     static readonly string[] Fronts={ "Lewa","Środek","Prawa" };
     static readonly string[] Teams={ "Niebiescy","Czerwoni","Złoci","Zieloni" };
+    static readonly string[] LevelNames={ "Średni","Zaawansowany" };
     static readonly string[] Openings={ "Gospodarka","Wojsko","Technologie" };
     readonly TacticalMap map=new TacticalMap();
     IGame game;

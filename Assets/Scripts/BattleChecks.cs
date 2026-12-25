@@ -8,6 +8,7 @@ public static class BattleChecks
         CheckDefense();
         CheckFronts();
         CheckCommanders();
+        CheckLevels();
         CheckHeroes();
         CheckMagic();
         CheckCamps();
@@ -1323,6 +1324,41 @@ public static class BattleChecks
         b.ClearUnits();
         b.Step(60);
         Require(b,b.heroes[1].Recruited,"Bohater przeciwnika");
+    }
+
+    // The easier level: the same purchases as the original computer, only with a rest after each of them.
+    static void CheckLevels()
+    {
+        var hard=new Battle(four:true);
+        var b=new Battle(four:true,level:Level.Medium);
+        Require(b,hard.level==Level.Advanced && b.level==Level.Medium,"Domyślny poziom zaawansowany");
+        for(int t=1;t<4;t++)
+            Require(b,b.economies[t].Gold==hard.economies[t].Gold && b.commanders[t].Goal==hard.commanders[t].Goal,"To samo otwarcie na obu poziomach");
+        foreach(var m in new[]{ hard,b })
+        {
+            m.ClearUnits();
+            for(int i=0;i<200;i++) m.economies[1].PayIncome();
+        }
+        int gold=b.economies[1].Gold;
+        Require(b,gold==hard.economies[1].Gold,"Ten sam dochód na obu poziomach");
+        hard.commanders[1].Decide(hard);
+        b.commanders[1].Decide(b);
+        Require(b,hard.economies[1].Gold<gold && b.economies[1].Gold==gold,"Średni rywal odpoczywa po zakupie");
+        b.autoWaves=false;
+        b.Step(Commander.Pause-1);
+        Require(b,b.commanders[1].LastTime==0,"Przerwa trwa do końca");
+        b.Step(1);
+        Require(b,b.commanders[1].LastTime==Commander.Pause,"Po przerwie średni rywal kupuje");
+        b.Step(1);
+        Require(b,b.commanders[1].LastTime==Commander.Pause,"Kolejna przerwa po kolejnym zakupie");
+        b.Reset();
+        Require(b,b.level==Level.Medium && b.commanders[1].LastTime==0,"Poziom zostaje po restarcie");
+        var duel=new Battle(opponent:Opening.Army,level:Level.Medium);
+        gold=duel.economies[1].Gold;
+        for(int i=0;i<200;i++) duel.economies[1].PayIncome();
+        int rich=duel.economies[1].Gold;
+        duel.commanders[1].Decide(duel);
+        Require(duel,rich>gold && duel.economies[1].Gold==rich,"Poziom działa w pojedynku");
     }
 
     static void CheckCommanders()
