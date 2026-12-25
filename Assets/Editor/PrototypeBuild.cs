@@ -18,6 +18,8 @@ public static class PrototypeBuild
     public static void BuildCampaign() => BuildApart("Fabula");
     [MenuItem("Last Stand/Build APK nowych map jako osobną grę")]
     public static void BuildLands() => BuildApart("Mapy");
+    [MenuItem("Last Stand/Build APK z dźwiękiem jako osobną grę")]
+    public static void BuildSound() => BuildApart("Dzwiek");
     // Osobna nazwa i identyfikator: taka gra instaluje się obok zwykłej i jej nie nadpisuje.
     static void BuildApart(string preview)
     {

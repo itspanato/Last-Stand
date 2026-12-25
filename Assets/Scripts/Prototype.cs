@@ -37,6 +37,9 @@ public sealed class Prototype : MonoBehaviour, IGame
     }
 
     public Battle Sim => sim;
+    // Dla dźwięku: menu główne i okno pauzy.
+    public bool InMenu => menu;
+    public bool InPause => confirmExit;
     public BattleHud Hud => hud;
     public Battlefield Field => field;
     public Camera View => cam;

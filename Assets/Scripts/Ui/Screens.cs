@@ -39,6 +39,7 @@ public sealed partial class BattleHud
         }
         if(Skin.Button(Skin.At(x,396,160,46),"Swobodne testy",Skin.Sand,15)) { g.Play(null,false); return; }
         Skin.Bold(Skin.At(x+170,396,160,46),"wersja "+Application.version,13,Skin.Sand,TextAnchor.MiddleRight);
+        SoundPanel(true);
     }
 
     public static Rect LevelTab(int i) => Skin.At(Mathf.Max(24,Skin.W*.06f)+(i==0?76:182),148,i==0?102:148,42);
@@ -100,7 +101,8 @@ public sealed partial class BattleHud
         Skin.Text(Skin.In(r,20,54,340,28),T.mission!=null?"Czas tej bitwy zostaje na zegarze złoczyńcy.":g.Sim.economies==null?"Wyjście i restart kończą tę bitwę.":$"Rywale: {LevelNames[(int)g.Sim.level].ToLower()}. Wyjście kończy tę bitwę.",14.5f,Soft);
         if(Skin.Button(Skin.In(r,24,92,332,64),"Graj dalej",Skin.Green,23)) { g.Resume(); return; }
         if(Skin.Button(Skin.In(r,24,168,162,60),"Od nowa",Skin.Sand,17)) { g.Restart(); return; }
-        if(Skin.Button(Skin.In(r,194,168,162,60),T.mission!=null?"Mapa świata":"Menu główne",Skin.Sand,17)) g.Leave();
+        if(Skin.Button(Skin.In(r,194,168,162,60),T.mission!=null?"Mapa świata":"Menu główne",Skin.Sand,17)) { g.Leave(); return; }
+        SoundPanel(false);
     }
 
     int Average => activeSeconds>0 ? Mathf.RoundToInt(activeFrames/activeSeconds) : 0;
