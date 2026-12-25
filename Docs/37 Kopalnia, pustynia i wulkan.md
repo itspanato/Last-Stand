@@ -37,4 +37,4 @@ Komputer przeciw komputerowi, poziom zaawansowany. Równy wynik to 25%, niepewno
 | Nieumarli | 31% | 31% | 27% | 34% |
 
 Mediana meczu: kopalnia 14,4 min, pustynia 14,5, wulkan 15,8. Kopalnia zmienia właściciela średnio 28 razy w meczu, daje 6% całego złota, a przez 8% czasu stoi z powodu Prastarego.
-Kamienny Krąg jest za mocny na kopalni i pustyni. Liczb ras nie zmieniałem.
+To pomiar z 0.10.0. Siły ras wyrównuje wersja 0.11.0: [[38 Jedna wersja 0.11.0]].
