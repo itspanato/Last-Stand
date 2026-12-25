@@ -36,6 +36,13 @@ public sealed class Hero
             growHp=75;
             growDamage=4;
         }
+        if(race==Race.Undead)
+        {
+            // The bell-ringer swings his bell at everyone around and wakes the bones near him.
+            Stats=new UnitStats { label="Dzwonnik",maxHp=250,damage=20,moveSpeed=1.85f,attackInterval=1.4f,range=1.5f,detection=6,splash=1.4f };
+            growHp=80;
+            growDamage=6;
+        }
         if(race!=Race.Fungi) return;
         // King Bolete fights in the first row and strikes everyone around his target.
         Stats=new UnitStats { label="Król Borowik",maxHp=260,damage=20,moveSpeed=1.95f,attackInterval=1.2f,
@@ -121,14 +128,14 @@ public partial class Battle
     {
         foreach(var f in units)
         {
-            if(f.hp>f.incoming) continue;
+            if(f.hp>f.incoming || Resist(f)) continue;
             if(f.kind==Hero.Kind)
             {
                 var h=HeroOf(f);
                 h.Body=null;
                 h.ready=ticks+ReturnDelay(f.team)*30;
             }
-            if(f.attacker==f.team || f.sprout || f.attacker==Wild) continue;
+            if(f.attacker==f.team || f.Worthless || f.attacker==Wild) continue;
             for(int i=f.attacker;i<8;i+=4)
             {
                 var winner=heroes[i];

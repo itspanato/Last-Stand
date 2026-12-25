@@ -10,7 +10,7 @@ public partial class Battle
     readonly bool[] regrown=new bool[12];
     readonly List<int> burst=new List<int>();
 
-    int Base(int t,int full) => Infernal(t) ? full==CastleBase ? DemonCastle : DemonBarracks : Fungal(t) ? full*LivingWalls/100 : full;
+    int Base(int t,int full) => Infernal(t) ? full==CastleBase ? DemonCastle : DemonBarracks : Fungal(t) ? full*LivingWalls/100 : Deathless(t) ? full*UndeadWalls/100 : full;
 
     void ResetGrowth()
     {

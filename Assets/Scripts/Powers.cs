@@ -125,7 +125,10 @@ public partial class Battle
                 }
                 if(s.race==Race.Stones) impacts.Add(new Impact { x=s.x,z=s.z,radius=WardRadius,team=s.team,kind=3,wave=true });
             }
-            if(s.life<=0 && s.left<=0) storms.RemoveAt(i);
+            if(s.life>0 || s.left>0) continue;
+            storms.RemoveAt(i);
+            // Whoever fell in the procession of souls joins it at once.
+            if(s.race==Race.Undead) RaiseNear(s.team,s.x,s.z,WardRadius);
         }
     }
 
@@ -212,6 +215,7 @@ public partial class Battle
         }
         HitCastle(t,enemy,CastleMax(enemy)*WeaponPower/100);
         if(hp[enemy]<=0) return;
+        if(race==Race.Undead) Knock(t,enemy);
         // Part of the attackers stays at the enemy castle.
         int line=four ? (enemy-t+3)%4 : 0;
         if(race==Race.Fungi)

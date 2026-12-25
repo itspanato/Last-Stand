@@ -51,9 +51,16 @@ public sealed class RaceTree
             Line(Upgrade.Armor,6,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
         branches=new[]{ Upgrade.Portal, Upgrade.Melee, Upgrade.Magic, Upgrade.Market, Upgrade.Walls, Upgrade.Market }
     };
+    // The undead: only five lines, but long ones, no armor at all and cheap abilities. The bell is short and dear.
+    static readonly RaceTree undead=new RaceTree {
+        techs=new[]{ Line(Upgrade.Melee,7,110,190,290,410,550,700,860,1020,1180), Line(Upgrade.Raise,7,110,190,290,410,550,700,860,1020,1180),
+            Line(Upgrade.Bell,4,180,320,500,720,950,1200), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
+        branches=new[]{ Upgrade.Raise, Upgrade.Bell, Upgrade.Raise, Upgrade.Melee, Upgrade.Guards, Upgrade.Market },
+        skillCost=450
+    };
     // In the order of Race.
-    static readonly RaceTree[] trees={ classic, fungi, stones, demons };
-    public const int Upgrades=(int)Upgrade.Portal+1;
+    static readonly RaceTree[] trees={ classic, fungi, stones, demons, undead };
+    public const int Upgrades=(int)Upgrade.Bell+1;
     public static RaceTree Of(Race race) => trees[(int)race];
 
     readonly int[] places=new int[Upgrades];

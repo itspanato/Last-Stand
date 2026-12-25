@@ -21,11 +21,12 @@ public sealed class Commander
     bool supported;
     static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków", "Ulepszenie posiłków",
         "Szybkie zarodniki", "Silne grzybki", "Grzybnia", "Odrastanie",
-        "Runa Gniewu", "Runa Opoki", "Runa Pędu", "Runa Życia", "Runa Głębi", "Runa Zasięgu", "Portal" };
+        "Runa Gniewu", "Runa Opoki", "Runa Pędu", "Runa Życia", "Runa Głębi", "Runa Zasięgu", "Portal", "Nekromancja", "Dzwon" };
     static readonly string[] Troops = { "Piechota", "Strzelcy", "Ciężka jazda", "Magia", "Gryfy" };
     static readonly string[] FungiTroops = { "Opieńki", "Kurki", "Huby", "Muchomory", "Kanie" };
     static readonly string[] StoneTroops = { "Okruchy", "Miotacze", "Głazy", "Runiarze", "Komety" };
     static readonly string[] DemonTroops = { "Chochliki", "Podpalacze", "Rogacze", "Czarnoksiężnicy", "Gargulce" };
+    static readonly string[] UndeadTroops = { "Ghule", "Kościani łucznicy", "Plugawce", "Nekromanci", "Zjawy" };
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
 
@@ -237,6 +238,11 @@ public sealed class Commander
             Consider(item,0,score+(style!=Opening.Research?0:b.elapsed<1?22:6)-9*wallet.Tech(item),reason);
         Study(Upgrade.Melee,80,"Atak piechoty");
         if(b.races[team]==Race.Demons) Study(Upgrade.Portal,78,"Silniejsze demony");
+        if(b.races[team]==Race.Undead)
+        {
+            Study(Upgrade.Raise,79,"Mocniejsi ożywieńcy");
+            Study(Upgrade.Bell,76,"Dzwon bije częściej");
+        }
         Study(Upgrade.Ranged,76,"Atak strzelców i wieży");
         if(mages>=3) Study(Upgrade.Magic,72,"Atak magów");
         // Runes of the stone circle. Other races do not have them, so their cost is zero.
@@ -294,7 +300,7 @@ public sealed class Commander
                 if(!wallet.CanTrain(k,pick) || (k>1 && mages<k)) continue;
                 Cost=wallet.SkillPrice;
                 Focus=-1;
-                Goal="Umiejętność · "+(b.races[team]==Race.Demons?DemonTroops:b.races[team]==Race.Stones?StoneTroops:b.races[team]==Race.Fungi?FungiTroops:Troops)[k];
+                Goal="Umiejętność · "+(b.races[team]==Race.Undead?UndeadTroops:b.races[team]==Race.Demons?DemonTroops:b.races[team]==Race.Stones?StoneTroops:b.races[team]==Race.Fungi?FungiTroops:Troops)[k];
                 Reason="Mocniejsza jednostka";
                 if(wallet.Gold>=Cost+Reserve && b.Train(team,k,pick)) Record(b);
                 return;

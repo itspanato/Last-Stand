@@ -3,7 +3,8 @@ using System;
 // Perks in the order shown on the selection screen: six for each race.
 public enum Perk { None, Order, Crossbows, Priests, Halberds, Camps, Banner, Stumps, Morels, Deathcaps, Puffballs, Rings, Court,
     Dolmens, Resonators, Dimmers, Lodestones, Menhirs, Heart,
-    Gates, Harvest, Summoner, Pact, Creep, Twins }
+    Gates, Harvest, Summoner, Pact, Creep, Twins,
+    Colossi, Knell, Liches, Wardens, Crypts, Ringer }
 public enum Spell { Rally, Heal }
 
 public sealed class Magic
@@ -33,7 +34,7 @@ public partial class Battle
 
     public bool Choose(int team,Perk perk)
     {
-        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Twins || Races.Of(perk)!=races[team] ||
+        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Ringer || Races.Of(perk)!=races[team] ||
            !Available(perk) || magic[team].Choice!=Perk.None) return false;
         magic[team].Choice=economies[team].perk=perk;
         var slot=Races.Slot(perk);
@@ -69,7 +70,7 @@ public partial class Battle
         ticks>=30*SecondPerkTime && magic[team].Choice!=Perk.None && magic[team].Second==Perk.None;
     public bool ChooseSecond(int team,Perk perk)
     {
-        if(!CanChooseSecond(team) || perk<=Perk.None || perk>Perk.Twins || Races.Of(perk)!=races[team] ||
+        if(!CanChooseSecond(team) || perk<=Perk.None || perk>Perk.Ringer || Races.Of(perk)!=races[team] ||
            perk==magic[team].Choice || !Available(perk)) return false;
         magic[team].Second=economies[team].extra=perk;
         Embrace(team,perk);

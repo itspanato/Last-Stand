@@ -1,6 +1,6 @@
 public enum Opening { Market, Army, Research }
 public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guards, Spores, Sprouts, Mycelium, Regrowth,
-    Rage, Ward, Haste, Life, Depth, Reach, Portal }
+    Rage, Ward, Haste, Life, Depth, Reach, Portal, Raise, Bell }
 
 public sealed class Economy
 {
@@ -91,6 +91,14 @@ public sealed class Economy
             case Fighter.DemonModels+2:
             case Fighter.DemonModels+4: return 3*Tech(Upgrade.Melee);
             case Fighter.DemonModels+8: return 4*Tech(Upgrade.Melee);
+            // The undead: one line for every weapon of bone, another for necromancers and the raised.
+            case Fighter.UndeadModels+2:
+            case Fighter.UndeadModels+4:
+            case Fighter.UndeadModels+6: return 3*Tech(Upgrade.Melee);
+            case Fighter.UndeadModels+3:
+            case Fighter.UndeadModels+7: return 4*Tech(Upgrade.Raise);
+            case Fighter.UndeadModels+8: return Tech(Upgrade.Melee);
+            case Fighter.UndeadModels+9:
             case Fighter.BeastModel: return 4*Tech(Upgrade.Melee);
             default: return 2*Tech(Upgrade.Melee);
         }

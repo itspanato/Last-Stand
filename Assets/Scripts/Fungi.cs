@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 
-public enum Race { Humans, Fungi, Stones, Demons }
+public enum Race { Humans, Fungi, Stones, Demons, Undead }
 
 // Every race has six perks in the same order, so upgrades and limits share one set of rules.
 public static class Races
 {
-    public const int Count=4, PerksEach=6;
+    public const int Count=5, PerksEach=6;
     // Playable races in the order of the selection screen.
-    public static readonly Race[] All={ Race.Humans, Race.Fungi, Race.Stones, Race.Demons };
+    public static readonly Race[] All={ Race.Humans, Race.Fungi, Race.Stones, Race.Demons, Race.Undead };
     public static Race Of(Perk perk) => perk==Perk.None ? Race.Humans : (Race)(((int)perk-1)/PerksEach);
     // The human perk with the same place in the progression.
     public static Perk Slot(Perk perk) => perk==Perk.None ? perk : (Perk)(((int)perk-1)%PerksEach+1);
@@ -190,6 +190,16 @@ public partial class Battle
         v.plague|=plague;
     }
 
+    // A camp joins two bases. New soldiers march on the enemy one, or on the next living base.
+    bool CampRoad(int i,int t,out int lane,out int target)
+    {
+        int j=(i+1)%4;
+        target=t==i || hp[i]<=0 ? j : i;
+        if(target==t || hp[target]<=0) target=t==i ? j : i;
+        lane=(target-t+3)%4;
+        return lane<=2;
+    }
+
     void GrowRings()
     {
         for(int i=0;i<4;i++)
@@ -198,11 +208,8 @@ public partial class Battle
             if(c.Owner<0 || c.Contested || !magic[c.Owner].Has(Perk.Rings)) { ringWork[i]=0; continue; }
             if(++ringWork[i]<RingPeriod) continue;
             ringWork[i]=0;
-            // A camp joins two bases. Sprouts march on the enemy one, or on the next living base.
-            int t=c.Owner, j=(i+1)%4, target=t==i || hp[i]<=0 ? j : i;
-            if(target==t || hp[target]<=0) target=t==i ? j : i;
-            int lane=(target-t+3)%4;
-            if(lane>2) continue;
+            int t=c.Owner;
+            if(!CampRoad(i,t,out int lane,out int target)) continue;
             var s=new Spore { team=t,x=c.x,z=c.z,lane=lane,dest=target,entry=target==i?0:2 };
             for(int k=0;k<RingSprouts;k++) Sprout(s,k);
         }

@@ -99,6 +99,7 @@ public partial class Battle
                 if(units[i].team==t) { units[i].hp=0; units.RemoveAt(i); }
             spores.RemoveAll(s => s.team==t);
             taints.RemoveAll(s => s.team==t);
+            bones.RemoveAll(s => s.team==t);
             for(int i=shots.Count-1;i>=0;i--)
                 if(shots[i].team==t || shots[i].target?.team==t) shots.RemoveAt(i);
         }

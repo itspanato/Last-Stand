@@ -86,6 +86,19 @@ public class UnitStats
             }
             return s;
         }
+        if(race==Race.Undead)
+        {
+            // The second ability of the ghouls, one more in every wave, is counted when a wave is sent.
+            switch(kind)
+            {
+                case 0: if(first) s.trait=Trait.Leech; break;
+                case 1: if(first) s.trait=Trait.Frost; else { s.range+=1.2f; s.detection+=1.2f; } break;
+                case 2: if(first) s.trait=Trait.Slime; else s.maxHp=maxHp*135/100; break;
+                case 3: if(first) s.splash+=.7f; else s.trait=Trait.Numb; break;
+                case Battle.Griffin: if(first) s.splash=1.3f; else s.trait=Trait.Shield; break;
+            }
+            return s;
+        }
         if(race==Race.Stones)
         {
             // Bit 1 and bit 2: both abilities can work together.
@@ -166,6 +179,16 @@ public class UnitStats
         new UnitStats { label="Przywoływacz", maxHp=80, damage=31, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.6f },
         new UnitStats { label="Demon z portalu", maxHp=360, damage=44, moveSpeed=1.8f, attackInterval=1.5f, range=1.4f, detection=6, splash=.9f },
         // The monster that wakes up in the middle of the map, Battle.BeastStats.
-        new UnitStats { label="Prastary", maxHp=1500, damage=42, armor=3, moveSpeed=1.6f, attackInterval=1.6f, range=1.9f, detection=6, splash=1.6f }
+        new UnitStats { label="Prastary", maxHp=1500, damage=42, armor=3, moveSpeed=1.6f, attackInterval=1.6f, range=1.9f, detection=6, splash=1.6f },
+        // The undead, from Battle.UndeadStats: the same five kinds, the warden, the lich and two kinds of the raised.
+        new UnitStats { label="Ghul", maxHp=88, damage=11, moveSpeed=2.2f, attackInterval=.85f, range=.95f, detection=5 },
+        new UnitStats { label="Kościany łucznik", maxHp=62, damage=11, moveSpeed=1.8f, attackInterval=1.15f, range=5.8f, detection=7, projectileSpeed=12 },
+        new UnitStats { label="Plugawiec", maxHp=330, damage=22, moveSpeed=1.4f, attackInterval=1.5f, range=1.2f, detection=5 },
+        new UnitStats { label="Nekromanta", maxHp=60, damage=22, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.5f },
+        new UnitStats { label="Zjawa", maxHp=200, damage=26, moveSpeed=2.5f, attackInterval=1.3f, range=1.4f, detection=6, flying=true },
+        new UnitStats { label="Wieczny strażnik", maxHp=165, damage=19, moveSpeed=1.8f, attackInterval=1.05f, range=1.2f, detection=5 },
+        new UnitStats { label="Lisz", maxHp=78, damage=22, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.5f },
+        new UnitStats { label="Kościotrup", maxHp=46, damage=8, moveSpeed=1.9f, attackInterval=.95f, range=.95f, detection=5 },
+        new UnitStats { label="Kościany olbrzym", maxHp=460, damage=36, moveSpeed=1.6f, attackInterval=1.6f, range=1.5f, detection=5, splash=1 }
     };
 }

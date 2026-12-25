@@ -1,5 +1,5 @@
 // Mecze komputera z komputerem, do ostatniego zamku. Zasady pochodzą wprost z Assets/Scripts.
-//   dotnet run -c Release -- [liczba meczów] [mieszane|cztery|ludzie|grzyby|kamienie|demony|2v2|para, np. demony-kamienie] [ziarno]
+//   dotnet run -c Release -- [liczba meczów] [mieszane|cztery|piec|nieumarli|ludzie|grzyby|kamienie|demony|2v2|para, np. demony-kamienie] [ziarno]
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,11 +49,12 @@ static class Program
         for(int i=0;i<n;i++)
         {
             var races=new Race[4];
-            Race Named(string s) => s=="grzyby"?Race.Fungi:s=="kamienie"?Race.Stones:s=="demony"?Race.Demons:Race.Humans;
-            bool solo=mode is "ludzie" or "grzyby" or "kamienie" or "demony";
+            Race Named(string s) => s=="grzyby"?Race.Fungi:s=="kamienie"?Race.Stones:s=="demony"?Race.Demons:s=="nieumarli"?Race.Undead:Race.Humans;
+            bool solo=mode is "ludzie" or "grzyby" or "kamienie" or "demony" or "nieumarli";
             for(int t=0;t<4;t++) races[t]=solo?Named(mode):Races.All[rnd.Next(Races.All.Length)];
-            // Każda rasa raz, miejsca na mapie są losowe.
-            if(mode=="cztery") races=Races.All.OrderBy(_=>rnd.Next()).ToArray();
+            // Cztery różne rasy z pięciu, miejsca na mapie są losowe.
+            if(mode=="cztery") races=Races.All.OrderBy(_=>rnd.Next()).Take(4).ToArray();
+            if(mode=="piec") { int skip=i%5; races=Races.All.Where((_,k)=>k!=skip).OrderBy(_=>rnd.Next()).ToArray(); }
             if(mode=="trzy") races=new[]{ Race.Humans,Race.Fungi,Race.Stones,(Race)(i%3) }.OrderBy(_=>rnd.Next()).ToArray();
             if(mode.Contains('-')) { var pair=mode.Split('-'); int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=Named(pair[1-(k>>t&1)]); }
             if(mode=="2v2") { int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=(Race)(k>>t&1); }

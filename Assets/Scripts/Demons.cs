@@ -134,7 +134,7 @@ public partial class Battle
 
     void Reap(Fighter dead)
     {
-        if(dead.attacker<Sides && portals[dead.attacker]!=null && !dead.sprout && Has(dead.attacker,Perk.Harvest))
+        if(dead.attacker<Sides && portals[dead.attacker]!=null && !dead.Worthless && Has(dead.attacker,Perk.Harvest))
             portals[dead.attacker].Souls++;
     }
 
