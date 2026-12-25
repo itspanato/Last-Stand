@@ -26,7 +26,7 @@ public static class Shots
     public static void Player()
     {
         PrepareScene();
-        PlayerSettings.bundleVersion="0.9.0";
+        PlayerSettings.bundleVersion="0.9.1";
         PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone,ScriptingImplementation.Mono2x);
         var o=new BuildPlayerOptions { scenes=new[]{"Assets/Prototype.unity"},target=BuildTarget.StandaloneWindows64,targetGroup=BuildTargetGroup.Standalone,
             locationPathName=Path.Combine(Folder,"../player/LastStand.exe"),extraScriptingDefines=new[]{"LASTSTAND_SHOTS"},options=BuildOptions.Development };
@@ -34,7 +34,7 @@ public static class Shots
         Debug.Log("Shot player "+r.summary.result);
         if(r.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(3);
     }
-    public static void BakeAndPlayer() { IconBaker.Bake(); PlayerSettings.bundleVersion="0.9.0"; Player(); }
+    public static void BakeAndPlayer() { IconBaker.Bake(); PlayerSettings.bundleVersion="0.9.1"; Player(); }
     static void PrepareScene()
     {
         var p=AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");

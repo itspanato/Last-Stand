@@ -1,6 +1,6 @@
 # Nowe mapy, miejsce startu i obrona
 
-Gałąź `feature/mapy-last-stand`, od `feature/tryb-fabularny`. Wersja 0.9.0.
+Gałąź `feature/mapy-last-stand`, od `feature/tryb-fabularny`. Wersja 0.9.1 (0.9.0 była tylko 64-bitowa, patrz [[33 Telefony 32-bitowe]]).
 
 ## Obrona
 
