@@ -35,6 +35,7 @@ public sealed class ShotRunner : MonoBehaviour
         var g=FindFirstObjectByType<Prototype>();
         // Zdjęcia i klikanie liczą współrzędne od lewego dolnego narożnika. Miejsca startu mają osobny test.
         g.Corner=0;
+        g.Welcome=false;
         if(Want("menu")) yield return Shot("01-menu",40);
         // -rasa grzyby robi te same zdjęcia drugą rasą.
         var race=Arg("-rasa","ludzie") switch { "grzyby"=>Race.Fungi, "kamienie"=>Race.Stones, "demony"=>Race.Demons, "nieumarli"=>Race.Undead, _=>Race.Humans };
@@ -234,6 +235,7 @@ public sealed class ShotRunner : MonoBehaviour
         if(Want("klik")) yield return Clicks(g);
         if(only=="kampania") yield return Tours(g,race);
         if(only=="mapy") yield return LandShots(g,race);
+        if(only=="samouczek") yield return Lessons(g);
         Application.Quit();
     }
 
@@ -364,6 +366,61 @@ public sealed class ShotRunner : MonoBehaviour
         g.Resume(); b.Step(12); for(int i=0;i<30 && !b.units.Any(u=>u.team==0);i++) b.Step(1); b.selected=b.units.First(u=>u.team==0); b.lane=2; g.Paused=true; yield return null;
         yield return Click(Skin.At(230,Skin.H-60,40,40)); Expect("karta zasłania",b.lane==2 && b.selected!=null);
         yield return Click(Skin.At(6+286-54,Skin.H-254+8,46,44)); Expect("zamknięcie karty",b.selected==null);
+    }
+
+    // Cały samouczek prawdziwym dotykiem: propozycja, perk, każdy krok, wygrana, powtórka z menu i pominięcie.
+    IEnumerator Lessons(Prototype g)
+    {
+        target=g;
+        const string key="game.lesson";
+        int kept=PlayerPrefs.GetInt(key,0);
+        PlayerPrefs.DeleteKey(key);
+        g.Leave(); yield return null; yield return null;
+        g.Welcome=true; yield return Shot("s00-propozycja");
+        yield return Click(BattleHud.LessonNo); Expect("pominięcie zapamiętane",!g.Welcome && PlayerPrefs.GetInt(key,0)==1 && (bool)Get(g,"menu"));
+        yield return Shot("s01-menu");
+        g.Welcome=true; yield return null; yield return null;
+        yield return Click(BattleHud.LessonYes); Expect("start samouczka",g.Teaching && !(bool)Get(g,"menu") && g.Sim.Choosing && g.Sim.Lanes==2);
+        yield return Shot("s02-perk");
+        var before=g.Race; yield return Click(BattleHud.RaceTab(1)); Expect("rasy nie da się zmienić w samouczku",g.Race==before && g.Sim.races[0]==Race.Humans);
+        yield return Click(Skin.At((Skin.W-836)/2+280,78,276,Skin.H/2-45)); Expect("polecany perk",g.Sim.magic[0].Choice==Perk.Crossbows);
+        var b=g.Sim; int seen=-1; float limit=Time.realtimeSinceStartup+150;
+        while(!g.Hud.LessonOver && !b.Ended && Time.realtimeSinceStartup<limit)
+        {
+            if((bool)Get(g.Hud,"second"))
+            {
+                yield return Shot("s90-drugi-perk",20);
+                yield return Click(Skin.At((Skin.W-836)/2,78,276,Skin.H/2-45)); Expect("drugi perk w samouczku",b.magic[0].Second==Perk.Order);
+                continue;
+            }
+            int now=g.Hud.LessonStep; var spot=g.Hud.LessonTarget;
+            if(now!=seen)
+            {
+                seen=now;
+                yield return Shot($"s{10+now}-krok",35);
+                spot=g.Hud.LessonTarget;
+                if(spot.width>0)
+                {
+                    float time=b.elapsed;
+                    yield return Click(Skin.At(Skin.W-106,8,48,46)); yield return Click(Skin.At(9,Skin.H-157,148,148));
+                    Expect($"krok {now}: reszta ekranu zablokowana, bitwa stoi",g.Speed==1 && g.Paused && b.elapsed==time && g.Hud.LessonStep==now && g.Hud.Blocks(new Vector2(Screen.width/2,Screen.height/2)));
+                }
+            }
+            if(spot.width>0) { yield return Click(spot); Expect($"krok {now}: dotknięcie ramki",g.Hud.LessonStep>now || (bool)Get(g.Hud,"second")); if(g.Hud.LessonStep==now && !(bool)Get(g.Hud,"second")) break; }
+            else yield return null;
+        }
+        Expect($"wszystkie kroki po {b.elapsed:0} s bitwy",g.Hud.LessonOver && !b.Ended);
+        Expect("czego uczy lekcja",b.economies[0].Market==1 && b.economies[0].Level(0)+b.economies[0].Level(1)==3 && b.magic[0].Casts>=2 && b.heroes[0].Recruited && b.wards[0]==1);
+        yield return Shot("s91-wolna-gra",20);
+        Advance(b,300,null); for(int i=0;i<30;i++) yield return null;
+        Expect($"wygrana po {b.elapsed:0} s",b.Ended && b.hp[0]>0); yield return Shot("s92-wynik");
+        yield return Click(BattleHud.LessonEnd(0)); Expect("po lekcji wybór mapy",g.Hud.Lands && (bool)Get(g,"menu") && !g.Teaching && !g.Welcome);
+        yield return Click(BattleHud.LandBack); yield return Click(BattleHud.LessonKey); Expect("samouczek z menu",g.Teaching && g.Sim.Choosing);
+        g.Sim.Choose(0,Perk.Halberds); for(int i=0;i<30;i++) yield return null;
+        g.Menu(); yield return null; yield return null; Expect("pauza działa w lekcji",(bool)Get(g,"confirmExit")); g.Resume(); yield return null;
+        yield return Click(BattleHud.LessonSkip); Expect("pominięcie w trakcie",(bool)Get(g,"menu") && !g.Teaching);
+        g.Play(null,true); yield return null; Expect("zwykła bitwa po lekcji",g.Sim.four && !g.Teaching && Skin.Only==null);
+        PlayerPrefs.SetInt(key,kept); PlayerPrefs.Save();
     }
 
     // Nowe mapy: wybór, wszystkie narożniki startu, przypływ i lawina.

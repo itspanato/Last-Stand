@@ -169,7 +169,7 @@ public sealed class Commander
 
     public void Decide(Battle b)
     {
-        if(b.Ended || b.hp[team]<=0 || b.elapsed<rested) return;
+        if(b.Ended || b.hp[team]<=0 || b.elapsed<rested || b.arena?.calm==true) return;
         var wallet=b.economies[team];
         int danger=Assess(b);
         if(b.CanChooseSecond(team)) b.ChooseSecond(team,SecondPerk(b));

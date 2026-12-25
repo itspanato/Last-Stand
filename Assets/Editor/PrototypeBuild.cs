@@ -18,6 +18,8 @@ public static class PrototypeBuild
     public static void BuildCampaign() => BuildApart("Fabula");
     [MenuItem("Last Stand/Build APK nowych map jako osobną grę")]
     public static void BuildLands() => BuildApart("Mapy");
+    [MenuItem("Last Stand/Build APK samouczka jako osobną grę")]
+    public static void BuildLesson() => BuildApart("Samouczek");
     // Osobna nazwa i identyfikator: taka gra instaluje się obok zwykłej i jej nie nadpisuje.
     static void BuildApart(string preview)
     {
@@ -40,8 +42,8 @@ public static class PrototypeBuild
         PlayerSettings.SetApplicationIdentifier(android,preview!=null?"com.laststand."+preview.ToLower():"com.laststand.game");
         PlayerSettings.productName = preview!=null?"Last Stand "+preview:"Last Stand";
         PlayerSettings.companyName = "Last Stand";
-        PlayerSettings.bundleVersion = "0.10.0";
-        PlayerSettings.Android.bundleVersionCode = 100;
+        PlayerSettings.bundleVersion = "0.11.0";
+        PlayerSettings.Android.bundleVersionCode = 110;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);

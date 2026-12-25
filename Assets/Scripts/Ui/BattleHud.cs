@@ -31,6 +31,12 @@ public interface IGame
     void OpenTour();
     void CloseTour();
     void Embark(int mission,bool scene);
+    // Samouczek: propozycja przy pierwszej grze, trwająca lekcja i jej koniec.
+    bool Welcome { get; }
+    bool Teaching { get; }
+    void Learn();
+    void Decline();
+    void Graduate(bool play);
 }
 
 // Ekran bitwy: mapa zostaje na całym ekranie, a sterowanie leży przy krawędziach pod kciukami.
@@ -93,6 +99,7 @@ public sealed partial class BattleHud
         }
         Sample();
         if(b.economies==null) { DrawTests(); return; }
+        if(g.Teaching) Teach();
         if(b.Ended && !finished) { finished=results=true; page=Page.None; b.selected=null; }
         if(b.Ended && page!=Page.None) page=Page.None;
         if(b.selected!=null && page!=Page.None && b.selected.hp<=0) b.selected=null;
@@ -107,7 +114,7 @@ public sealed partial class BattleHud
         if(b.Open)
         {
             LaneCards();
-            if(b.selected==null) map.Draw(Skin.At(9,H-157,148,148),b,g.View,g.Jump,g.Tour.mission);
+            if(b.selected==null) map.Draw(Skin.At(9,H-157,148,148),b,g.View,g.Jump,g.Teaching?Lesson.Ground:g.Tour.mission);
             var r=Skin.At(163,H-53,44,44);
             if(b.selected==null)
             {
@@ -121,17 +128,18 @@ public sealed partial class BattleHud
         if(slide>0) Drawer(Mathf.SmoothStep(0,1,slide));
         UnitCard();
         Skin.Cover=default;
-        if(results) { if(g.Tour.mission!=null) TourResults(); else Results(); }
+        if(results) { if(g.Tour.mission!=null) TourResults(); else if(g.Teaching) LessonResults(); else Results(); }
         else if(b.Ended)
         {
             if(Skin.Button(Skin.At(W/2-80,64,160,46),"Wyniki",Skin.Gold)) results=true;
         }
-        else if(g.Paused && page==Page.None && b.selected==null)
+        else if(g.Paused && page==Page.None && b.selected==null && !Locked)
         {
             var r=Skin.At(W/2-95,H/2-34,190,68);
             if(Skin.Key(r,Skin.Green,out var face,16)) g.Paused=false;
             Skin.Bold(face,b.elapsed<.1f?"Zaczynamy!":"Graj dalej",25,Skin.White);
         }
+        if(g.Teaching) Guide();
     }
 
     // Cztery narożniki: szerszy albo bliższy widok.
@@ -177,7 +185,7 @@ public sealed partial class BattleHud
             Skin.Icon(Skin.In(r,3,1,38,38),b.Owned(0)>0?"Oboz-0":"Oboz-4");
             Skin.Text(Skin.In(r,42,0,56,40),b.Owned(0)+" / 4",18,Skin.White);
         }
-        if(b.arena!=null) MissionChip();
+        if(game.Tour.mission!=null) MissionChip();
         float side=b.Open?104:60;
         if(b.land!=Land.Crossroads) { LandChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.portals[0]!=null) { PortalChip(Skin.At(8,side,164,40)); side+=44; }
@@ -284,7 +292,7 @@ public sealed partial class BattleHud
     }
     // Wybór perku zatrzymuje bitwę i oddaje tempo po zamknięciu.
     bool second, held;
-    public void OpenSecond() { Close(); b.selected=null; second=true; held=game.Paused; game.Paused=true; }
+    public void OpenSecond() { offered=true; Close(); b.selected=null; second=true; held=game.Paused; game.Paused=true; }
     void EndSecond() { second=false; game.Paused=held; }
 
     // Nagroda za potwora: dwa duże przyciski i odliczanie. Bez wyboru wpada złoto.
