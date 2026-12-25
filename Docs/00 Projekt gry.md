@@ -28,6 +28,8 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[14 Mana i perki 0.0.8]] | Perki startowe, zaklęcia na linii i zdolności jednostek |
 | [[15 Obozy i balans 0.0.9]] | Przejmowanie obozów, wyniki i testy całego meczu |
 | [[16 Pełny mecz 0.1.0]] | Minimapa, przerwy w grze, rewanż i pomiary wydajności |
+| [[17 Art Bible]] | Styl frakcji, paleta, proporcje i pierwsze modele ludzi w 3D |
+| [[18 Ludzie]] | Opis ludzi |
 | [[22 Lud Grzybni]] | Druga rasa: zarodniki, wojsko, perki i pomiary siły |
 | [[23 Kamienny Krąg]] | Trzecia rasa: nakładające się aury, runy, perki i pomiary siły |
 | [[24 Demony]] | Czwarta rasa: portal, spaczona ziemia, para bohaterów, perki i pomiary siły |

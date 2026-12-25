@@ -2,6 +2,9 @@
 
 [[00 Projekt gry|Spis treści]] · [[03 Rasy i rozwój armii|Rasy]]
 
+> [!info] Aktualny wzorzec postaci
+> Zobacz [[17 Art Bible|wariant B i model piechura]]. Poniższa plansza pozostaje starszą propozycją klimatu kampanii.
+
 Pierwsza propozycja wyglądu jednej linii w kampanii. Kadr, proporcje postaci i interfejs służą do dyskusji. To ilustracja koncepcyjna wygenerowana wbudowanym generatorem obrazów, a nie zrzut z Unity.
 
 ![[Przejety-most-v01.png]]
