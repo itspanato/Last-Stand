@@ -17,8 +17,9 @@ public sealed class Folk
     public static readonly string[] Troops={ "Piechur","Lucznik","Ciezka","Mag","Gryf","Straznik","Halabardnik","Rycerz","Kusznik","Kaplan",
         "Opienka","Kurka","Huba","Muchomor","Kania","Borowik","Purchawka","Pniak-Wojak","Smardz","Sromotnik","Grzybek",
         "Okruch","Miotacz","Glaz","Runiarz","Kometa","Serce-Kregu","Magnetyt","Dolmen","Rezonator","Gasiciel",
-        "Chochlik","Podpalacz","Rogacz","Czarnoksieznik","Gargulec","Azar","Nerga","Przywolywacz","Demon-Portalu","Prastary" };
-    public static Folk Of(Race race) => race==Race.Demons ? Demons : race==Race.Stones ? Stones : race==Race.Fungi ? Fungi : Humans;
+        "Chochlik","Podpalacz","Rogacz","Czarnoksieznik","Gargulec","Azar","Nerga","Przywolywacz","Demon-Portalu","Prastary",
+        "Ghul","Kosciany-Lucznik","Plugawiec","Nekromanta","Zjawa","Dzwonnik","Wieczny-Straznik","Lisz","Kosciotrup","Kosciany-Olbrzym" };
+    public static Folk Of(Race race) => race==Race.Undead ? Undead : race==Race.Demons ? Demons : race==Race.Stones ? Stones : race==Race.Fungi ? Fungi : Humans;
     public static Folk Of(Battle b,int team) => Of(b.races[team]);
     public static string PerkName(Perk perk) => perk==Perk.None ? "—" : Of(Races.Of(perk)).perks[(int)Races.Slot(perk)-1];
 
@@ -32,6 +33,7 @@ public sealed class Folk
     {
         // Perki demonów zmieniają sposób gry. Jednostkę podmienia tylko Przywoływacz.
         if(Races.Of(perk)==Race.Demons) return perk==Perk.Summoner && kind==3 ? 1 : 0;
+        if(Races.Of(perk)==Race.Undead) return perk==Perk.Wardens && kind==0 ? 1 : perk==Perk.Liches && kind==3 ? 2 : 0;
         var slot=Races.Slot(perk);
         return slot==Perk.Halberds && kind==0 ? 1 : slot==Perk.Order && kind==2 ? 2 : slot==Perk.Crossbows && kind==1 ? 3 : slot==Perk.Priests && kind==3 ? 4 : 0;
     }
@@ -50,6 +52,12 @@ public sealed class Folk
             case Upgrade.Portal: return ("Portal","Portal",perk.Has(Perk.Summoner)?"Demony +20% siły":"Demony +20%, ryzyko +"+Battle.RiskStep+"%");
             case Upgrade.Magic: return ("Magia","Magia",perk.Has(Perk.Summoner)?"+4 ataku przywoływaczy":"+5 ataku magów");
             case Upgrade.Walls: return ("Mury","Spaczona ziemia","HP +10%, ziemia +"+Battle.TaintStep+" HP/s");
+        }
+        if(this==Undead) switch(item)
+        {
+            case Upgrade.Melee: return ("Wrecz","Kości","+2–4 ataku, bez nekromantów");
+            case Upgrade.Raise: return ("Nekromancja","Nekromancja",$"Podniesieni +10%, {(perk.Has(Perk.Liches)?"lisze":"magowie")} +4 ataku");
+            case Upgrade.Bell: return ("Dzwon","Dzwon",$"Bije co {Battle.BellStep} s częściej"+(perk.Has(Perk.Knell)?$", +{Battle.KnellStep} obrażeń":""));
         }
         switch(item)
         {
@@ -129,6 +137,33 @@ public sealed class Folk
             {"Taran","Podwójne obrażenia budynkom"}, {"Krwiopijca","Leczy się o 40% zadanych obrażeń"},
             {"Wielki wybuch","Większy promień ataku"}, {"Klątwa","Trafieni biją o 25% słabiej przez 3 s"},
             {"Uderzenie z nieba","Rani wszystkich wokół celu"}, {"Kamienne kolce","Oddaje 30% obrażeń z walki wręcz"} }
+    };
+    static readonly Folk Undead=new Folk {
+        name="Nieumarli", motto="Kto padnie w walce z nimi, zostawia kości. Dzwon katedry podnosi je wszystkie naraz.", castle="Zamek-Nieumarli-", barracks="Koszary-Nieumarli-",
+        hero="Dzwonnik", heroFace="Dzwonnik", finished="Ukończone: cała armia +4% ataku",
+        heroTip=$"Co {Battle.RingerPeriod} s podnosi kości obok siebie. Raz po przyzwaniu wstaje po śmierci z {Battle.RiseShare}% HP.",
+        phases=new[]{ "koniec","środek","początek","początek","środek","koniec" },
+        army=new[]{ "Ghule","Kościani łucznicy","Plugawce","Nekromanci","Zjawy","Wieczni strażnicy","Lisze" },
+        faces=new[]{ "Ghul","Kosciany-Lucznik","Plugawiec","Nekromanta","Zjawa","Wieczny-Straznik","Lisz" },
+        join=new[]{ "plugawiec","nekromanta","latająca zjawa","plugawiec","lisz" },
+        reinforcements=new[]{ "Dołącza plugawiec","Dołącza nekromanta","Dołącza zjawa","Dołącza drugi plugawiec","Dołącza drugi mag" },
+        perks=new[]{ "Kościany Olbrzym","Dzwon Pogrzebowy","Lisze","Wieczna Straż","Stare Krypty","Dzwonnik Katedry" },
+        perkFaces=new[]{ "Kosciany-Olbrzym-0","Dzwon","Lisz-0","Wieczny-Straznik-0","Koszary-Nieumarli-III-0","Dzwonnik-0" },
+        effects=new[]{
+            $"Gdy dzwon zastanie {Battle.ColossusBones} kości na jednej linii, wstaje z nich jeden olbrzym. Nekromancja do poziomu IX.",
+            "Uderzenie dzwonu rani i ogłusza wrogów, którzy stoją przy kościach. Dzwon do poziomu VI.",
+            "Lisze zamiast nekromantów podnoszą dwa ciała naraz, bez czekania na dzwon. Nekromancja do IX.",
+            "2 strażników zamiast 4 ghuli. Poległy strażnik wstaje jako strażnik, nie jako kościotrup. Kości do IX.",
+            $"Obóz daje 4 złota, a przy każdym biciu dzwonu wychodzą z niego {Battle.CryptSkeletons} kościotrupy. Posiłki do V.",
+            $"Dzwonnik podnosi kości szerzej i co {Battle.WideRingerPeriod} s, a z martwych wstaje co {Battle.RiseAgain} s. Bohater do poziomu 11." },
+        key="Nieumarli", spell="Pochód dusz", spellTip="Dusze krążą wokół katedry i ranią wrogów. Kto padnie w pochodzie, od razu wstaje po twojej stronie.",
+        weapon="Spadający dzwon", weaponTip="Obrońcy, którzy pod nim zginą, wstają jako twoi.",
+        skills=new[,]{
+            {"Żarłoczność","Leczą się o 40% zadanych obrażeń"}, {"Horda","+1 ghul w każdej fali"},
+            {"Lodowe groty","Trafieni idą o 40% wolniej przez 2 s"}, {"Długi strzał","+1,2 zasięgu"},
+            {"Łańcuchy","Trafieni idą wolniej"}, {"Zszyte ciało","+35% HP"},
+            {"Wielki wybuch","Większy promień ataku"}, {"Klątwa","Trafieni biją o 25% słabiej przez 3 s"},
+            {"Upiorny wir","Rani wszystkich wokół celu"}, {"Eteryczna postać","−30% obrażeń od strzał i bełtów"} }
     };
     static readonly Folk Fungi=new Folk {
         name="Lud Grzybni", motto="Z poległych po 4 s wyrastają grzybki, chyba że wróg zdepcze zarodnik.", castle="Zamek-Grzyby-", barracks="Koszary-Grzyby-",

@@ -168,6 +168,7 @@ public sealed partial class BattleHud
         }
         float side=b.four?104:60;
         if(b.portals[0]!=null) { PortalChip(Skin.At(8,side,164,40)); side+=44; }
+        if(b.bells[0]!=null) { BellChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.CanChooseSecond(0))
         {
             r=Skin.At(8,side,164,50);
@@ -206,6 +207,18 @@ public sealed partial class BattleHud
         int risk=b.PortalRisk(0);
         Skin.Text(Skin.In(r,44,2,116,20),alarm?"Pęta pękają!":$"Demon za {Mathf.Max(0,p.Wait)} s",14,Skin.White,TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(r,44,20,116,17),b.magic[0].Has(Perk.Harvest)?$"Dusze {p.Souls}/{Battle.SoulPrice}  ·  ryzyko {risk}%":risk==0?"Zawsze spętany":$"Ryzyko zerwania {risk}%",11,risk==0?Skin.Mint:Skin.Gold,TextAnchor.MiddleLeft);
+    }
+    // Dzwon katedry: ile do uderzenia i ile kości na nie czeka. Ruina przyspiesza dzwon, więc widać też jego tempo.
+    void BellChip(Rect r)
+    {
+        var bell=b.bells[0];
+        if(Skin.Tap(r,out bool down)) Toggle(Page.Army);
+        bool rings=b.elapsed-bell.TollTime<2.5f;
+        int waiting=b.BonesOf(0), haste=Mathf.RoundToInt(100*b.BellPace(0))-100;
+        Skin.Fill(r,down?Skin.Wood:Skin.Dark,12); Skin.Frame(r,rings?Skin.Mint:Skin.Ink,1.6f,12);
+        Skin.Icon(Skin.In(r,3,1,38,38),"Dzwon");
+        Skin.Text(Skin.In(r,44,2,116,20),rings?(bell.LastRaised>0?$"Wstało: {bell.LastRaised}":"Dzwon bije"):$"Dzwon za {bell.Wait} s",14,Skin.White,TextAnchor.MiddleLeft);
+        Skin.Text(Skin.In(r,44,20,116,17),$"Kości {waiting}"+(haste>0?$"  ·  tempo +{haste}%":""),11,waiting>0?Skin.Mint:Skin.Gold,TextAnchor.MiddleLeft);
     }
     static void PauseSign(Rect f,bool paused)
     {

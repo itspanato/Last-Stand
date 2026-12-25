@@ -21,3 +21,4 @@
 *_BurstDebugInformation_DoNotShip/
 __pycache__/
 *.blend1
+/Tools/*/bin/

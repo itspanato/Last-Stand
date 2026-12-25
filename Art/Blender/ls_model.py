@@ -19,6 +19,8 @@ PAL=dict(
  Lion='b87a2c e5ab4b ffd485',White='c3c0c8 f1eee8 ffffff',Cliff='8a6f52 bd9c74 dfc49a',Char='2a211f 453733 63504a',
  # Demony
  Hide='2b1c36 4d3560 7a5a8c',Flesh='4b3a4c 7b6377 ab92a0',Horn='a58c6c e0cda6 fff3d8',Lava='c8330d ff7a1f ffd84f',Taint='1d1420 33233a 4a3452',TaintB='2a1b2e 443049 5d4562',Claw='1c1418 372a30 5a4850',
+ # Nieumarli
+ Gothic='3f465a 737d94 aab3c4',GothicB='333a4c 5d677d 8e98ac',Roof='232c3b 3d4a60 5f6f88',Bone='a5946f e6dabb fffaea',Ghost='3fa596 a5f3dc f2fffb',Rot='4f5f48 87996f b8c99a',Shroud='2a2436 473f5a 6b6184',Grave='3d443c 4f574c 626b5d',GraveB='31382f 414a3f 525c4f',
  # Lud Grzybni
  # Kamienny Krąg
  Basalt='2f3b52 56688a 8fa3c0',Slate='4a566c 5f6e86 77879e',Rune='1fb5c9 6ff2f2 e6ffff',

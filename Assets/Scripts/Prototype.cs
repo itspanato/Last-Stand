@@ -80,15 +80,14 @@ public sealed class Prototype : MonoBehaviour, IGame
         zoom=goal=sim.four?18:Mathf.Clamp(20/cam.aspect,8,14);
         Look(sim.four?Vector3.zero:new Vector3(0,0,1));
     }
-    // Rywale na mapie czterech stron: każda inna rasa raz, a ostatnie miejsce bierze co mecz kolejna rasa. Miejsca się przesuwają.
+    // Rywale na mapie czterech stron: trzy różne rasy inne niż gracza. Co mecz jedna z nich ustępuje kolejnej, a miejsca się przesuwają.
     Race[] Sides(int match)
     {
         var rivals=new System.Collections.Generic.List<Race>();
         foreach(var r in Races.All) if(r!=Race) rivals.Add(r);
-        for(int i=0;rivals.Count<3;i++) rivals.Add(Races.All[(match+i)%Races.All.Length]);
         var sides=new Race[4];
         sides[0]=Race;
-        for(int i=0;i<3;i++) sides[1+(i+match)%3]=rivals[i];
+        for(int i=0;i<3;i++) sides[1+(i+match)%3]=rivals[(i+match)%rivals.Count];
         return sides;
     }
     // W pojedynku rywal na zmianę ma inną i tę samą rasę. Swobodne testy zostają przy ludziach.

@@ -19,6 +19,7 @@ public static class BattleChecks
         CheckPriests();
         CheckFungi();
         CheckDemons();
+        CheckUndead();
         CheckStones();
         CheckWards();
         CheckWeapon();
@@ -46,6 +47,7 @@ public static class BattleChecks
         CheckBase(0);
         CheckBase(1);
         CheckImmortalBases();
+#if !LASTSTAND_TESTY
         var setup = new Battle { collision=2, interval=4.5f, immortal=true, autoWaves=false };
         setup.counts[0,2]=14;
         setup.counts[1,3]=8;
@@ -56,6 +58,7 @@ public static class BattleChecks
             restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
             restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
             restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
+#endif
     }
 
     // An empty four-sided board with the clock moved forward and every side alive.
@@ -305,7 +308,7 @@ public static class BattleChecks
     {
         var b=Mushrooms(Perk.Deathcaps);
         Require(b,Races.Of(b.magic[1].Choice)==Race.Humans && Races.Of(b.magic[2].Choice)==Race.Fungi,"Rywale biorą perki swojej rasy");
-        Require(b,b.stats.Length==Battle.BeastStats+1 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
+        Require(b,b.stats.Length==Battle.ColossusStats+1 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
         // Zarodnik wyrasta po czterech sekundach w miejscu śmierci, a grzybek nie zostawia kolejnego.
         void Slay(Fighter f) { f.incoming=999; b.Step(Dt); }
         Slay(Recruit(b,0,0,0,0));
@@ -484,6 +487,94 @@ public static class BattleChecks
         Require(b,b.Buy(0,Upgrade.Melee) && b.economies[0].Bonus(31)>0 && b.economies[0].Bonus(32)>0 && b.economies[0].Bonus(35)>0 && b.economies[0].Bonus(34)==0,"Wspólna furia");
         b.Reset();
         Require(b,b.taints.Count==0 && b.portals[0].Summoned==0 && b.races[0]==Race.Demons,"Reset demonów");
+    }
+
+    static Battle Crypt(Perk perk)
+    {
+        var b=new Battle(four:true,races:new[]{Race.Undead,Race.Humans,Race.Fungi,Race.Humans}) { autoWaves=false, immortal=true };
+        Require(b,!b.Choose(0,Perk.Order) && !b.Choose(0,Perk.Gates) && b.Choose(0,perk),"Nieumarli wybierają tylko swoje perki");
+        b.ClearUnits();
+        return b;
+    }
+    static Fighter Corpse(Battle b,int team,int kind,float x,float z,int killer)
+    {
+        var f=new Fighter { id=9000+b.units.Count,team=team,race=b.races[team],kind=kind,perk=b.magic[team].Choice,
+            stats=b.stats[team==0?Battle.UndeadStats+kind:kind],hp=0,attacker=killer,dest=(team+1)%4,x=x,z=z };
+        b.units.Add(f);
+        return f;
+    }
+    static void Toll(Battle b) { int n=b.bells[0].Tolls; for(int i=0;i<900 && b.bells[0].Tolls==n;i++) { b.Step(Dt); b.units.RemoveAll(u=>u.team!=0); } }
+    static void CheckUndead()
+    {
+        // Kości zostają po swoich i po wrogach, ale tylko w walce z nieumarłymi. Dzwon podnosi wszystkie naraz.
+        var b=Crypt(Perk.Knell);
+        Require(b,b.bells[0]!=null && b.bells[1]==null && b.Footmen(0)==4,"Dzwon tylko u nieumarłych");
+        Corpse(b,0,0,0,8,1); Corpse(b,1,1,1,8,0); Corpse(b,1,0,2,8,3);
+        b.Step(Dt);
+        Require(b,b.bones.Count==2 && b.BonesOf(0)==2,"Kości po obu stronach");
+        Toll(b);
+        Require(b,b.bells[0].LastRaised==2 && b.bones.Count==0 && b.units.TrueForAll(u=>u.raised && u.team==0 && u.Model==Fighter.UndeadModels+8),"Dzwon podnosi kości");
+        // Podniesiony nie zostawia kości i nic nie jest wart.
+        int gold=b.economies[1].Gold;
+        foreach(var u in b.units) { u.hp=0; u.attacker=1; }
+        b.Step(Dt);
+        Require(b,b.bones.Count==0 && b.units.Count==0 && b.economies[1].Gold==gold,"Podniesieni nic nie dają");
+        // Kości znikają, gdy nikt ich nie podniesie.
+        Toll(b); Corpse(b,0,0,0,8,1); b.Step(Dt); b.bones[0].age=Battle.BonesTime; b.Step(Dt);
+        Require(b,b.bones.Count==0,"Stare kości znikają");
+        // Ruina przyspiesza dzwon.
+        b.hp[0]=b.CastleMax(0)/2;
+        Require(b,b.BellPace(0)>1.3f && b.BellEvery(0)==Battle.BellPeriod,"Dzwon w ruinie bije szybciej");
+        // Dzwon Pogrzebowy rani i ogłusza wroga przy kościach.
+        Toll(b); Corpse(b,0,0,0,8,1); b.Step(Dt);
+        int tolls=b.bells[0].Tolls; Fighter foe=null;
+        for(int i=0;i<900 && b.bells[0].Tolls==tolls;i++)
+        {
+            if(foe!=null) b.units.Remove(foe);
+            foe=Corpse(b,1,2,1,8,1); foe.hp=5000;
+            b.Step(Dt);
+        }
+        b.Step(Dt);
+        Require(b,foe.hp<5000,"Dzwon Pogrzebowy");
+        // Siedem ciał na jednej linii daje olbrzyma.
+        b=Crypt(Perk.Colossi);
+        for(int i=0;i<Battle.ColossusBones+1;i++) Corpse(b,0,0,i*.3f,8,1);
+        b.Step(Dt); Toll(b);
+        Require(b,b.units.Count==2 && b.units.Exists(u=>u.colossus && u.Model==Fighter.UndeadModels+9),"Kościany olbrzym");
+        // Wieczny strażnik wstaje jako strażnik, ale tylko raz.
+        b=Crypt(Perk.Wardens);
+        Require(b,b.Footmen(0)==2,"Dwóch strażników w fali");
+        var guard=Corpse(b,0,0,0,8,1); guard.stats=b.stats[Battle.WardenStats];
+        b.Step(Dt); Toll(b);
+        Require(b,b.units.Count==1 && b.units[0].Warden && b.units[0].hp==b.stats[Battle.WardenStats].maxHp*Battle.WardenShare/100,"Wieczny strażnik wstaje");
+        b.units[0].hp=0; b.units[0].attacker=1; b.Step(Dt);
+        Require(b,b.bones.Count==0,"Strażnik wstaje tylko raz");
+        // Nekromanta podnosi jedno ciało, lisz dwa.
+        foreach(var perk in new[]{ Perk.Knell,Perk.Liches })
+        {
+            b=Crypt(perk);
+            for(int i=0;i<3;i++) Corpse(b,0,0,i,8,1);
+            b.Step(Dt);
+            var mage=Corpse(b,0,3,1,7,0); mage.hp=60; mage.mana=Battle.RaiseCost;
+            b.Step(.6f);
+            Require(b,b.bones.Count==(perk==Perk.Liches?1:2) && mage.mana<Battle.RaiseCost,"Nekromanta podnosi kości");
+        }
+        // Dzwonnik wstaje z martwych raz, a z perkiem znowu po przerwie.
+        foreach(var perk in new[]{ Perk.Knell,Perk.Ringer })
+        {
+            b=Crypt(perk);
+            for(int i=0;i<200;i++) b.economies[0].PayIncome();
+            Require(b,b.Summon(0,1),"Dzwonnik wchodzi na pole");
+            var body=b.heroes[0].Body;
+            body.attacker=1; body.incoming=99999; b.Step(Dt);
+            Require(b,b.heroes[0].Body==body && body.hp==body.stats.maxHp*Battle.RiseShare/100 && body.rising>0,"Dzwonnik wstaje");
+            for(int i=0;i<Battle.RiseAgain+1;i++) { b.Step(1); b.units.RemoveAll(u=>u!=body); }
+            Require(b,b.CanRise(body)==(perk==Perk.Ringer),"Ponowne wstanie");
+        }
+        // Spadający dzwon zostawia przy zamku wroga kilku kościotrupów.
+        Require(b,b.economies[0].tree.techs.Length==5 && b.economies[0].Bonus(Fighter.UndeadModels)==0,"Pięć ulepszeń nieumarłych");
+        b.Reset();
+        Require(b,b.bones.Count==0 && b.bells[0].Tolls==0 && b.races[0]==Race.Undead,"Reset nieumarłych");
     }
 
     static void CheckGrid()

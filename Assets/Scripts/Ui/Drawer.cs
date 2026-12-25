@@ -328,7 +328,7 @@ public sealed partial class BattleHud
         Stat(162,214,Stony?"Magia":h.Stats.projectileSpeed==0?"Wrecz":"Dystans",(h.Body!=null?h.Body.Damage:h.Stats.damage).ToString());
         Stat(162,238,"Pancerz",(h.Body!=null?h.Body.Armor:h.Stats.armor).ToString());
         Skin.Text(D(16,268,340,40),Has(Perk.Banner)?$"Sztandar daje +{b.BannerPower(0)} ataku wojsku wokół bohatera i rośnie z poziomem.":
-            Stony?$"Warstwy ponad limit dla sąsiadów: {b.HeartLayers(0)}, w promieniu {b.HeartReach(0):0}. Fala rani wszystkich obok.":Has(Perk.Court)?"W kręgu króla zarodniki rosną 2× szybciej, wyrasta o 1 grzybka więcej i każdy jest silniejszy.":Has(Perk.Twins)?$"Więź: premie „blisko” i „daleko” działają cały czas, z {Battle.TwinShare}% siły.":twin?Mine.secondTip:Mine.heroTip,13,Soft,TextAnchor.MiddleLeft,true);
+            Stony?$"Warstwy ponad limit dla sąsiadów: {b.HeartLayers(0)}, w promieniu {b.HeartReach(0):0}. Fala rani wszystkich obok.":Has(Perk.Court)?"W kręgu króla zarodniki rosną 2× szybciej, wyrasta o 1 grzybka więcej i każdy jest silniejszy.":Has(Perk.Twins)?$"Więź: premie „blisko” i „daleko” działają cały czas, z {Battle.TwinShare}% siły.":Has(Perk.Ringer)?$"Co {Battle.WideRingerPeriod} s podnosi kości w promieniu {Battle.WideRinger} i co {Battle.RiseAgain} s może wstać z martwych.":twin?Mine.secondTip:Mine.heroTip,13,Soft,TextAnchor.MiddleLeft,true);
         var big=D(12,b.four?364:318,DW-24,62);
         if(h.Body!=null)
         {
@@ -382,9 +382,9 @@ public sealed partial class BattleHud
         Skin.Text(Skin.In(lair,80,5,260,26),"Prastary",18,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(lair,80,30,264,22),b.beast!=null?$"Czeka w środku! Nagroda {b.PrizeValue} złota albo potwór":b.PrizeTeam>=0?Teams[b.PrizeTeam]+" wybierają nagrodę":$"Zbudzi się w środku za {Clock(b.BeastWait)}",14,Soft,TextAnchor.MiddleLeft);
         if(b.beast!=null) Skin.Bar(Skin.In(lair,170,11,170,13),b.beast.hp/(float)b.beast.stats.maxHp,Skin.Red);
-        string bonus=Has(Perk.Menhirs)?"Kolejne obozy dają armii po warstwie: życie, atak, pancerz, tempo.":b.CampZeal>0?$"Każdy obóz daje całej armii +{b.CampZeal}% ataku.":Has(Perk.Rings)?$"Czarcie Kręgi: obóz co {Battle.RingPeriod} s wypuszcza {Battle.RingSprouts} grzybki.":Has(Perk.Camps)?
+        string bonus=Has(Perk.Menhirs)?"Kolejne obozy dają armii po warstwie: życie, atak, pancerz, tempo.":b.CampZeal>0?$"Każdy obóz daje całej armii +{b.CampZeal}% ataku.":Has(Perk.Crypts)?$"Stare Krypty: z każdego obozu wychodzą {Battle.CryptSkeletons} kościotrupy przy każdym biciu dzwonu.":Has(Perk.Rings)?$"Czarcie Kręgi: obóz co {Battle.RingPeriod} s wypuszcza {Battle.RingSprouts} grzybki.":Has(Perk.Camps)?
             (b.CampBonus(0)==0?"Zdobądź obóz, żeby wzmocnić posiłki.":$"Posiłki: +{10*b.CampBonus(0)}% siły, co {b.GuardPeriod(0):0.0} s.".Replace('.',',')):$"Od {Battle.ZealStart/60}. minuty każdy obóz wzmacnia atak armii.";
-        Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(b.races[0]==Race.Demons?"rogacz, demon z portalu":Stony?(Has(Perk.Dolmens)?"dolmen":"głaz"):!Fungal?"ciężka piechota":Has(Perk.Stumps)?"pniak":"huba")+" albo bohater po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
+        Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(b.races[0]==Race.Undead?"plugawiec, kościany olbrzym":b.races[0]==Race.Demons?"rogacz, demon z portalu":Stony?(Has(Perk.Dolmens)?"dolmen":"głaz"):!Fungal?"ciężka piechota":Has(Perk.Stumps)?"pniak":"huba")+" albo bohater po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
     }
 
     void RivalPage()

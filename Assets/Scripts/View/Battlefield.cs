@@ -12,12 +12,14 @@ public sealed class Battlefield
     static readonly float[] Heights={ 1.5f,1.5f,1.75f,1.8f,3.0f,2.3f,1.75f,2.2f,1.5f,1.75f,
         1.4f,1.4f,1.45f,1.65f,2.9f,2.1f,1.2f,1.65f,1.75f,1.85f,.95f,
         1.2f,1.55f,1.75f,1.9f,2.5f,2.6f,1.45f,2,1.9f,1.7f,
-        1.4f,1.6f,1.75f,1.75f,2.9f,2.1f,1.95f,1.75f,2.5f, 4.3f };
+        1.4f,1.6f,1.75f,1.75f,2.9f,2.1f,1.95f,1.75f,2.5f, 4.3f,
+        1.2f,1.65f,1.75f,1.9f,2.9f,2.1f,1.75f,1.95f,1.5f,2.45f };
     const float BeastSize=1.75f;
     // Barwy aur: atak, tempo, pancerz, życie.
     static readonly Color32[] Auras={ new Color32(255,96,62,255),new Color32(255,214,84,255),new Color32(92,170,255,255),new Color32(112,240,150,255) };
     static readonly Color32 Rune=new Color32(88,232,214,255);
     static readonly Color32 Lava=new Color32(255,122,31,255), Ember=new Color32(255,216,79,255);
+    static readonly Color32 Ghost=new Color32(150,244,220,255);
     static readonly Color32 Venom=new Color32(190,232,52,255);
     public static readonly Vector3 BarracksCenter=new Vector3(-Battle.GateX,1,Battle.GateZ+1.15f);
     const float Size=.82f, Stride=1.15f, Altitude=1.35f, Guard=24;
@@ -40,7 +42,9 @@ public sealed class Battlefield
     // Pierwszy indeks to rasa.
     readonly GameArt.Model[,] castles=new GameArt.Model[Races.Count,4], gates=new GameArt.Model[Races.Count,4];
     readonly GameArt.Model[] gateRuins=new GameArt.Model[Races.Count], castleRuins=new GameArt.Model[Races.Count];
-    readonly GameArt.Model tent, arrow, orb, coin, sprout, spit, heart, menhir, pebble, mycelium, fireball, land, patch, sign;
+    readonly GameArt.Model tent, arrow, orb, coin, sprout, spit, heart, menhir, pebble, mycelium, fireball, land, patch, sign, graves, bones, bell, wisp, tomb;
+    // Gdzie stoi dzwonnica każdej strony: w środku kołysze się dzwon.
+    readonly Matrix4x4[] belfry=new Matrix4x4[4];
     readonly GameArt.Model[] weapons=new GameArt.Model[Races.Count];
     readonly Race[] folk=new Race[4];
     readonly float[] spread=new float[16];
@@ -85,7 +89,8 @@ public sealed class Battlefield
         tent=art["Oboz"]; arrow=art["Strzala"]; orb=art["Kula-Magii"]; coin=art["Ikona-Zloto"]; sprout=art["Zarodnik"]; mycelium=art["Grzybnia"]; spit=art["Pocisk-Jad"];
         heart=art["Krag-Serce"]; menhir=art["Wieza-Krag"]; pebble=art["Pocisk-Runa"];
         // Wieże i chaty przy zamku należą do rasy strony. Kolejność jak w Race.
-        GameArt.Model[] towers={ art["Wieza"],art["Wieza-Grzyby"],menhir,art["Portal-Demony"] }, huts={ null,art["Chata-Grzyby"],art["Chata-Krag"],art["Chata-Demony"] };
+        GameArt.Model[] towers={ art["Wieza"],art["Wieza-Grzyby"],menhir,art["Portal-Demony"],art["Dzwonnica-Nieumarli"] }, huts={ null,art["Chata-Grzyby"],art["Chata-Krag"],art["Chata-Demony"],art["Chata-Nieumarli"] };
+        graves=art["Ziemia-Nieumarli"]; bones=art["Kosci"]; bell=art["Dzwon-Nieumarli"]; wisp=art["Pocisk-Widmo"]; tomb=art["Nagrobek"];
         fireball=art["Pocisk-Ogien"]; land=art["Ziemia-Demony"]; patch=art["Plama-Demony"]; sign=art["Znak-Demony"];
 
         var byMesh=new Dictionary<Mesh,GameArt.Model>();
@@ -99,6 +104,7 @@ public sealed class Battlefield
             var matrix=p.transform.localToWorldMatrix;
             float size=matrix.lossyScale.x;
             var prop=new Prop { model=model,other=p.team<0?null:model.name=="Wieza"?towers:model.name.StartsWith("Chata")?huts:null,matrix=matrix,at=p.transform.position,reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
+            if(p.team>=0 && model.name=="Wieza") belfry[p.team]=matrix;
             (model.name=="Mlyn-Smigla"?sails:props).Add(prop);
         }
     }
@@ -131,6 +137,7 @@ public sealed class Battlefield
         foreach(var s in sails)
             if(Sees(view,s.at,s.reach)) stage.Draw(s.model,s.matrix*Matrix4x4.Rotate(Quaternion.Euler(0,0,clock*24)));
         Hell(b,right,up,view);
+        Graveyard(b,right,up,view);
         Buildings(b,right,up,view);
         if(four) for(int i=0;i<4;i++) CampSite(b,i,right,up);
         Spores(b,view);
@@ -314,6 +321,56 @@ public sealed class Battlefield
             }
         }
     }
+    // Cmentarz wokół katedry, kołyszący się dzwon i kości, które na niego czekają.
+    void Graveyard(Battle b,Vector3 right,Vector3 up,in Rect view)
+    {
+        for(int t=0;t<b.Sides;t++)
+        {
+            var toll=b.bells[t];
+            if(toll==null || b.hp[t]<=0) continue;
+            var at=new Vector3(four?Battle.X(t):t==0?-14:14,0,four?Battle.Z(t):0);
+            float since=b.elapsed-toll.TollTime, ring=since<0?0:Mathf.Clamp01(1-since/4);
+            if(Sees(view,at,11))
+            {
+                stage.Draw(graves,Matrix4x4.TRS(at,Quaternion.Euler(0,t*90,0),Vector3.one));
+                int level=CastleLevel(b,t);
+                // Im wyższy poziom, tym więcej dusz ulatuje z dziurawego dachu.
+                Souls(at+new Vector3(0,2.2f,.6f),.9f,3+3*level,1.4f+.4f*level,right,up);
+                if(ring>0) Souls(at,8,18,1.6f,right,up);
+            }
+            if(belfry[t]==default) continue;
+            var post=belfry[t].MultiplyPoint3x4(new Vector3(0,2.42f,0));
+            if(!Sees(view,new Vector3(post.x,0,post.z),4)) continue;
+            // Tuż przed uderzeniem dzwon zaczyna się rozkołysywać.
+            float near=Mathf.Clamp01(1-toll.Wait/4f), swing=(5+14*near+38*ring)*Mathf.Sin(clock*(2+4*Mathf.Max(near,ring)));
+            stage.Draw(bell,belfry[t]*Matrix4x4.TRS(new Vector3(0,2.42f,0),Quaternion.Euler(swing,0,0),Vector3.one*.86f),t);
+            for(int i=0;i<3 && ring>0;i++)
+            {
+                float p=since*.9f-i*.45f;
+                if(p<=0 || p>=1) continue;
+                marks.Ring(post.x,post.z,1+5*p,.3f*(1-p)+.05f,new Color32(150,244,220,(byte)(230*(1-p))),.05f);
+            }
+        }
+        foreach(var s in b.bones)
+        {
+            var at=new Vector3(s.x,0,s.z);
+            if(!Sees(view,at,1)) continue;
+            // Kości drżą tuż przed dzwonem i zapadają się w ziemię, gdy nikt ich nie podniesie.
+            float wait=b.bells[s.team]!=null?b.bells[s.team].Wait:9, near=Mathf.Clamp01(1-wait/4), size=(s.warden?1.25f:1)*Mathf.Clamp01(s.age*4)*Mathf.Clamp01((Battle.BonesTime-s.age)/2);
+            var soft=Sides[s.team]; soft.a=(byte)(90+90*near);
+            marks.Disc(s.x,s.z,.42f,soft,.02f);
+            stage.Draw(bones,Matrix4x4.TRS(at+new Vector3(0,.05f*near*Mathf.Abs(Mathf.Sin(clock*22+s.id)),0),Quaternion.Euler(0,s.id*77+6*near*Mathf.Sin(clock*30+s.id),0),Vector3.one*size),s.team);
+            if(near>0) Souls(at,.2f,2,.8f,right,up);
+        }
+    }
+    void Souls(Vector3 at,float radius,int count,float height,Vector3 right,Vector3 up)
+    {
+        for(int i=0;i<count;i++)
+        {
+            float t=clock*.5f+i*.618f, life=Mathf.Repeat(t,1), a=i*2.4f+Mathf.Floor(t)*1.7f, r=radius*Mathf.Sqrt(Mathf.Repeat(i*.37f+.13f,1)), s=.075f*Mathf.Sin(Mathf.PI*life);
+            overlay.Face(at+new Vector3(Mathf.Cos(a)*r+.12f*Mathf.Sin(clock*3+i),.1f+life*height,Mathf.Sin(a)*r),right*s,up*s*1.4f,i%3==0?White:Ghost);
+        }
+    }
     void Sparks(Vector3 at,float radius,int count,Vector3 right,Vector3 up)
     {
         for(int i=0;i<count;i++)
@@ -345,6 +402,13 @@ public sealed class Battlefield
                 stage.Draw(sprout,Matrix4x4.TRS(new Vector3(c.x+Mathf.Cos(a)*Camp.Radius,0,c.z+Mathf.Sin(a)*Camp.Radius),Quaternion.Euler(0,i*70,0),Vector3.one*(.8f+.5f*grown)),c.Owner);
             }
         }
+        if(c.Owner>=0 && b.magic[c.Owner].Has(Perk.Crypts))
+            // Stare Krypty: nagrobki wokół obozu, z których wychodzą kościotrupy.
+            for(int i=0;i<7;i++)
+            {
+                float a=i*Mathf.PI*2/7+.2f;
+                stage.Draw(tomb,Matrix4x4.TRS(new Vector3(c.x+Mathf.Cos(a)*(Camp.Radius+.3f),0,c.z+Mathf.Sin(a)*(Camp.Radius+.3f)),Quaternion.Euler(0,14*Mathf.Sin(i*5),6*Mathf.Sin(i*3)),Vector3.one*(1.05f+.1f*(i%3))),c.Owner);
+            }
         if(c.Owner>=0 && b.magic[c.Owner].Has(Perk.Menhirs))
             // Święty obóz: menhiry wokół kręgu i kryształ nad namiotem.
             for(int i=0;i<5;i++)
@@ -407,8 +471,10 @@ public sealed class Battlefield
             }
             float lift=flying?Altitude+.12f*Mathf.Sin(3*b.elapsed+f.id):0;
             pos.y=lift;
-            stage.Draw(m,Matrix4x4.TRS(pos,Quaternion.Euler(0,v.yaw,0),Vector3.one*body),f.wild?4:f.team,Mathf.Clamp(pose,0,m.frames-1),Mathf.Clamp01(f.hit*(f.beast?.12f:.5f)));
-            stage.Shadow(pos.x,pos.z,f.beast?1.65f:flying?.75f:hero?.62f:f.Knight?.7f:big?.5f:f.sprout?.28f:.38f);
+            // Dzwonnik wstaje z martwych: najpierw klęczy, potem się prostuje.
+            float kneel=f.rising>0?Mathf.Clamp01(f.rising/Battle.RiseTime*1.6f):0;
+            stage.Draw(m,Matrix4x4.TRS(pos,Quaternion.Euler(0,v.yaw,0)*Quaternion.Euler(-22*kneel,0,0),new Vector3(body,body*(1-.3f*kneel),body)),f.wild?4:f.team,Mathf.Clamp(pose,0,m.frames-1),Mathf.Clamp01(f.hit*(f.beast?.12f:.5f)));
+            stage.Shadow(pos.x,pos.z,f.beast?1.65f:flying?.75f:hero?.62f:f.Knight?.7f:f.colossus?.8f:big?.5f:f.sprout?.28f:.38f);
             pos.y=0;
 
             if(f.race==Race.Stones && !hero)
@@ -454,6 +520,12 @@ public sealed class Battlefield
                 // Niespętany demon: czerwony, pulsujący krąg i wypalające się życie.
                 marks.Ring(pos.x,pos.z,1.25f+.1f*Mathf.Sin(clock*9),.2f,new Color32(255,60,36,255),.045f);
                 marks.Ring(pos.x,pos.z,1.0f,.12f,Ember,.045f,f.burn/Battle.WildLife);
+            }
+            if(hero && f.race==Race.Undead)
+            {
+                var soft=Ghost; soft.a=130;
+                marks.Ring(pos.x,pos.z,b.RingerRadius(f.team),.1f,soft,.028f,1,3);
+                if(f.rising>0) { marks.Disc(pos.x,pos.z,1.3f,new Color32(150,244,220,110),.03f); Souls(pos,.7f,12,2.2f,right,up); }
             }
             if(hero && f.race==Race.Demons)
             {
@@ -529,6 +601,8 @@ public sealed class Battlefield
                 float size=(s.kind==3?1.15f:.85f)*(s.empowered?1.3f:1);
                 stage.Draw(pebble,Matrix4x4.TRS(at,Quaternion.LookRotation(-way)*Quaternion.Euler(0,0,clock*400),Vector3.one*size),s.team);
             }
+            else if(magic && s.race==Race.Undead)
+                stage.Draw(wisp,Matrix4x4.TRS(at,Quaternion.LookRotation(-way),Vector3.one*(1.15f+.08f*Mathf.Sin(clock*30))),s.team);
             else if(magic)
             {
                 float size=(s.empowered?1.35f:.95f)*(1+.08f*Mathf.Sin(clock*30));
@@ -596,6 +670,20 @@ public sealed class Battlefield
                         if(h>0) stage.Draw(menhir,Matrix4x4.TRS(at+new Vector3(Mathf.Cos(a)*r,-1.2f*(1-h),Mathf.Sin(a)*r),Quaternion.Euler(0,a*57,8),new Vector3(.6f,.75f*h,.6f)),s.team);
                     }
                 marks.Ring(s.x,s.z,reach*p,.6f*(1-p)+.1f,new Color32(88,232,214,hard),.05f);
+            }
+            else if(s.race==Race.Undead)
+            {
+                // Pochód dusz: trzy kręgi widm idą wokół katedry, sąsiednie w przeciwne strony.
+                marks.Disc(s.x,s.z,reach,new Color32(90,200,180,(byte)(soft*.7f)),.022f);
+                marks.Ring(s.x,s.z,reach,.18f,new Color32(150,244,220,hard),.035f,1,3);
+                for(int ring=0;ring<3;ring++)
+                    for(int i=0;i<7+5*ring;i++)
+                    {
+                        float turn=ring%2==0?1:-1, a=i*6.283f/(7+5*ring)+turn*clock*(.9f-.15f*ring), r=reach*(.42f+.26f*ring);
+                        var way=new Vector3(-Mathf.Sin(a)*turn,0,Mathf.Cos(a)*turn);
+                        stage.Draw(wisp,Matrix4x4.TRS(at+new Vector3(Mathf.Cos(a)*r,.9f+.35f*Mathf.Sin(clock*3+i*1.7f),Mathf.Sin(a)*r),Quaternion.LookRotation(-way),Vector3.one*(2.1f*fade)),s.team);
+                    }
+                Souls(at,reach,30,1.8f,right,up);
             }
             else
             {
@@ -672,7 +760,7 @@ public sealed class Battlefield
                 }
                 continue;
             }
-            var tint=e.team==Battle.Wild || e.team>=0 && e.team<4 && b.races[e.team]==Race.Demons?Lava:e.team>=0 && e.team<4 && b.races[e.team]==Race.Fungi?Venom:e.team>=0 && e.team<4 && b.races[e.team]==Race.Stones?Rune:e.kind==3?Violet:Gold;
+            var tint=e.team==Battle.Wild || e.team>=0 && e.team<4 && b.races[e.team]==Race.Demons?Lava:e.team>=0 && e.team<4 && b.races[e.team]==Race.Fungi?Venom:e.team>=0 && e.team<4 && b.races[e.team]==Race.Stones?Rune:e.team>=0 && e.team<4 && b.races[e.team]==Race.Undead?Ghost:e.kind==3?Violet:Gold;
             if(e.radius>0)
             {
                 float r=e.radius*(1-life*life);

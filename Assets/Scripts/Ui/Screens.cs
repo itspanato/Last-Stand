@@ -16,7 +16,7 @@ public sealed partial class BattleHud
         if(Skin.Key(Skin.At(x,182,330,84),Skin.Green,out var face,20)) { g.Play(null,true); return; }
         Skin.Icon(Skin.In(face,8,4,68,68),Folk.Of(g.Race).Castle(3)+"-0");
         Skin.Bold(Skin.In(face,78,8,240,38),"Graj",32,Skin.White);
-        Skin.Text(Skin.In(face,78,46,240,22),"4 strony, 3 linie, 4 rasy",15,Skin.Ink);
+        Skin.Text(Skin.In(face,78,46,240,22),"4 strony, 3 linie, 5 ras",15,Skin.Ink);
         Skin.Bold(Skin.At(x,276,330,24),"Pojedynek: wybierz styl rywala",15,Skin.White);
         string[] icons={ "Targ","Wrecz","Magia" };
         for(int i=0;i<3;i++)
@@ -29,6 +29,7 @@ public sealed partial class BattleHud
         Skin.Bold(Skin.At(x+170,392,160,46),"wersja "+Application.version,13,Skin.Sand,TextAnchor.MiddleRight);
     }
 
+    public static Rect RaceTab(int i) => Skin.At((W-836)/2+154+i*111,5,108,46);
     void ChoosePerk(bool again=false)
     {
         Dim(.55f);
@@ -37,11 +38,11 @@ public sealed partial class BattleHud
         for(int i=0;i<(again?0:Races.Count);i++)
         {
             var race=(Race)i;
-            var tab=Skin.At(x+158+i*138,5,134,46);
+            var tab=RaceTab(i);
             bool on=b.races[0]==race;
             if(Skin.Key(tab,on?Skin.Green:Skin.Sand,out var face) && !on) { game.Pick(race); return; }
-            Skin.Icon(Skin.In(face,4,3,36,36),Folk.Of(race).heroFace+"-0");
-            Skin.Text(Skin.In(face,42,0,88,42),Folk.Of(race).name,14.5f,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft);
+            Skin.Icon(Skin.In(face,2,4,33,33),Folk.Of(race).heroFace+"-0");
+            Skin.Text(Skin.In(face,36,0,68,42),Folk.Of(race).name,13,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft,true);
         }
         var folk=Mine;
         Skin.Bold(Skin.At(x,53,836,22),again?"Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.":folk.motto,15,Skin.White);

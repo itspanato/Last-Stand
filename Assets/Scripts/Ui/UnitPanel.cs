@@ -22,14 +22,14 @@ public sealed partial class BattleHud
         Skin.Text(face,"×",28,Skin.White);
         Skin.Bar(Skin.In(r,96,62,180,17),f.hp/(float)Mathf.Max(1,v.maxHp),Skin.Side(f.team));
         Skin.Bold(Skin.In(r,96,61,180,17),$"{f.hp} / {v.maxHp}",12.5f,Skin.White);
-        int plus=f.bonus+f.PerkAttack+(f.buff>0?5:0), percent=(f.race==Race.Humans || f.race==Race.Demons?4*f.mastery:0)+f.zeal+f.fury+f.bond, guard=f.armorBonus+f.PerkArmor+f.shell+(f.Fortified?2:0);
+        int plus=f.bonus+f.PerkAttack+(f.buff>0?5:0), percent=(f.race==Race.Humans || f.race==Race.Demons || f.race==Race.Undead?4*f.mastery:0)+f.zeal+f.fury+f.bond, guard=f.armorBonus+f.PerkArmor+f.shell+(f.Fortified?2:0);
         if(f.Resonator) plus+=f.Runes/2;
         float pace=v.attackInterval*100/(100+f.swift);
         Cell(r,0,v.projectileSpeed>0?"Dystans":"Wrecz",f.Damage.ToString(),$"{v.damage}{(plus!=0?$" {plus:+0;-0}":"")}{(percent>0?$" +{percent}%":"")}");
         Cell(r,1,"Pancerz",f.Armor.ToString(),$"{v.armor}{(guard>0?$" +{guard}":"")}  {v.armorType.Label.ToLower()}");
         Cell(r,2,"Klepsydra",pace.ToString("0.##").Replace('.',',')+" s",v.damageType.Label.ToLower());
         Cell(r,3,"Gwiazda",v.range.ToString("0.#").Replace('.',','),v.splash>0?"obszar "+v.splash.ToString("0.#").Replace('.',','):"zasięg");
-        string skill=f.beast?(f.team==Battle.Wild?$"Kto zada najwięcej ran, bierze {b.PrizeValue} złota albo jego":"Idzie środkiem na zamek naprzeciwko"):f.race==Race.Demons?InfernalSkill(f):f.race==Race.Fungi?FungalSkill(f):f.race==Race.Stones?StoneSkill(f):f.Priest?$"Mana {f.mana}/30, leczy {Battle.Mending+f.bonus} HP":
+        string skill=f.beast?(f.team==Battle.Wild?$"Kto zada najwięcej ran, bierze {b.PrizeValue} złota albo jego":"Idzie środkiem na zamek naprzeciwko"):f.race==Race.Undead?UndeadSkill(f):f.race==Race.Demons?InfernalSkill(f):f.race==Race.Fungi?FungalSkill(f):f.race==Race.Stones?StoneSkill(f):f.Priest?$"Mana {f.mana}/30, leczy {Battle.Mending+f.bonus} HP":
             f.Knight?(f.chargeWait>0?$"Szarża za {Mathf.CeilToInt(f.chargeWait)} s":"Szarża: podwójny cios i ogłuszenie"):
             f.Crossbowman?"Bełt: 100%, 60% i 30% obrażeń":
             f.kind==3?$"Mana {f.mana}/30, potem wybuch +15":
@@ -42,12 +42,22 @@ public sealed partial class BattleHud
             f.zeal>0?$"Obozy: +{f.zeal}% ataku":
             v.trait==UnitStats.Trait.Shield?"Tarcze: −30% od strzał":v.trait==UnitStats.Trait.Ram?"Tarany: podwójnie w budynki":
             v.trait==UnitStats.Trait.Frost?"Mróz: spowalnia o 40%":f.venomTime>0?$"Zatruty lub płonie: −{f.venom} HP/s jeszcze {f.venomTime} s":
-            (f.race==Race.Fungi || f.race==Race.Demons) && !f.sprout && !f.fiend && !f.beast && !hero && b.economies!=null && f.kind<=Battle.Griffin && b.economies[f.team].Skill(f.kind)>0?"Umiejętność: "+Folk.Of(f.race).skills[2*f.kind+b.economies[f.team].Skill(f.kind)-1,0]:
+            (f.race==Race.Fungi || f.race==Race.Demons || f.race==Race.Undead) && !f.Worthless && !f.fiend && !f.beast && !hero && b.economies!=null && f.kind<=Battle.Griffin && b.economies[f.team].Skill(f.kind)>0?"Umiejętność: "+Folk.Of(f.race).skills[2*f.kind+b.economies[f.team].Skill(f.kind)-1,0]:
             f.race==Race.Stones?$"Warstwy: atak {f.rage}, pancerz {f.ward}, tempo {f.haste}, życie {f.life}":
             f.regrow>0?$"Odzyskuje {f.regrow} HP/s":f.state;
         Skin.Text(Skin.In(r,14,194,w-28,22),skill,13.5f,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(r,14,216,w-28,22),effect,13.5f,new Color32(58,120,44,255),TextAnchor.MiddleLeft);
         if(lab && Skin.Button(Skin.In(r,12,242,w-24,46),"Test: +5 ataku na 10 s",Skin.Gold,15)) f.buff=10;
+    }
+    string UndeadSkill(Fighter f)
+    {
+        if(f.kind==Hero.Kind) return f.rising>0?"Podnosi się z martwych":b.CanRise(f)?$"Raz wstanie po śmierci z {Battle.RiseShare}% HP":
+            f.Has(Perk.Ringer)?"Zbiera siły, żeby znowu wstać z martwych":"Już raz wstał z martwych";
+        return f.colossus?$"Złożony z {Battle.ColossusBones} poległych":
+            f.Warden?f.raised?"Wstał z martwych, drugi raz już nie wstanie":"Po śmierci wstaje jako strażnik":
+            f.raised?"Podniesiony z kości: wróg nic za niego nie dostaje":
+            f.kind==3?$"Mana {f.mana}/{Battle.RaiseCost}, potem podnosi {(f.Lich?"dwa ciała":"jedno ciało")} obok":
+            f.stats.flying?"Lata: piechota go nie dosięga":"Po śmierci zostawia kości dla dzwonu";
     }
     string InfernalSkill(Fighter f)
     {

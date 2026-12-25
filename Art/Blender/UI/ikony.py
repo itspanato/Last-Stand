@@ -102,6 +102,23 @@ for s in (-1,1):
  ball('Oczodół','Lava',o,(s*.23,-.44,-.12),(.17,.12,.17),.0,9);ball('Żar','Light',o,(s*.23,-.55,-.12),(.07,.04,.07),0,6);box('Ząb','Dark',o,(s*.1,-.31,-.66),(.045,.05,.24),line=0)
  q=[V((s*.5,.05,.12)),V((s*.85,.03,.2)),V((s*.95,0,.55)),V((s*.82,-.03,.86))]
  for i in range(3):rod('Róg','Horn',o,q[i],q[i+1],.15-.04*i,.03,8,(.11,.07,.01)[i])
+def ghost(o,x,z,s,y=0):
+ lat('Widmo','Ghost',o,(x,y,z),[(-.62*s,.30*s),(-.5*s,.44*s),(.1*s,.42*s),(.42*s,.3*s),(.58*s,.05*s)],11,.035,wob=lambda i,j:1+.16*(i%2)*(j<1))
+ for q in (-1,1):ball('Oko','Dark',o,(x+q*.15*s,y-.40*s,z+.1*s),(.075*s,.05*s,.11*s),0,7)
+ ball('Usta','Dark',o,(x,y-.42*s,z-.14*s),(.075*s,.05*s,.12*s),0,7)
+def bell(o,z=0,s=1,k='Gold'):lat('Dzwon',k,o,(0,0,z-.7*s),[(0,.78*s),(.12*s,.8*s),(.3*s,.6*s),(.8*s,.46*s),(1.15*s,.36*s),(1.3*s,.06*s)],18,.045);lat('Pas','Team',o,(0,0,z-.24*s),[(0,.575*s),(.16*s,.54*s)],18,.02,smooth=False);ball('Serce','Char',o,(0,-.05,z-.78*s),.2*s,.035,10)
+o=icon('Dzwon',12);bell(o,-.05);lat('Ucho','Steel',o,(0,0,.68),[(-.08,.2),(.08,.2)],12,.03,(rad(90),0,0),False)
+o=icon('Nekromancja');ghost(o,0,.35,1.0,.1)
+for a,c in (((-.72,-.45),(.72,-.8)),((-.72,-.8),(.72,-.45))):
+ rod('Kość','Bone',o,(a[0],-.2,a[1]),(c[0],-.2,c[1]),.11,.035,8)
+ for x,z in (a,c):
+  for d in (-1,1):ball('Główka','Bone',o,(x+.05*(1 if x>0 else -1),-.2,z+.09*d),.13,.03,8)
+o=icon('Zaklecie-Nieumarli');ghost(o,-.52,.32,.78,.2);ghost(o,.52,.32,.78,.2);ghost(o,0,-.16,1.15,-.2)
+o=icon('Bron-Nieumarli');bell(o,.22,.85)
+for x,z,h in ((-.62,.55,.42),(0,1.0,.0),(.62,.55,.42)):
+ if h:rod('Smuga','Ghost',o,(x,.1,z),(x,.1,z+h),.055,.02,6,.01)
+for i in range(7):
+ a=pi*i/6;plate('Odprysk','Ghost' if i%2 else 'GothicB',o,[(cos(a)*.62-.09*sin(a),sin(a)*.3-.72-.06),(cos(a)*1.0,sin(a)*.42-.72),(cos(a)*.62+.09*sin(a),sin(a)*.3-.72+.06)][::1],.1,.24,.025)
 WHO=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 for r in made:
  if not WHO or any(w in r.name for w in WHO):static(r,r.name)

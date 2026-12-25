@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);LASTSTAND_TESTY</DefineConstants>
+    <Rules>../../Assets/Scripts</Rules>
+    <NoWarn>CS0649;CS0169;CS0414</NoWarn>
+    <TieredPGO>true</TieredPGO><ConcurrentGarbageCollection>false</ConcurrentGarbageCollection><ServerGarbageCollection>true</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="$(Rules)/Battle.cs;$(Rules)/BattleChecks.cs;$(Rules)/Fungi.cs;$(Rules)/Mycelium.cs;$(Rules)/RaceTree.cs;$(Rules)/Stones.cs;$(Rules)/Demons.cs;$(Rules)/Undead.cs;$(Rules)/Powers.cs;$(Rules)/Abilities.cs;$(Rules)/Camp.cs;$(Rules)/Commander.cs;$(Rules)/Defense.cs;$(Rules)/Economy.cs;$(Rules)/Fronts.cs;$(Rules)/Hero.cs;$(Rules)/TargetGrid.cs;$(Rules)/UnitStats.cs" />
+  </ItemGroup>
+</Project>
