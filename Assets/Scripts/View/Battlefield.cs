@@ -35,8 +35,9 @@ public sealed class Battlefield
 
     readonly GameArt art;
     readonly bool four;
-    // Mapa misji kampanii albo null.
+    // Własna mapa: misja kampanii albo nowa mapa Last Stand. Misja nie ma krain ras.
     readonly MapLayout own;
+    readonly bool mission;
     readonly Material soil;
     readonly Homelands lands;
     bool repaint=true;
@@ -54,6 +55,8 @@ public sealed class Battlefield
     readonly Race[] folk=new Race[4];
     readonly float[] spread=new float[16];
     readonly Building[] keep=new Building[4], camp=new Building[4], barracks=new Building[12];
+    // Bryła śniegu z mapy gór, do lawin.
+    readonly GameArt.Model snow;
     readonly Dictionary<int,View> views=new Dictionary<int,View>(256);
     readonly List<int> gone=new List<int>();
     readonly int[] owners={ 0,1,2,3 };
@@ -82,8 +85,9 @@ public sealed class Battlefield
     {
         this.four=four;
         this.own=own;
+        mission=own && !four;
         this.soil=soil;
-        lands=new Homelands(four);
+        lands=new Homelands(four,own);
         art=GameArt.Load();
         if(!art) throw new System.Exception("Brak Resources/GameArt.asset: uruchom Last Stand › Assety › Importuj modele");
         scenery=new Stage(art); stage=new Stage(art);
@@ -116,8 +120,9 @@ public sealed class Battlefield
                 byMesh[mesh]=model=new GameArt.Model { name=mesh.name,mesh=mesh,material=p.GetComponent<MeshRenderer>().sharedMaterial };
             var matrix=p.transform.localToWorldMatrix;
             float size=matrix.lossyScale.x;
-            var prop=new Prop { model=model,other=p.team<0?null:model.name=="Wieza"?towers:model.name.StartsWith("Chata")?huts:null,matrix=matrix,at=p.transform.position,zone=own?new Homelands.Zone(matrix.m03<0?0:1,0):Homelands.At(four,matrix.m03,matrix.m23),reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
+            var prop=new Prop { model=model,other=p.team<0?null:model.name=="Wieza"?towers:model.name.StartsWith("Chata")?huts:null,matrix=matrix,at=p.transform.position,zone=mission?new Homelands.Zone(matrix.m03<0?0:1,0):Homelands.At(four,matrix.m03,matrix.m23,own),reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
             if(p.team>=0 && model.name=="Wieza") belfry[p.team]=matrix;
+            if(model.name=="Gory-Glaz-Snieg") snow=model;
             (model.name=="Mlyn-Smigla"?sails:props).Add(prop);
         }
     }
@@ -173,11 +178,12 @@ public sealed class Battlefield
         marks.Clear(); overlay.Clear(); stage.Begin();
         for(int t=0;t<b.Sides;t++)
         {
-            int own=b.hp[t]>0?t:4;
-            if(owners[t]!=own) { owners[t]=own; stale=true; }
-            if(folk[t]!=b.races[t]) { folk[t]=b.races[t]; stale=repaint=true; }
+            // Osady i krainy należą do narożnika, a kto w nim mieszka, zależy od meczu.
+            int own=b.hp[t]>0?t:4, c0=b.Place(t);
+            if(owners[c0]!=own) { owners[c0]=own; stale=true; }
+            if(folk[c0]!=b.races[t]) { folk[c0]=b.races[t]; stale=repaint=true; }
         }
-        if(repaint) { if(!own) lands.Paint(folk); repaint=false; }
+        if(repaint) { if(!mission) lands.Paint(folk); repaint=false; }
         Scenery(view);
         foreach(var s in sails)
             if(Sees(view,s.at,s.reach))
@@ -185,6 +191,7 @@ public sealed class Battlefield
                 Homelands.Variant(art,s.model,folk[s.zone.team],s.zone,s.at,out float tint);
                 stage.Draw(s.model,s.matrix*Matrix4x4.Rotate(Quaternion.Euler(0,0,clock*24)),tint:tint);
             }
+        Nature(b,right,up,view);
         Hell(b,right,up,view);
         Graveyard(b,right,up,view);
         Buildings(b,right,up,view);
@@ -197,7 +204,7 @@ public sealed class Battlefield
         Dooms(b,right,up,view);
         Lair(b,right,up,view);
         Impacts(b,right,up);
-        Graphics.RenderMesh(new RenderParams(own?soil:four?art.groundFour:art.groundDuel) { matProps=own?null:lands.ground,worldBounds=new Bounds(Vector3.zero,Vector3.one*400) },art.ground,0,Matrix4x4.identity);
+        Graphics.RenderMesh(new RenderParams(own?soil:four?art.groundFour:art.groundDuel) { matProps=mission?null:lands.ground,worldBounds=new Bounds(Vector3.zero,Vector3.one*400) },art.ground,0,Matrix4x4.identity);
         scenery.Render(); stage.Render(); marks.Render(); overlay.Render();
     }
 
@@ -374,6 +381,77 @@ public sealed class Battlefield
             }
         }
     }
+    // Zasady nowych map: przypływ na bagnach i lawiny w górach.
+    void Nature(Battle b,Vector3 right,Vector3 up,in Rect view)
+    {
+        if(b.land==Land.Marsh)
+        {
+            float level=b.TideLevel;
+            bool soon=b.TideWait>0 && b.TideWait<=Battle.TideWarning;
+            if(level<=0 && !soon) return;
+            if(b.TideAtCentre) Pool(b,0,0,Battle.TideCentre,level,right,up,view);
+            else foreach(var c in b.camps) Pool(b,c.x,c.z,Battle.TideSide,level,right,up,view);
+        }
+        if(b.land!=Land.Mountains) return;
+        float gone=b.elapsed-b.SlideTime;
+        foreach(var c in b.camps)
+        {
+            if(!Sees(view,new Vector3(c.x,0,c.z),Battle.SlideRadius+6)) continue;
+            if(b.SlideWait>0 && b.SlideWait<=Battle.SlideWarning)
+            {
+                // Barwa kręgu mówi, czyje wojsko jest bezpieczne.
+                var safe=Side(c.Owner);
+                float pulse=Mathf.Repeat(clock*2,1);
+                marks.Disc(c.x,c.z,Battle.SlideRadius,new Color32(236,246,255,(byte)(50+40*pulse)),.021f);
+                marks.Ring(c.x,c.z,Battle.SlideRadius,.4f,Ink,.034f);
+                marks.Ring(c.x,c.z,Battle.SlideRadius-.06f,.28f,safe,.038f,1-(b.SlideWait-1)/(float)Battle.SlideWarning);
+                marks.Ring(c.x,c.z,Battle.SlideRadius*(1-pulse),.16f,new Color32(255,255,255,(byte)(190*pulse)),.036f);
+            }
+            if(gone>=5) continue;
+            marks.Disc(c.x,c.z,Battle.SlideRadius,new Color32(240,248,255,(byte)(200*Mathf.Clamp01((5-gone)/3))),.0215f);
+            if(gone>1.6f) continue;
+            for(int i=0;i<34;i++)
+            {
+                // Bryły zjeżdżają od strony gór, czyli z zewnątrz mapy, i rozpryskują się na drodze.
+                float late=.5f*Hash(i,2), p=Mathf.Clamp01((gone-late+.35f)/.75f), a=6.283f*Hash(i,3), r=Battle.SlideRadius*Mathf.Sqrt(Hash(i,4));
+                var hit=new Vector3(c.x+Mathf.Cos(a)*r,0,c.z+Mathf.Sin(a)*r);
+                var from=new Vector3(c.x,0,c.z).normalized*8;
+                if(p<1 && snow!=null) stage.Draw(snow,Matrix4x4.TRS(hit+from*(1-p)+new Vector3(0,4.5f*(1-p*p),0),Quaternion.Euler(clock*300+i*40,i*77,0),Vector3.one*(.6f+.6f*Hash(i,5))));
+                float puff=Mathf.Clamp01((gone-late-.3f)/.9f);
+                if(puff>0 && puff<1) overlay.Face(hit+new Vector3(0,.3f+1.6f*puff,0),right*(.5f*(1-puff)+.08f),up*(.5f*(1-puff)+.08f),new Color32(255,255,255,(byte)(220*(1-puff))));
+            }
+        }
+    }
+    void Pool(Battle b,float x,float z,float radius,float level,Vector3 right,Vector3 up,in Rect view)
+    {
+        if(!Sees(view,new Vector3(x,0,z),radius+1)) return;
+        var foam=new Color32(196,236,214,255);
+        if(level<=0)
+        {
+            // Zapowiedź: krąg miga coraz wyraźniej, a z ziemi wychodzą bąble.
+            float pulse=.5f+.5f*Mathf.Sin(clock*8);
+            marks.Ring(x,z,radius,.3f,new Color32(64,190,205,(byte)(110+140*pulse)),.03f,1,2);
+            marks.Disc(x,z,radius,new Color32(52,120,124,(byte)(30+26*pulse)),.0165f);
+        }
+        else
+        {
+            float r=radius*Mathf.SmoothStep(0,1,level);
+            marks.Disc(x,z,r,new Color32(38,92,96,(byte)(215*level)),.016f);
+            marks.Disc(x,z,r*.72f,new Color32(24,70,80,(byte)(120*level)),.0165f);
+            marks.Ring(x,z,r+.1f,.26f,foam,.0175f);
+            for(int i=0;i<3;i++)
+            {
+                float p=Mathf.Repeat(clock*.22f+i/3f,1);
+                marks.Ring(x,z,r*(.25f+.75f*p),.09f,new Color32(160,220,206,(byte)(150*Mathf.Sin(Mathf.PI*p))),.017f,1,i+2);
+            }
+        }
+        for(int i=0;i<12;i++)
+        {
+            float t=clock*.6f+i*.618f, life=Mathf.Repeat(t,1), a=i*2.4f+Mathf.Floor(t)*1.7f, q=radius*.9f*Mathf.Sqrt(Hash(i,6)), s=.09f*Mathf.Sin(Mathf.PI*life);
+            overlay.Face(new Vector3(x+Mathf.Cos(a)*q,.05f+.25f*life,z+Mathf.Sin(a)*q),right*s,up*s,foam);
+        }
+    }
+
     // Cmentarz wokół katedry, kołyszący się dzwon i kości, które na niego czekają.
     void Graveyard(Battle b,Vector3 right,Vector3 up,in Rect view)
     {
@@ -391,12 +469,13 @@ public sealed class Battlefield
                 Souls(at+new Vector3(0,2.2f,.6f),.9f,3+3*level,1.4f+.4f*level,right,up);
                 if(ring>0) Souls(at,8,18,1.6f,right,up);
             }
-            if(belfry[t]==default) continue;
-            var post=belfry[t].MultiplyPoint3x4(new Vector3(0,2.42f,0));
+            var tower=belfry[b.Place(t)];
+            if(tower==default) continue;
+            var post=tower.MultiplyPoint3x4(new Vector3(0,2.42f,0));
             if(!Sees(view,new Vector3(post.x,0,post.z),4)) continue;
             // Tuż przed uderzeniem dzwon zaczyna się rozkołysywać.
             float near=Mathf.Clamp01(1-toll.Wait/4f), swing=(5+14*near+38*ring)*Mathf.Sin(clock*(2+4*Mathf.Max(near,ring)));
-            stage.Draw(bell,belfry[t]*Matrix4x4.TRS(new Vector3(0,2.42f,0),Quaternion.Euler(swing,0,0),Vector3.one*.86f),t);
+            stage.Draw(bell,tower*Matrix4x4.TRS(new Vector3(0,2.42f,0),Quaternion.Euler(swing,0,0),Vector3.one*.86f),t);
             for(int i=0;i<3 && ring>0;i++)
             {
                 float p=since*.9f-i*.45f;
@@ -802,7 +881,7 @@ public sealed class Battlefield
             if(e.death)
             {
                 float back=e.team==0?-1:1, fall=Mathf.Min(1,age*2.2f);
-                var turn=four?Quaternion.Euler(0,Turn(new Vector3(Battle.X(e.team)<0?1:-1,0,Battle.Z(e.team)<0?1:-1)),0):Quaternion.Euler(0,e.team==0?-90:90,0);
+                var turn=four?Quaternion.Euler(0,Turn(new Vector3(e.team<4 && b.HomeX(e.team)<0?1:-1,0,e.team<4 && b.HomeZ(e.team)<0?1:-1)),0):Quaternion.Euler(0,e.team==0?-90:90,0);
                 var at=new Vector3(e.x+(four?0:back*age*.4f),.2f*Mathf.Sin(fall*Mathf.PI)-Mathf.Max(0,age-.6f)*.5f,e.z);
                 var m=troops[e.kind];
                 stage.Draw(m,Matrix4x4.TRS(at,turn*Quaternion.Euler(80*fall,0,0),Vector3.one*Size*(e.kind==Fighter.BeastModel?BeastSize:1)*Mathf.Min(1,life*3)),e.team,Mathf.Min((int)Guard,m.frames-1),.45f*life);

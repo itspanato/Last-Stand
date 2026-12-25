@@ -91,7 +91,7 @@ public sealed class Commander
     }
 
     string Name(Battle b,string label,int lane) =>
-        b.Open && lane>=0 ? label+" · "+(b.four?Lanes[lane]:"droga "+(lane+1)) : label;
+        b.Open && lane>=0 ? label+" · "+(b.four?Lanes[b.OnScreen(team,lane)]:"droga "+(lane+1)) : label;
 
     void Record(Battle b)
     {

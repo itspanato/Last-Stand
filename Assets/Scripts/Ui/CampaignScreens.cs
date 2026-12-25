@@ -355,7 +355,7 @@ public sealed partial class BattleHud
         return true;
     }
     static readonly string[][] Roads2={ new[]{ "Górna","Dolna" }, new[]{ "Górna","Środkowa","Dolna" }, new[]{ "Górna","Druga","Trzecia","Dolna" } };
-    string LaneName(int l) => b.arena==null ? Fronts[l] : Roads2[b.Lanes-2][l];
+    string LaneName(int l) => b.arena==null ? Fronts[b.OnScreen(0,l)] : Roads2[b.Lanes-2][l];
 
     public static Rect TourEnd(int i) => Skin.At(Skin.W/2-190+i*194,Skin.H/2+84,186,58);
     void TourResults()

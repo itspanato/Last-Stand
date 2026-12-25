@@ -163,7 +163,7 @@ public partial class Battle
     void Head(Bones s,int l)
     {
         for(int k=0;k<Sides;k++)
-            if(k!=s.team && hp[k]>0 && (s.x-X(k))*(s.x-X(k))+(s.z-Z(k))*(s.z-Z(k))<196) { l=(k-s.team+3)%4; break; }
+            if(k!=s.team && hp[k]>0 && (s.x-HomeX(k))*(s.x-HomeX(k))+(s.z-HomeZ(k))*(s.z-HomeZ(k))<196) { l=(k-s.team+3)%4; break; }
         s.lane=Math.Max(0,Math.Min(2,l));
         s.dest=Destination(s.team,s.lane);
         s.entry=2-s.lane;

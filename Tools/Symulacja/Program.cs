@@ -12,10 +12,11 @@ public partial class Battle
     public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills, wards, fired, prizes; public Perk[] seconds; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; public long[] heroDealt, allDealt; public int[] heroAlive=new int[8], heroCame=new int[8], heroLevel=new int[8], heroHalf=new int[8]; }
     public static Level Rivals=Level.Advanced;
     public static int Mine;
-    public static Result Play(Perk[] perks,Perk[] seconds,Opening[] styles)
+    public static Land Map;
+    public static Result Play(Perk[] perks,Perk[] seconds,Opening[] styles,int turn)
     {
         Script=new Lineup { Perks=perks, Seconds=seconds, Styles=styles };
-        var b=new Battle(UnitStats.Defaults(),four:true,races:perks.Select(Races.Of).ToArray(),level:Rivals);
+        var b=new Battle(UnitStats.Defaults(),four:true,races:perks.Select(Races.Of).ToArray(),level:Rivals,land:Map,turn:turn);
         if(!b.Choose(0,perks[0])) throw new Exception("perk");
         var player=new Commander(0,styles[0]) { pause=Mine };
         var r=new Result { perks=perks, seconds=seconds, styles=styles };
@@ -51,6 +52,8 @@ static class Program
         // Czwarty argument wyłącza zasady (zaklęcie, broń, potwór, perk, linia), "skrót" ukrywa perki.
         string extra=a.Length>3?a[3]:"";
         Battle.Without=extra;
+        // Mapa: "bagna" albo "góry", bez słowa kluczowego rozdroże. Narożnik startu zmienia się co cztery mecze.
+        Battle.Map=extra.Contains("bagna")?Land.Marsh:extra.Contains("góry")?Land.Mountains:Land.Crossroads;
         // Poziomy: "średni" osłabia trzech rywali, Kolejne argumenty: przerwa rywala i przerwa gracza w sekundach. Gracz to pierwsze z czterech miejsc.
         if(extra.Contains("średni")) Battle.Rivals=Level.Medium;
         if(a.Length>4) Commander.Pause=int.Parse(a[4]);
@@ -77,10 +80,10 @@ static class Program
             setups.Add((Enumerable.Range(0,4).Select(t=>Races.Pick(races[t],(Perk)slots[t])).ToArray(),Enumerable.Range(0,4).Select(t=>Races.Pick(races[t],next[t])).ToArray(),Enumerable.Range(0,4).Select(_=>(Opening)rnd.Next(3)).ToArray()));
         }
         var all=new Battle.Result[n];
-        Parallel.For(0,n,new ParallelOptions { MaxDegreeOfParallelism=Math.Max(1,Environment.ProcessorCount-2) },i=>all[i]=Battle.Play(setups[i].Item1,setups[i].Item2,setups[i].Item3));
+        Parallel.For(0,n,new ParallelOptions { MaxDegreeOfParallelism=Math.Max(1,Environment.ProcessorCount-2) },i=>all[i]=Battle.Play(setups[i].Item1,setups[i].Item2,setups[i].Item3,i/4%4));
         string P(double x)=>(100*x).ToString("0").PadLeft(3)+"%";
         var times=all.Select(r=>r.time/60).OrderBy(x=>x).ToArray();
-        Console.WriteLine($"{mode}: {n} meczów | mediana {times[n/2]:0.0} min | 10–90%: {times[n/10]:0.0}–{times[n*9/10]:0.0} | ≥20 min {P(times.Count(x=>x>=20)/(double)n)} | bez rozstrzygnięcia {all.Count(r=>r.winner<0)} | pierwszy odpada {all.Select(r=>r.fall.Where(f=>f>0).DefaultIfEmpty(r.time).Min()/60).OrderBy(x=>x).ElementAt(n/2):0.0} min | szczyt {all.Max(r=>r.peak)}");
+        Console.WriteLine($"{Battle.Map} {mode}: {n} meczów | mediana {times[n/2]:0.0} min | 10–90%: {times[n/10]:0.0}–{times[n*9/10]:0.0} | ≥20 min {P(times.Count(x=>x>=20)/(double)n)} | bez rozstrzygnięcia {all.Count(r=>r.winner<0)} | pierwszy odpada {all.Select(r=>r.fall.Where(f=>f>0).DefaultIfEmpty(r.time).Min()/60).OrderBy(x=>x).ElementAt(n/2):0.0} min | szczyt {all.Max(r=>r.peak)}");
         Console.WriteLine($"lider z 10. min wygrywa {P(all.Count(r=>r.winner==r.leader)/(double)n)} | miejsca: "+string.Join(" ",Enumerable.Range(0,4).Select(t=>P(all.Count(r=>r.winner==t)/(double)n))));
         foreach(var r in all.Where(r=>r.winner<0)) Console.WriteLine("bez zwycięzcy: "+string.Join(" ",r.perks)+$" czas {r.time:0} upadki {string.Join(" ",r.fall.Select(f=>f.ToString("0")))}");
         // Strona wygrywa mecz w 25% przy idealnej równowadze.

@@ -94,7 +94,7 @@ public partial class Battle
         if(!four) return;
         for(int i=0;i<4;i++)
         {
-            camps[i]=new Camp(i);
+            camps[i]=new Camp(Place(i));
             campGold[i]=captures[i]=0;
         }
     }

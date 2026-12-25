@@ -11,7 +11,8 @@ public interface IGame
     Race Race { get; }
     Level Level { get; }
     void Set(Level level);
-    void Play(Opening? opponent,bool four);
+    void Play(Opening? opponent,bool four,Land land=Land.Crossroads);
+    Land Land { get; }
     void Pick(Race race);
     void Restart();
     void Menu();
@@ -178,6 +179,7 @@ public sealed partial class BattleHud
         }
         if(b.arena!=null) MissionChip();
         float side=b.Open?104:60;
+        if(b.land!=Land.Crossroads) { LandChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.portals[0]!=null) { PortalChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.bells[0]!=null) { BellChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.CanChooseSecond(0))
@@ -323,7 +325,7 @@ public sealed partial class BattleHud
         if(b.Threat(0))
         {
             int l=b.Open?b.Danger(0):0;
-            string side=b.arena!=null?"Atak: "+LaneName(l).ToLower()+" droga!":!b.four?"Wróg pod bazą!":l==0?"Atak z lewej!":l==1?"Atak środkiem!":"Atak z prawej!";
+            string side=b.arena!=null?"Atak: "+LaneName(l).ToLower()+" droga!":!b.four?"Wróg pod bazą!":l==1?"Atak środkiem!":b.OnScreen(0,l)==0?"Atak z lewej!":"Atak z prawej!";
             var r=Skin.At(mid-88,62+Drop,176,44);
             float pulse=.5f+.5f*Mathf.Sin(Time.unscaledTime*6);
             Skin.Fill(Skin.Grow(r,2+3*pulse),new Color(1,.3f,.2f,.35f),16);
@@ -337,6 +339,7 @@ public sealed partial class BattleHud
             Skin.Text(Skin.In(face,40,0,128,38),side,17,Skin.White);
             return;
         }
+        if(LandNews(mid)) return;
         if(doom!=null && doom.target!=0) Toast(mid,doom.team==0?$"{Mine.weapon} leci w cel: {Teams[doom.target].ToLower()}":$"{Teams[doom.team]} strzelają z superbroni w cel: {Teams[doom.target].ToLower()}",Skin.Side(doom.team));
         else if(b.elapsed-b.BeastTime<5) Toast(mid,"Prastary obudził się w środku mapy!",Skin.Gold);
         else if(b.elapsed-b.WinTime<4 && b.BeastWinner>0) Toast(mid,$"{Teams[b.BeastWinner]} pokonali Prastarego",Skin.Side(b.BeastWinner));
@@ -362,8 +365,9 @@ public sealed partial class BattleHud
         float right=Mathf.Lerp(W-216,W-380,slide), left=b.selected!=null?298:213, room=right-left, w=Mathf.Min(140,(room-4*(b.Lanes-1))/b.Lanes), x=left+(room-b.Lanes*w-4*(b.Lanes-1))/2;
         bool threat=b.Threat(0);
         int danger=threat?b.Danger(0):-1;
-        for(int l=0;l<b.Lanes;l++,x+=w+4)
+        for(int k=0;k<b.Lanes;k++,x+=w+4)
         {
+            int l=b.OnScreen(0,k);
             var r=Skin.At(x,H-67,w,58);
             bool mine=b.lane==l, stands=b.gateHp[b.Slot(0,l)]>0;
             if(Skin.Tap(r,out bool down))

@@ -13,6 +13,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
-    <Compile Include="$(Rules)/Battle.cs;$(Rules)/Fungi.cs;$(Rules)/Mycelium.cs;$(Rules)/RaceTree.cs;$(Rules)/Stones.cs;$(Rules)/Demons.cs;$(Rules)/Undead.cs;$(Rules)/Powers.cs;$(Rules)/Abilities.cs;$(Rules)/Camp.cs;$(Rules)/Commander.cs;$(Rules)/Defense.cs;$(Rules)/Economy.cs;$(Rules)/Fronts.cs;$(Rules)/Hero.cs;$(Rules)/TargetGrid.cs;$(Rules)/UnitStats.cs;$(Rules)/Campaign/Roads.cs;$(Rules)/Campaign/Campaign.cs;$(Rules)/Campaign/Scenes.cs" />
+    <Compile Include="$(Rules)/Battle.cs;$(Rules)/Fungi.cs;$(Rules)/Mycelium.cs;$(Rules)/RaceTree.cs;$(Rules)/Stones.cs;$(Rules)/Demons.cs;$(Rules)/Undead.cs;$(Rules)/Powers.cs;$(Rules)/Abilities.cs;$(Rules)/Camp.cs;$(Rules)/Commander.cs;$(Rules)/Defense.cs;$(Rules)/Economy.cs;$(Rules)/Fronts.cs;$(Rules)/Lands.cs;$(Rules)/Hero.cs;$(Rules)/TargetGrid.cs;$(Rules)/UnitStats.cs;$(Rules)/Campaign/Roads.cs;$(Rules)/Campaign/Campaign.cs;$(Rules)/Campaign/Scenes.cs" />
   </ItemGroup>
 </Project>

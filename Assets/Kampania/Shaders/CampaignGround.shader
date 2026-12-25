@@ -21,16 +21,13 @@ HLSLPROGRAM
 #pragma vertex vert
 #pragma fragment frag
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-TEXTURE2D(_Field); SAMPLER(sampler_Field);
-TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
+#include "Assets/Map/Shaders/Realm.hlsl"
 CBUFFER_START(UnityPerMaterial)
 half4 _SoilDark,_SoilLight,_Speck,_PatchDark,_PatchLight,_RoadDark,_RoadLight,_PaveDark,_PaveLight,_Bank,_Foam,_Pool,_Deep;
 half _Crack,_PatchLevel,_PatchSoft,_Plots,_RoadCrack,_Flow;
 CBUFFER_END
 struct Out { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float2 p:TEXCOORD1; };
 Out vert(float3 v:POSITION,float2 uv:TEXCOORD0){ Out o; float3 w=TransformObjectToWorld(v); o.pos=TransformWorldToHClip(w); o.uv=uv; o.p=w.xz; return o; }
-float Hash(float2 p){ float3 q=frac(float3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return frac((q.x+q.y)*q.z); }
-half S(float d,float w){ return saturate(.5-d/w); }
 half4 frag(Out i):SV_Target {
  float4 f=SAMPLE_TEXTURE2D(_Field,sampler_Field,i.uv);
  float road=(f.r-.5)*4,water=(f.g-.5)*4,pave=(f.a-.5)*4,n=f.b;
@@ -74,6 +71,12 @@ half4 frag(Out i):SV_Target {
  river=lerp(_Foam.rgb,river,S(water+.13+wave,px));
  ground=lerp(ground,_Bank.rgb,S(water-.27,px));
  ground=lerp(ground,river,S(water,px));
+ // Na mapach Last Stand ziemia pod zamkiem należy do rasy. Misje kampanii tego nie włączają.
+ if(_TerrainOn>.5) {
+    half4 zone=SAMPLE_TEXTURE2D(_Realms,sampler_Realms,i.uv);
+    half dead=SAMPLE_TEXTURE2D(_Realm5,sampler_Realm5,i.uv).r;
+    ground=Realm(p,zone,dead,ground,road,water,wave,n,px);
+ }
  return half4(ground,1);
 }
 ENDHLSL

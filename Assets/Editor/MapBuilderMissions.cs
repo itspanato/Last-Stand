@@ -142,8 +142,10 @@ public static partial class MapBuilder
 
     // ── Obrazki ─────────────────────────────────────────────────────────
     [MenuItem("Last Stand/Kampania/Zrób obrazki misji i planszy świata")]
-    public static void MissionPictures()
+    public static void MissionPictures() => Pictures(true,false);
+    static void Pictures(bool missions,bool lands)
     {
+        string folder=missions?Missions:LandFolder;
         var pipeline=AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
         UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline=pipeline; QualitySettings.renderPipeline=pipeline;
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
@@ -163,7 +165,7 @@ public static partial class MapBuilder
         void Write(string name,Color32[] px,int w,int h,bool readable)
         {
             var t=new Texture2D(w,h,TextureFormat.RGB24,false); t.SetPixels32(px); t.Apply();
-            string path=Missions+"/"+name+".png"; File.WriteAllBytes(path,t.EncodeToPNG()); Object.DestroyImmediate(t);
+            string path=folder+"/"+name+".png"; File.WriteAllBytes(path,t.EncodeToPNG()); Object.DestroyImmediate(t);
             AssetDatabase.ImportAsset(path);
             var i=(TextureImporter)AssetImporter.GetAtPath(path);
             i.mipmapEnabled=false; i.isReadable=readable; i.npotScale=TextureImporterNPOTScale.None; i.maxTextureSize=2048; i.wrapMode=TextureWrapMode.Clamp;
@@ -193,6 +195,28 @@ public static partial class MapBuilder
             o.AddComponent<MeshFilter>().sharedMesh=art[name].mesh; var r=o.AddComponent<MeshRenderer>(); r.sharedMaterial=art[name].material;
             var b=new MaterialPropertyBlock(); b.SetVector("_Inst",new Vector4(team,0,0,0)); r.SetPropertyBlock(b);
         }
+        if(lands) foreach(var land in new[]{ Land.Crossroads,Land.Marsh,Land.Mountains })
+        {
+            bool old=land==Land.Crossroads;
+            var prefab=old?art.four.gameObject:AssetDatabase.LoadAssetAtPath<GameObject>(folder+"/Mapa-"+land+".prefab"); var soil=old?art.groundFour:AssetDatabase.LoadAssetAtPath<Material>(folder+"/Teren-"+land+".mat");
+            var set=Set(prefab,soil,false);
+            if(!old) Write("Minimapa-"+land,Shoot(90,Vector3.zero,TacticalMap.Span/2,192,192),192,192,true);
+            Object.DestroyImmediate(set);
+            set=Set(prefab,soil,true);
+            for(int t=0;t<4;t++)
+            {
+                Building(set.transform,"Zamek-II",Battle.X(t),Battle.Z(t),t);
+                for(int l=0;l<3;l++) Building(set.transform,"Koszary-I",Battle.GX(t,l),Battle.GZ(t,l),t);
+                var c=new Camp(t); Building(set.transform,"Oboz",c.TentX,c.TentZ,4);
+            }
+            Write("Podglad-"+land,Shoot(58,Vector3.zero,23,640,320),640,320,false);
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-shots")>=0)
+            {
+                cam.transform.position=Vector3.zero-cam.transform.forward*120; cam.orthographicSize=30; cam.aspect=16/9f; Shots.Save(cam,1920,1080,"mapa-"+land);
+            }
+            Object.DestroyImmediate(set);
+        }
+        if(!missions) { Object.DestroyImmediate(cam.gameObject); AssetDatabase.SaveAssets(); return; }
         foreach(var m in Campaign.Missions)
         {
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(Missions+"/Mapa-"+m.id+".prefab"); var soil=AssetDatabase.LoadAssetAtPath<Material>(Missions+"/Teren-"+m.id+".mat");

@@ -15,7 +15,8 @@ public partial class Battle
     public bool Ended => hp[0]<=0 || (hp[1]<=0 && !VillainLeft && (!four || (hp[2]<=0 && hp[3]<=0)));
 #endif
 
-    // Clockwise from the player's south-west corner. Lanes 0/1/2 = left/centre/right.
+    // The four corners of the map, clockwise from the south-west one. HomeX tells which side lives where.
+    // Lanes 0/1/2 = left/centre/right.
     public static float X(int t) => t<2 ? -19 : 19;
     public static float Z(int t) => t==0 || t==3 ? -19 : 19;
     public static int Destination(int team,int lane) => (team+lane+1)%4;
@@ -35,9 +36,10 @@ public partial class Battle
         u.entry=2-l;
         u.viaCenter=l==1;
         float offset=u.z, start=guards?4:8.5f;
-        u.x=X(t)+DX(t,l)*start-DZ(t,l)*offset;
-        u.z=Z(t)+DZ(t,l)*start+DX(t,l)*offset;
-        u.yaw=(float)(-System.Math.Atan2(DZ(t,l),DX(t,l))*57.29578);
+        float dx=WayX(t,l), dz=WayZ(t,l);
+        u.x=HomeX(t)+dx*start-dz*offset;
+        u.z=HomeZ(t)+dz*start+dx*offset;
+        u.yaw=(float)(-System.Math.Atan2(dz,dx)*57.29578);
     }
 
     // Visit each fallen corner before turning onto the next edge.
@@ -47,7 +49,7 @@ public partial class Battle
         gate=false;
         if(u.recall)
         {
-            x=X(u.team); z=Z(u.team);
+            x=HomeX(u.team); z=HomeZ(u.team);
             if(!AtHome(u)) return true;
             u.recall=false;
         }
@@ -59,7 +61,7 @@ public partial class Battle
             u.viaCenter=false;
         }
         int t=u.dest;
-        x=X(t); z=Z(t);
+        x=HomeX(t); z=HomeZ(t);
         if(hp[t]<=0)
         {
             if(Distance2(u,x,z)>4) return true;
@@ -76,13 +78,13 @@ public partial class Battle
             else
             {
                 u.entry=step==1 ? 2 : 0;
-                x=X(next); z=Z(next);
+                x=HomeX(next); z=HomeZ(next);
             }
             u.dest=next;
             return true;
         }
         gate=gateHp[Slot(t,u.entry)]>0;
-        if(gate) { x=GX(t,u.entry); z=GZ(t,u.entry); }
+        if(gate) { x=GateAtX(t,u.entry); z=GateAtZ(t,u.entry); }
         return false;
     }
 

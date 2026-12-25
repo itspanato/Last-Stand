@@ -25,7 +25,7 @@ public sealed class TacticalMap
     void Paint(Battle b,Camera camera,Campaign.Mission mission)
     {
         // Każda misja kampanii ma własne zdjęcie mapy.
-        var photo=mission!=null ? Tour.Picture("Minimapa-"+mission.id) : GameArt.Load().Icon("Minimapa");
+        var photo=mission!=null ? Tour.Picture("Minimapa-"+mission.id) : b.land!=Land.Crossroads ? Resources.Load<Texture2D>("Mapy/Minimapa-"+b.land) : GameArt.Load().Icon("Minimapa");
         if(texture==null || source!=photo)
         {
             source=photo;
@@ -38,6 +38,12 @@ public sealed class TacticalMap
         var burnt=new Color32(74,51,96,255);
         for(int t=0;t<b.Sides;t++) if(b.Infernal(t) && b.hp[t]>0) Dot(b.HomeX(t),b.HomeZ(t),Battle.TaintRadius*N/Span,burnt);
         foreach(var s in b.taints) Dot(s.x,s.z,Battle.CreepRadius*N/Span,burnt);
+        if(b.TideLeft>0)
+        {
+            var wave=new Color32(52,132,140,255);
+            if(b.TideAtCentre) Dot(0,0,Battle.TideCentre*N/Span,wave); else foreach(var c in b.camps) Dot(c.x,c.z,Battle.TideSide*N/Span,wave);
+        }
+        if(b.elapsed-b.SlideTime<4) foreach(var c in b.camps) Dot(c.x,c.z,Battle.SlideRadius*N/Span,Light);
         foreach(var f in b.units) Dot(f.x,f.z,2.6f,Ink);
         foreach(var f in b.units) Dot(f.x,f.z,1.9f,Skin.Side(f.team));
         for(int t=0;t<b.Sides;t++)

@@ -22,8 +22,8 @@ public partial class Battle
         for(int i=0;i<4;i++) hurt[i]=-30*MendRest;
     }
 
-    public float GateAtX(int t,int l) => four ? GX(t,l) : arena!=null ? (t==0 ? 1 : -1)*Roads.GateX(arena.roads,l) : t==0 ? -GateX : GateX;
-    public float GateAtZ(int t,int l) => four ? GZ(t,l) : arena!=null ? Roads.GateZ(arena.roads,l) : GateZ;
+    public float GateAtX(int t,int l) => four ? GX(Place(t),l) : arena!=null ? (t==0 ? 1 : -1)*Roads.GateX(arena.roads,l) : t==0 ? -GateX : GateX;
+    public float GateAtZ(int t,int l) => four ? GZ(Place(t),l) : arena!=null ? Roads.GateZ(arena.roads,l) : GateZ;
     // Reach of the mycelium grows with the barracks. Zero means there is none.
     public float CastleMycelium(int t) => economies!=null && Fungal(t) && hp[t]>0 ? 5+Spread(t) : 0;
     public float BarracksMycelium(int t,int l) => economies!=null && Fungal(t) && gateHp[Slot(t,l)]>0 ? 3+.5f*economies[t].Level(l)+Spread(t) : 0;

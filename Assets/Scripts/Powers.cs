@@ -54,7 +54,7 @@ public partial class Battle
     {
         int l=WardLine(t);
         if(arena!=null) return new Storm { race=races[t],team=t,x=HomeX(t),z=HomeZ(t),dx=(GateAtX(t,l)-HomeX(t))/Roads.Gate,dz=(GateAtZ(t,l)-HomeZ(t))/Roads.Gate };
-        return new Storm { race=races[t],team=t,x=HomeX(t),z=HomeZ(t),dx=four ? DX(t,l) : t==0 ? 1 : -1,dz=four ? DZ(t,l) : 0 };
+        return new Storm { race=races[t],team=t,x=HomeX(t),z=HomeZ(t),dx=four ? WayX(t,l) : t==0 ? 1 : -1,dz=four ? WayZ(t,l) : 0 };
     }
     public static bool Covers(Storm s,float x,float z)
     {

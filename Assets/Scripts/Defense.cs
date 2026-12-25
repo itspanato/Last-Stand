@@ -70,8 +70,8 @@ public partial class Battle
     public int RepairPower => (int)(Repair*System.Math.Max(.25f,1-Fatigue));
     public int TowerPower(int t) =>
         (int)((TowerDamage+4*economies[t].Tech(Upgrade.Ranged))*System.Math.Max(0,1-Fatigue));
-    public float HomeX(int t) => four ? X(t) : (t==0 ? -1 : 1)*(arena!=null ? Roads.Home : 14);
-    public float HomeZ(int t) => four ? Z(t) : 0;
+    public float HomeX(int t) => four ? X(Place(t)) : (t==0 ? -1 : 1)*(arena!=null ? Roads.Home : 14);
+    public float HomeZ(int t) => four ? Z(Place(t)) : 0;
     bool NearHome(int t,Fighter f) => Open ? Distance2(f,HomeX(t),HomeZ(t))<196 : (t==0 ? -f.x : f.x)>=7;
 
     void FireTowers()

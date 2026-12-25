@@ -9,6 +9,7 @@ public sealed partial class BattleHud
     {
         Setup(g);
         if(g.Tour.open) { TourScreen(); return; }
+        if(Lands) { LandScreen(); return; }
         Dim(.18f);
         float x=Mathf.Max(24,W*.06f);
         Skin.Icon(Skin.At(x+125,6,80,62),"Korona");
@@ -22,10 +23,10 @@ public sealed partial class BattleHud
             if(Skin.Key(LevelTab(i),on?Skin.Gold:Skin.Sand,out var tab) && !on) { g.Set((Level)i); return; }
             Skin.Text(tab,LevelNames[i],15.5f,Skin.Ink);
         }
-        if(Skin.Key(Skin.At(x,198,330,78),Skin.Green,out var face,20)) { g.Play(null,true); return; }
+        if(Skin.Key(Skin.At(x,198,330,78),Skin.Green,out var face,20)) { Lands=true; return; }
         Skin.Icon(Skin.In(face,8,3,64,64),Folk.Of(g.Race).Castle(3)+"-0");
         Skin.Bold(Skin.In(face,78,5,240,38),"Graj",32,Skin.White);
-        Skin.Text(Skin.In(face,78,43,240,22),"4 strony, 3 linie, 5 ras",15,Skin.Ink);
+        Skin.Text(Skin.In(face,78,43,240,22),"4 strony, 3 mapy, 5 ras",15,Skin.Ink);
         TourButton();
         if(g.Tour.open) return;
         Skin.Bold(Skin.At(x,282,330,24),"Pojedynek: wybierz styl rywala",15,Skin.White);

@@ -33,6 +33,8 @@ public sealed class ShotRunner : MonoBehaviour
         bool Want(string s) => only=="all" || only.Split(',').Contains(s);
         yield return null;
         var g=FindFirstObjectByType<Prototype>();
+        // Zdjęcia i klikanie liczą współrzędne od lewego dolnego narożnika. Miejsca startu mają osobny test.
+        g.Corner=0;
         if(Want("menu")) yield return Shot("01-menu",40);
         // -rasa grzyby robi te same zdjęcia drugą rasą.
         var race=Arg("-rasa","ludzie") switch { "grzyby"=>Race.Fungi, "kamienie"=>Race.Stones, "demony"=>Race.Demons, "nieumarli"=>Race.Undead, _=>Race.Humans };
@@ -231,6 +233,7 @@ public sealed class ShotRunner : MonoBehaviour
         }
         if(Want("klik")) yield return Clicks(g);
         if(only=="kampania") yield return Tours(g,race);
+        if(only=="mapy") yield return LandShots(g,race);
         Application.Quit();
     }
 
@@ -267,6 +270,10 @@ public sealed class ShotRunner : MonoBehaviour
         }
         yield return Click(BattleHud.LevelTab(0));
         yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f),198,330,78));
+        Expect("Graj otwiera wybór mapy",g.Hud.Lands && (bool)Get(g,"menu"));
+        yield return Click(BattleHud.LandBack); Expect("powrót z wyboru mapy",!g.Hud.Lands && (bool)Get(g,"menu"));
+        yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f),198,330,78));
+        yield return Click(BattleHud.LandCard(0));
         Expect("Graj na średnim",!(bool)Get(g,"menu") && g.Sim.Choosing && g.Sim.four && g.Sim.level==Level.Medium);
         g.Leave(); yield return null;
         yield return Click(BattleHud.LevelTab(1));
@@ -359,6 +366,76 @@ public sealed class ShotRunner : MonoBehaviour
         yield return Click(Skin.At(6+286-54,Skin.H-254+8,46,44)); Expect("zamknięcie karty",b.selected==null);
     }
 
+    // Nowe mapy: wybór, wszystkie narożniki startu, przypływ i lawina.
+    IEnumerator LandShots(Prototype g,Race race)
+    {
+        target=g;
+        g.Leave(); yield return null; yield return null;
+        yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f),198,330,78));
+        yield return Shot("90-wybor",20);
+        foreach(var land in new[]{ Land.Marsh,Land.Mountains })
+        {
+            if(!g.Hud.Lands) { g.Leave(); yield return null; yield return null; yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f),198,330,78)); }
+            yield return Click(BattleHud.LandCard((int)land));
+            Expect("mapa "+land,!(bool)Get(g,"menu") && g.Sim.land==land && g.Sim.Choosing);
+            g.Pick(race); Expect("mapa zostaje po zmianie rasy",g.Sim.land==land);
+            var b=g.Sim; string n=land==Land.Marsh?"91-bagna":"92-gory";
+            b.Choose(0,Races.Pick(race,Perk.Order)); g.Base(); yield return Shot(n+"-baza",60);
+            var p=new Commander(0,Opening.Army);
+            bool marsh=land==Land.Marsh;
+            void Until(System.Func<bool> stop) { for(int i=0;i<30*400 && !stop() && !b.Ended;i++) { if(i%30==0) p.Decide(b); b.Step(1/30f); } }
+            Until(()=>b.elapsed>150);
+            if(marsh)
+            {
+                Until(()=>b.TideAtCentre && b.TideWait>0 && b.TideWait<=3); g.Paused=true; g.Jump(Vector2.zero); yield return Shot(n+"-zapowiedz",60);
+                Until(()=>b.TideAtCentre && b.TideLeft>0 && b.TideLeft<=4); yield return Shot(n+"-srodek",40);
+                Expect("wojsko czeka na brzegu",b.units.Any(u=>u.state=="Czeka na odpływ"));
+                g.Overview(); Until(()=>!b.TideAtCentre && b.TideLeft>0 && b.TideLeft<=5); yield return Shot(n+"-boki",60);
+            }
+            else
+            {
+                Until(()=>b.SlideWait==2); g.Paused=true; var c=b.camps[0]; g.Jump(new Vector2(c.x+4,c.z)); yield return Shot(n+"-zapowiedz",60);
+                Until(()=>b.elapsed-b.SlideTime>=.35f && b.elapsed-b.SlideTime<1); yield return Shot(n+"-lawina",3);
+                Until(()=>b.elapsed-b.SlideTime>=1.5f); yield return Shot(n+"-snieg",3);
+                g.Overview(); yield return Shot(n+"-calosc",60);
+            }
+            g.Hud.OpenCamps(); yield return Shot(n+"-obozy",40);
+            g.Hud.Close();
+            for(int k=1;k<4;k++)
+            {
+                g.Corner=k; g.Restart(); b=g.Sim;
+                Expect("narożnik "+k+" na mapie "+land,b.land==land && b.turn==k);
+                b.Choose(0,Races.Pick(race,Perk.Order)); g.Base(); p=new Commander(0,Opening.Army); Advance(b,60,p);
+                for(int i=0;i<60;i++) yield return null;
+                var home=g.View.WorldToViewportPoint(new Vector3(b.HomeX(0),1,b.HomeZ(0)));
+                Expect("zamek na ekranie",home.x>.08f && home.x<.92f && home.y>.12f && home.y<.92f);
+                // Karta najbardziej z lewej prowadzi do koszar, które są na ekranie z lewej.
+                float left=g.View.WorldToViewportPoint(new Vector3(b.GateAtX(0,b.OnScreen(0,0)),0,b.GateAtZ(0,b.OnScreen(0,0)))).x, right=g.View.WorldToViewportPoint(new Vector3(b.GateAtX(0,b.OnScreen(0,2)),0,b.GateAtZ(0,b.OnScreen(0,2)))).x;
+                Expect("lewa linia po lewej",left<right);
+                if(marsh) yield return Shot("93-naroznik-"+k,5);
+                b.lane=b.OnScreen(0,0); g.Front(b.lane); g.Hud.OpenGate();
+                if(marsh) yield return Shot("93-naroznik-"+k+"-koszary",60);
+                g.Hud.Close();
+            }
+            g.Corner=0;
+        }
+        // Bez wymuszonego narożnika każdy mecz zaczyna się gdzie indziej niż poprzedni.
+        g.Corner=null;
+        int seen=0, last=-1; bool moved=true;
+        for(int i=0;i<16;i++) { g.Restart(); moved&=g.Sim.turn!=last; last=g.Sim.turn; seen|=1<<last; yield return null; }
+        Expect("losowe miejsce startu",moved && seen==15);
+        g.Corner=0;
+        // Płynność na nowych mapach przy pełnym wojsku.
+        QualitySettings.vSyncCount=0; Application.targetFrameRate=1000;
+        foreach(Land land in System.Enum.GetValues(typeof(Land)))
+        {
+            g.Play(null,true,land); g.Pick(race); var b=g.Sim; b.Choose(0,Races.Pick(race,Perk.Camps)); Advance(b,500,new Commander(0,Opening.Army)); g.Paused=false; g.Overview();
+            for(int i=0;i<60;i++) yield return null;
+            float t=Time.realtimeSinceStartup; int f=0; while(Time.realtimeSinceStartup-t<3) { f++; yield return null; }
+            Debug.Log($"TEMPO {land} {f/(Time.realtimeSinceStartup-t):0} FPS, jednostek {b.units.Count}, trójkątów {g.Field.Triangles}");
+        }
+    }
+
     // Cała kampania prawdziwym dotykiem: od menu przez scenkę, bitwę i wynik po odrodzenie. Zapis gracza wraca na miejsce.
     IEnumerator Tours(Prototype g,Race race)
     {
@@ -416,6 +493,8 @@ public sealed class ShotRunner : MonoBehaviour
             g.Embark(i,false);
             if(g.Scene!=null) { g.Scene.Tap(); for(int k=0;k<60;k++) yield return null; yield return Shot("92-scenka-"+path[i].id,20); g.Scene?.Skip(); yield return null; yield return null; }
             b=g.Sim; b.Choose(0,Races.Pick(race,Perk.Halberds)); p=new Commander(0,Opening.Army);
+            // Tu sprawdzamy ekrany, nie balans: bez ulepszeń ostatnia misja zwykle kończy się porażką.
+            b.hp[0]=99999;
             Advance(b,120,p); g.Paused=false; g.Overview(); g.Base(); yield return Shot("93-"+path[i].id,50);
             g.Overview(); yield return Shot("94-"+path[i].id+"-calosc",60);
             if(path[i].villain)

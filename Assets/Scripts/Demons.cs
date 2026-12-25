@@ -62,8 +62,8 @@ public partial class Battle
     // Each step adds 10% health and damage.
     public int PortalPower(int team) => 2*economies[team].Tech(Upgrade.Portal)+(Has(team,Perk.Gates) ? 8 : Has(team,Perk.Summoner) ? 4 : 0);
     // The same place as the tower of other races.
-    public float PortalX(int t) => arena!=null ? HomeX(t)*1.27f : four ? X(t)+(X(t)<0 ? -5.1f : 5.1f) : t==0 ? -18.6f : 18.6f;
-    public float PortalZ(int t) => four ? Z(t)+(Z(t)<0 ? -1.2f : 1.2f) : 2.6f;
+    public float PortalX(int t) => arena!=null ? HomeX(t)*1.27f : four ? HomeX(t)+(HomeX(t)<0 ? -5.1f : 5.1f) : t==0 ? -18.6f : 18.6f;
+    public float PortalZ(int t) => four ? HomeZ(t)+(HomeZ(t)<0 ? -1.2f : 1.2f) : 2.6f;
 
     void OpenPortals()
     {
@@ -195,7 +195,7 @@ public partial class Battle
         for(int i=0;i<3;i++)
         {
             float d=7+6*i;
-            taints.Add(new Taint { team=team,x=X(t)+DX(t,l)*d,z=Z(t)+DZ(t,l)*d });
+            taints.Add(new Taint { team=team,x=HomeX(t)+WayX(t,l)*d,z=HomeZ(t)+WayZ(t,l)*d });
         }
     }
 

@@ -135,9 +135,11 @@ public partial class Battle
     public readonly bool alternate;
     // How fast the rivals act. Both levels share one economy and one set of rules.
     public readonly Level level;
-    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null, Level level = Level.Advanced, Arena arena = null)
+    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null, Level level = Level.Advanced, Arena arena = null, Land land = Land.Crossroads, int turn = 0)
     {
         this.level=level;
+        this.land=four ? land : Land.Crossroads;
+        this.turn=four ? turn&3 : 0;
         this.arena=arena;
         if(arena!=null) pace=arena.pace;
         roads=Lay(arena);
@@ -204,6 +206,7 @@ public partial class Battle
         ResetUndead();
         ResetAuras();
         ResetPowers();
+        ResetLand();
         ResetVillain();
         for(int t=0;t<Sides;t++)
             for(int l=0;l<Lanes;l++) Spawn(t,false,l);
@@ -386,6 +389,7 @@ public partial class Battle
             BurnOut();
             BindPair();
             Powers();
+            Slide();
             if (ticks % 30 == 0)
             {
                 Fester();
@@ -398,6 +402,7 @@ public partial class Battle
         // Jednoczesne ataki: najpierw decyzje, potem straty i ruch.
         grid?.Rebuild(units);
         foreach (var u in units) Plan(u);
+        if (HighWater) foreach (var u in units) Ford(u);
         if(economies!=null) HeroRewards();
         for (int i = units.Count - 1; i >= 0; i--)
         {
@@ -498,7 +503,7 @@ public partial class Battle
             float d = dx * dx + dz * dz;
             // The monster guards the crossing and never leaves it.
             if (u.beast && u.team==Wild && v.x*v.x+v.z*v.z>BeastLeash*BeastLeash) continue;
-            bool urgent = defend && (Open ? Distance2(v,HomeX(u.team),HomeZ(u.team))<100 : Intruder(u.team,v));
+            bool urgent = defend && (Open ? Distance2(v,HomeX(u.team),HomeZ(u.team))<100 && Answers(Lanes,u.lane,Side(u.team,v)) : Intruder(u.team,v));
             if(four && !urgent && u.dest!=v.team && v.dest!=u.team &&
                 !(u.viaCenter || u.lane==1 && u.x*u.x+u.z*u.z<64) && !AtHome(v)) continue;
             // Neighbouring roads fight their own battles. They mix only at the castles and around the villain.

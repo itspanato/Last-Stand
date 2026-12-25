@@ -7,6 +7,11 @@ public sealed class Prototype : MonoBehaviour, IGame
     Battle sim, demo;
     Battlefield field, duel, board, land;
     string landId;
+    // Mapa i narożnik ostatniego meczu czterech stron. Co mecz gracz zaczyna gdzie indziej.
+    const string LandKey="game.land";
+    public Land Land { get; private set; }
+    int turn;
+    public int? Corner;
     // Kampania: zapisy, otwarty ekran i trwająca misja.
     public Tour Tour { get; private set; }
     public Scene.Player Scene { get; private set; }
@@ -53,6 +58,8 @@ public sealed class Prototype : MonoBehaviour, IGame
         Race=(Race)PlayerPrefs.GetInt(RaceKey,0);
         if(System.Array.IndexOf(Races.All,Race)<0) Race=Race.Humans;
         Level=PlayerPrefs.GetInt(LevelKey,(int)Level.Medium)==(int)Level.Advanced ? Level.Advanced : Level.Medium;
+        Land=(Land)Mathf.Clamp(PlayerPrefs.GetInt(LandKey,0),0,2);
+        turn=Random.Range(0,4);
         sim=new Battle(UnitProfile.Read());
         hud=new BattleHud();
         Tour=new Tour();
@@ -75,12 +82,19 @@ public sealed class Prototype : MonoBehaviour, IGame
         Look(new Vector3(-6,0,2));
     }
 
-    public void Play(Opening? opponent,bool four)
+    public void Play(Opening? opponent,bool four,Land land=Land.Crossroads)
     {
         // Rywale mają dwa zestawy perków i grają nimi na zmianę.
         Tour.mission=null;
         Tour.open=false;
-        Enter(Fresh(opponent,four,matches++),four ? board : duel ??= new Battlefield(),four || opponent.HasValue);
+        if(four)
+        {
+            Land=land;
+            PlayerPrefs.SetInt(LandKey,(int)land);
+            PlayerPrefs.Save();
+            turn=Corner ?? (turn+Random.Range(1,4))%4;
+        }
+        Enter(Fresh(opponent,four,matches++),!four ? duel ??= new Battlefield() : land==Land.Crossroads ? board : Ground(land.ToString(),"Mapy/",true),four || opponent.HasValue);
     }
     void Enter(Battle battle,Battlefield view,bool stopped)
     {
@@ -113,12 +127,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         var m=Tour.Path[mission];
         var save=Tour.Save;
         if(!Campaign.IsOpen(Tour.race,save,mission)) return;
-        if(landId!=m.id)
-        {
-            DropLand();
-            land=new Battlefield(false,Resources.Load<GameObject>("Kampania/Mapa-"+m.id).GetComponent<MapLayout>(),Resources.Load<Material>("Kampania/Teren-"+m.id));
-            landId=m.id;
-        }
+        Ground(m.id,"Kampania/",false);
         Tour.open=false;
         Tour.Begin(m);
         Enter(Campaign.Start(sim.stats,Tour.race,save,m,Level),land,true);
@@ -129,6 +138,15 @@ public sealed class Prototype : MonoBehaviour, IGame
         // Bliski kadr, a postaci trochę nad środkiem, żeby dymek ich nie zasłaniał.
         zoom=goal=3.9f;
         Look(new Vector3(Battlefield.StageX,0,Battlefield.RoadZ(sim,Battlefield.StageX)-.4f));
+    }
+    // Mapy misji i nowe mapy Last Stand wczytują się dopiero przed bitwą. W pamięci jest najwyżej jedna.
+    Battlefield Ground(string id,string folder,bool four)
+    {
+        if(landId==id) return land;
+        DropLand();
+        land=new Battlefield(four,Resources.Load<GameObject>(folder+"Mapa-"+id).GetComponent<MapLayout>(),Resources.Load<Material>(folder+"Teren-"+id));
+        landId=id;
+        return land;
     }
     void DropLand()
     {
@@ -166,7 +184,7 @@ public sealed class Prototype : MonoBehaviour, IGame
             sides[0]=Race;
             sides[1]=match%2==0 ? others[match/2%others.Length] : Race;
         }
-        return new Battle(sim.stats,opponent,four,match%2==0,sides,Level);
+        return new Battle(sim.stats,opponent,four,match%2==0,sides,Level,null,Land,turn);
     }
     // Zmiana rasy na ekranie perków: ten sam mecz, inna armia.
     public void Pick(Race race)
@@ -180,7 +198,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     }
     void OnDestroy() { hud?.Dispose(); board?.Release(); duel?.Release(); land?.Release(); }
     void OnApplicationQuit() { if(Tour?.mission!=null) Tour.Store(); }
-    public void Restart() { if(Tour.mission!=null) Embark(Tour.Index,false); else Play(sim.opponent,sim.four); }
+    public void Restart() { if(Tour.mission!=null) Embark(Tour.Index,false); else Play(sim.opponent,sim.four,sim.land); }
     public void Leave()
     {
         // Z misji wraca się na planszę świata.
@@ -237,18 +255,18 @@ public sealed class Prototype : MonoBehaviour, IGame
 #endif
     public void Base()
     {
-        if(sim.four) Fly(Battle.X(0)*.74f,Battle.Z(0)*.74f,Near);
+        if(sim.four) Fly(sim.HomeX(0)*.74f,sim.HomeZ(0)*.74f,Near);
         else if(sim.arena!=null) Fly(-Roads.Home+6,0,Near);
         else Fly(-8,1,10);
     }
     public void Rival(int t)
     {
         // Szuflada zasłania prawą stronę, więc cel ląduje na lewo od środka.
-        if(sim.four) Fly(Battle.X(t)*.9f+5,Battle.Z(t)*.88f,Near); else if(sim.arena!=null) Fly(Roads.Home,0,Near); else Fly(12,1,10);
+        if(sim.four) Fly(sim.HomeX(t)*.9f+5,sim.HomeZ(t)*.88f,Near); else if(sim.arena!=null) Fly(Roads.Home,0,Near); else Fly(12,1,10);
     }
     public void Front(int l)
     {
-        if(sim.four) Fly((Battle.X(0)+Battle.GX(0,l))*.5f+5,(Battle.Z(0)+Battle.GZ(0,l))*.5f+1,11); else if(sim.arena!=null) Fly(sim.GateAtX(0,l)+5,sim.GateAtZ(0,l)*.8f,11); else Fly(-6,1,10);
+        if(sim.four) Fly((sim.HomeX(0)+sim.GateAtX(0,l))*.5f+5,(sim.HomeZ(0)+sim.GateAtZ(0,l))*.5f+1,11); else if(sim.arena!=null) Fly(sim.GateAtX(0,l)+5,sim.GateAtZ(0,l)*.8f,11); else Fly(-6,1,10);
     }
     public void CampAt(int i) => Fly(sim.camps[i].TentX*.96f+5,sim.camps[i].TentZ*.96f,11);
     public void HeroView(bool twin=false) { var f=sim.heroes[twin?4:0]?.Body; if(f!=null) Fly(f.x,f.z,9); }
@@ -362,6 +380,7 @@ public sealed class Prototype : MonoBehaviour, IGame
                 if(Input.GetKeyDown(KeyCode.Escape)) { if(Tour.page==Tour.Page.Races) CloseTour(); else Tour.Show(Tour.page==Tour.Page.Map?Tour.Page.Races:Tour.Page.Map); }
                 return;
             }
+            if(hud.Lands && Input.GetKeyDown(KeyCode.Escape)) hud.Lands=false;
             Run(demo,1);
             if(demo.Ended || demo.elapsed>420) StartDemo();
             float t=Time.unscaledTime*.05f;

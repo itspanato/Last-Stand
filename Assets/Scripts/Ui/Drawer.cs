@@ -182,7 +182,7 @@ public sealed partial class BattleHud
     }
 
     // Zakładki linii dzielą między siebie całą szerokość szuflady.
-    Rect LaneTab(int l,float y) { float w=(351-3*(b.Lanes-1f))/b.Lanes; return D(10+l*(w+3),y,w,44); }
+    Rect LaneTab(int l,float y) { float w=(351-3*(b.Lanes-1f))/b.Lanes; return D(10+b.OnScreen(0,l)*(w+3),y,w,44); }
     void LaneTabs(float y)
     {
         if(!b.Open) return;
@@ -372,7 +372,7 @@ public sealed partial class BattleHud
             if(Skin.Tap(r,out bool down)) game.CampAt(i);
             Skin.Card(r,down?Skin.Shade:Skin.Sand);
             Skin.Icon(Skin.In(r,8,1,56,56),"Oboz-"+(c.Owner<0?4:c.Owner));
-            Skin.Text(Skin.In(r,80,5,170,26),Places[i],18,Skin.Ink,TextAnchor.MiddleLeft);
+            Skin.Text(Skin.In(r,80,5,170,26),Places[b.Place(i)],18,Skin.Ink,TextAnchor.MiddleLeft);
             Skin.Text(Skin.In(r,80,30,170,22),c.Contested?"Trwa walka":c.Challenger>=0?"Przejmują: "+Teams[c.Challenger].ToLower():c.Owner<0?"Wolny":Teams[c.Owner],14,Soft,TextAnchor.MiddleLeft);
             if(c.Challenger>=0) Skin.Bar(Skin.In(r,250,22,90,14),c.Progress/(float)Camp.CaptureTicks,Skin.Side(c.Challenger));
             else if(c.Owner>=0) Skin.Text(Skin.In(r,244,0,100,58),$"+{b.CampPay(c.Owner)}/s",18,new Color32(176,104,20,255));

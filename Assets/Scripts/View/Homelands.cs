@@ -7,7 +7,7 @@ public sealed class Homelands
     const int Width=(int)GameArt.Width*2, Height=(int)GameArt.Depth*2;
     // Cztery pierwsze rasy mieszczą się w kanałach RGBA, piąta ma osobną maskę.
     readonly Texture2D mask, fifth;
-    readonly bool four;
+    readonly bool four, tight;
     public readonly MaterialPropertyBlock ground=new MaterialPropertyBlock();
 
     public readonly struct Zone
@@ -17,7 +17,8 @@ public sealed class Homelands
         public Zone(int team,float weight) { this.team=team; this.weight=weight; }
     }
 
-    public static Zone At(bool four,float x,float z)
+    // Na mapach z własnym podłożem (tight) kraina rasy kończy się bliżej zamku, żeby bagno i góry było widać.
+    public static Zone At(bool four,float x,float z,bool tight=false)
     {
         int team=four ? (x<0 ? (z<0?0:1) : (z<0?3:2)) : (x<0?0:1);
         float dx=x-(four?Battle.X(team):team==0?-14:14), dz=four?z-Battle.Z(team):z;
@@ -28,7 +29,7 @@ public sealed class Homelands
         float ripple=(Mathf.PerlinNoise(x*.16f+35,z*.16f+48)-.5f)*4.5f
                     +(Mathf.PerlinNoise(x*.54f+73,z*.54f+31)-.5f)*1.6f;
         float belt=Mathf.Sqrt(dx*dx+dz*dz)+ripple;
-        float far=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(17,26,belt));
+        float far=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(tight?9:17,tight?16:26,belt));
         float plaza=Mathf.SmoothStep(0,1,Mathf.InverseLerp(clear,clear+4,center));
         // W pojedynku rzeka jest granicą. Powyżej i poniżej mostu
         // przebarwiają się oba brzegi aż po środek nurtu.
@@ -59,9 +60,10 @@ public sealed class Homelands
         return new GameArt.Model { name=mesh.name,mesh=mesh,material=source.material };
     }
 
-    public Homelands(bool four)
+    public Homelands(bool four,bool tight=false)
     {
         this.four=four;
+        this.tight=tight;
         mask=new Texture2D(Width,Height,TextureFormat.RGBA32,false,true) {
             name="Krainy",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear,hideFlags=HideFlags.DontSave
         };
@@ -89,7 +91,7 @@ public sealed class Homelands
         for(int j=0;j<Height;j++)
         for(int i=0;i<Width;i++)
         {
-            var zone=At(four,(i+.5f-Width*.5f)*.5f,(j+.5f-Height*.5f)*.5f);
+            var zone=At(four,(i+.5f-Width*.5f)*.5f,(j+.5f-Height*.5f)*.5f,tight);
             var pixel=new Color32();
             int race=(int)races[zone.team];
             byte weight=(byte)Mathf.RoundToInt(255*zone.weight);
