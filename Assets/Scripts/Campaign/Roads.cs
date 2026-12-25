@@ -22,6 +22,8 @@ public sealed class Arena
     public Perk perk=Perk.Banner;
     // After the castle falls the villain comes out of the ruins. He has to be beaten as well.
     public bool villain;
+    // The rival of the lesson only sends waves: no purchases, no spells, no hero.
+    public bool calm;
     public int villainHealth=100, villainAttack=100;
 }
 

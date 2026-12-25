@@ -10,6 +10,7 @@ public sealed partial class BattleHud
         Setup(g);
         if(g.Tour.open) { TourScreen(); return; }
         if(Lands) { LandScreen(); return; }
+        if(g.Welcome) { Invite(); return; }
         Dim(.18f);
         float x=Mathf.Max(24,W*.06f);
         Skin.Icon(Skin.At(x+125,6,80,62),"Korona");
@@ -29,6 +30,8 @@ public sealed partial class BattleHud
         Skin.Text(Skin.In(face,78,43,240,22),"4 strony, 3 mapy, 5 ras",15,Skin.Ink);
         TourButton();
         if(g.Tour.open) return;
+        LessonButton();
+        if(g.Teaching) return;
         Skin.Bold(Skin.At(x,282,330,24),"Pojedynek: wybierz styl rywala",15,Skin.White);
         string[] icons={ "Targ","Wrecz","Magia" };
         for(int i=0;i<3;i++)
@@ -47,8 +50,8 @@ public sealed partial class BattleHud
     {
         Dim(.55f);
         float x=(W-836)/2;
-        Skin.Bold(Skin.At(x,4,156,46),again?"Drugi perk":T.mission!=null?"Wybierz perk":"Rasa i perk",23,Skin.Gold,TextAnchor.MiddleLeft);
-        for(int i=0;i<(again || T.mission!=null?0:Races.Count);i++)
+        Skin.Bold(Skin.At(x,4,156,46),again?"Drugi perk":T.mission!=null || game.Teaching?"Wybierz perk":"Rasa i perk",23,Skin.Gold,TextAnchor.MiddleLeft);
+        for(int i=0;i<(again || T.mission!=null || game.Teaching?0:Races.Count);i++)
         {
             var race=(Race)i;
             var tab=RaceTab(i);
@@ -59,7 +62,8 @@ public sealed partial class BattleHud
         }
         if(!again && T.mission!=null) Skin.Bold(Skin.At(x+170,4,520,46),T.mission.name,22,Skin.White);
         var folk=Mine;
-        Skin.Bold(Skin.At(x,53,836,22),again?"Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.":folk.motto,15,Skin.White);
+        if(!again && game.Teaching) Skin.Bold(Skin.At(x+160,4,546,46),"Perk to premia na całą bitwę",22,Skin.White);
+        Skin.Bold(Skin.At(x,53,836,22),!again && game.Teaching?"Na początek polecam kartę w złotej ramce, ale możesz wybrać inną.":again?"Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.":folk.motto,15,Skin.White);
         if(again) { if(Skin.Button(Skin.At(x+696,6,140,46),"Później",Skin.Sand)) { EndSecond(); return; } }
         else if(Skin.Button(Skin.At(x+716,8,120,44),T.mission!=null?"Mapa":"Menu",Skin.Sand)) { game.Menu(); return; }
         for(int i=0;i<6;i++)
@@ -82,6 +86,7 @@ public sealed partial class BattleHud
             Skin.Text(Skin.In(r,116,84,152,34),open?"Najmocniejszy: "+folk.phases[i]:mine?"Już go masz":"Tylko na 4 strony",12,Soft,TextAnchor.UpperLeft);
             Skin.Text(Skin.In(r,14,122,252,r.height/Skin.U-126),folk.effects[i],15,Skin.Ink,TextAnchor.UpperLeft,true);
             if(!open) Skin.Fill(r,new Color(.2f,.15f,.1f,.45f),16);
+            if(game.Teaching && !again && i==1) Skin.Frame(Skin.Grow(r,1+2*(.5f+.5f*Mathf.Sin(Time.unscaledTime*6))),Skin.Gold,4,17);
             if(!hit || !open) continue;
             if(!again) { b.Choose(0,perk); game.Base(); return; }
             if(b.ChooseSecond(0,perk)) Say("Drugi perk: "+folk.perks[i],Skin.Gold);

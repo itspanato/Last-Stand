@@ -13,6 +13,8 @@ public static class Skin
 
     // Obszar panelu, który leży nad rysowanymi teraz przyciskami i zabiera im dotyk.
     public static Rect Cover;
+    // Samouczek: dotyk działa tylko w tym polu. Null oznacza cały ekran.
+    public static Rect? Only;
     public static float U=1;
     public static float W, H;
     static Vector2 origin;
@@ -26,6 +28,7 @@ public static class Skin
         U=Mathf.Min(safe.height/480f,safe.width/853f);
         W=safe.width/U; H=safe.height/U;
         Cover=default;
+        Only=null;
         origin=new Vector2(safe.x,Screen.height-safe.yMax);
         style ??= new GUIStyle { font=Resources.Load<Font>("Roboto-Black"),wordWrap=false,clipping=TextClipping.Overflow,richText=false };
         if(Event.current.type==EventType.Repaint && zoneFrame!=Time.frameCount)
@@ -39,6 +42,7 @@ public static class Skin
     // Punkt w układzie Input.mousePosition.
     public static bool Blocks(Vector2 p)
     {
+        if(Only!=null) return true;
         p.y=Screen.height-p.y;
         foreach(var r in zones) if(r.Contains(p)) return true;
         foreach(var r in next) if(r.Contains(p)) return true;
@@ -122,7 +126,7 @@ public static class Skin
     {
         int id=GUIUtility.GetControlID(FocusType.Passive);
         var e=Event.current;
-        bool inside=r.Contains(e.mousePosition) && !Cover.Contains(e.mousePosition);
+        bool inside=r.Contains(e.mousePosition) && !Cover.Contains(e.mousePosition) && (Only==null || Only.Value.Contains(e.mousePosition));
         Zone(r);
         down=GUIUtility.hotControl==id && inside;
         if(!GUI.enabled) return false;

@@ -15,6 +15,10 @@ public sealed class Prototype : MonoBehaviour, IGame
     // Kampania: zapisy, otwarty ekran i trwająca misja.
     public Tour Tour { get; private set; }
     public Scene.Player Scene { get; private set; }
+    // Samouczek. Welcome znika, gdy gracz raz go zacznie, skończy albo pominie.
+    const string LessonKey="game.lesson";
+    public bool Welcome { get; set; }
+    public bool Teaching { get; private set; }
     BattleHud hud;
     Camera cam;
     Vector3 focus, target, last;
@@ -60,6 +64,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         Level=PlayerPrefs.GetInt(LevelKey,(int)Level.Medium)==(int)Level.Advanced ? Level.Advanced : Level.Medium;
         Land=(Land)Mathf.Clamp(PlayerPrefs.GetInt(LandKey,0),0,2);
         turn=Random.Range(0,4);
+        Welcome=PlayerPrefs.GetInt(LessonKey,0)==0;
         sim=new Battle(UnitProfile.Read());
         hud=new BattleHud();
         Tour=new Tour();
@@ -100,6 +105,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     {
         sim=battle;
         demo=null;
+        Teaching=false;
         Scene=null;
         field=view;
         field.cast=null;
@@ -117,6 +123,23 @@ public sealed class Prototype : MonoBehaviour, IGame
         zoom=goal=sim.four?18:sim.arena!=null?Far:Mathf.Clamp(20/cam.aspect,8,14);
         Look(sim.four?Vector3.zero:new Vector3(0,0,1));
     }
+
+    // ── Samouczek ───────────────────────────────────────────────────────
+    public void Learn()
+    {
+        Tour.mission=null;
+        Tour.open=false;
+        Enter(Lesson.Start(sim.stats),Ground(Lesson.Ground.id,"Kampania/",false),true);
+        Teaching=true;
+    }
+    public void Decline()
+    {
+        Welcome=false;
+        PlayerPrefs.SetInt(LessonKey,1);
+        PlayerPrefs.Save();
+    }
+    // Koniec lekcji: do menu albo od razu do wyboru mapy.
+    public void Graduate(bool play) { Leave(); hud.Lands=play; }
 
     // ── Kampania ────────────────────────────────────────────────────────
     public void OpenTour() { Tour.open=true; Tour.Show(Tour.Page.Races); }
@@ -189,7 +212,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     // Zmiana rasy na ekranie perków: ten sam mecz, inna armia.
     public void Pick(Race race)
     {
-        if(!sim.Choosing || Tour.mission!=null) return;
+        if(!sim.Choosing || Tour.mission!=null || Teaching) return;
         Race=race;
         PlayerPrefs.SetInt(RaceKey,(int)race);
         PlayerPrefs.Save();
@@ -198,11 +221,12 @@ public sealed class Prototype : MonoBehaviour, IGame
     }
     void OnDestroy() { hud?.Dispose(); board?.Release(); duel?.Release(); land?.Release(); }
     void OnApplicationQuit() { if(Tour?.mission!=null) Tour.Store(); }
-    public void Restart() { if(Tour.mission!=null) Embark(Tour.Index,false); else Play(sim.opponent,sim.four,sim.land); }
+    public void Restart() { if(Teaching) Learn(); else if(Tour.mission!=null) Embark(Tour.Index,false); else Play(sim.opponent,sim.four,sim.land); }
     public void Leave()
     {
         // Z misji wraca się na planszę świata.
         if(Tour.mission!=null) Tour.Finish();
+        if(Teaching) { Teaching=false; Decline(); }
         Scene=null;
         menu=true; confirmExit=false; hud.Dispose(); hud=new BattleHud(); field=board; DropLand(); StartDemo();
     }

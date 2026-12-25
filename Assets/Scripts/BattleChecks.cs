@@ -7,6 +7,7 @@ public static class BattleChecks
         CheckEconomy();
         CampaignChecks.Run();
         LandChecks.Run();
+        LessonChecks.Run();
         CheckDefense();
         CheckFronts();
         CheckCommanders();

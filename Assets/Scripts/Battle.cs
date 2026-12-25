@@ -450,7 +450,7 @@ public partial class Battle
             SendLevies();
         }
         if(arena!=null) Haunt();
-        if(economies!=null && ticks%30==0)
+        if(economies!=null && ticks%30==0 && arena?.calm!=true)
             for(int t=1;t<Sides;t++)
             {
                 AutoCast(t);
@@ -680,8 +680,12 @@ public partial class Battle
         if (team!=Wild) Creep(team,slot);
     }
 
+    public const int LessonHold = 210;
+    public static int LessonFloor = 75;
     void HitCastle(int team,int enemy,int damage)
     {
+        // The lesson ends only after its last topic: until then the rival castle keeps this percent of its health.
+        if (enemy==1 && arena?.calm==true && magic[0].Second==Perk.None && elapsed<LessonHold) damage = Math.Min(damage, Math.Max(0, hp[1]-CastleMax(1)*LessonFloor/100));
         int loss = Math.Min(hp[enemy], damage);
         dealt[team] += immortal ? damage : loss;
         if (immortal) return;
