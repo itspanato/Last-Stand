@@ -10,16 +10,32 @@ using UnityEditor.Build.Reporting;
 public static class PrototypeBuild
 {
     [MenuItem("Last Stand/Build test APK")]
-    public static void Build()
+    public static void Build() => BuildPlayer(false);
+
+    [MenuItem("Last Stand/Build APK krain jako osobną grę")]
+    public static void BuildRealms()
+    {
+        var target=NamedBuildTarget.Android;
+        string name=PlayerSettings.productName, id=PlayerSettings.GetApplicationIdentifier(target);
+        try { BuildPlayer(true); }
+        finally
+        {
+            PlayerSettings.productName=name;
+            PlayerSettings.SetApplicationIdentifier(target,id);
+        }
+    }
+
+    static void BuildPlayer(bool preview)
     {
         BattleChecks.Run();
+        HomelandChecks.Validate();
         Debug.Log("Battle checks passed");
         var android = NamedBuildTarget.Android;
-        PlayerSettings.SetApplicationIdentifier(android,"com.laststand.game");
-        PlayerSettings.productName = "Last Stand";
+        PlayerSettings.SetApplicationIdentifier(android,preview?"com.laststand.krainy":"com.laststand.game");
+        PlayerSettings.productName = preview?"Last Stand Krainy":"Last Stand";
         PlayerSettings.companyName = "Last Stand";
-        PlayerSettings.bundleVersion = "0.7.1";
-        PlayerSettings.Android.bundleVersionCode = 71;
+        PlayerSettings.bundleVersion = "0.8.0";
+        PlayerSettings.Android.bundleVersionCode = 80;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
@@ -61,8 +77,10 @@ public static class PrototypeBuild
         EditorBuildSettings.scenes = new[]{new EditorBuildSettingsScene(path,true)};
         AssetDatabase.SaveAssets();
         if (Application.isBatchMode) CheckScene();
-        Directory.CreateDirectory("../Builds");
-        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath("../Builds/LastStand-0.7.1.apk"),BuildTarget.Android, BuildOptions.None);
+        string folder=preview?"../Builds/Krainy":"../Builds";
+        Directory.CreateDirectory(folder);
+        string packageName="LastStand-"+PlayerSettings.bundleVersion+(preview?"-krainy":"")+".apk";
+        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath(Path.Combine(folder,packageName)),BuildTarget.Android, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
     }
 

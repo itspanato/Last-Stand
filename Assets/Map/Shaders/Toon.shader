@@ -5,7 +5,7 @@ Shader "LastStand/Toon" {
 Properties {
  [NoScaleOffset] _Palette("Paleta",2D)="white"{}
  [NoScaleOffset] _Anim("Kości",2D)="black"{}
- _Inst("Drużyna, klatka, błysk, -",Vector)=(4,0,0,0)
+ _Inst("Drużyna, klatka, błysk, kraina",Vector)=(4,0,0,0)
 }
 SubShader {
 Tags { "RenderType"="Opaque" "Queue"="Geometry" "RenderPipeline"="UniversalPipeline" }
@@ -25,7 +25,7 @@ UNITY_INSTANCING_BUFFER_START(Props)
 UNITY_DEFINE_INSTANCED_PROP(float4,_Inst)
 UNITY_INSTANCING_BUFFER_END(Props)
 struct In { float3 pos:POSITION; float3 normal:NORMAL; float4 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-struct Out { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; nointerpolation half3 look:TEXCOORD1; };
+struct Out { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; nointerpolation float4 look:TEXCOORD1; };
 Out vert(In v){
  Out o; UNITY_SETUP_INSTANCE_ID(v);
  float4 inst=UNITY_ACCESS_INSTANCED_PROP(Props,_Inst);
@@ -44,12 +44,25 @@ Out vert(In v){
  w+=n*clamp(_LS_Ink*1.15,ink,ink*2.6)*step(1e-5,ink);
  o.pos=TransformWorldToHClip(w); o.normal=n;
  float k=v.uv.x<.5?inst.x:v.uv.x+4;
- o.look=half3(k,v.uv.w,inst.z); return o;
+ o.look=float4(k,v.uv.w,inst.z,inst.w); return o;
 }
 half4 frag(Out i):SV_Target {
  if(i.look.y>.5) return half4(.024,.0103,.0052,1);
  float d=dot(normalize(i.normal),normalize(float3(-.5,.78,-.42)));
  half3 rgb=_Palette.Load(int3((int)(i.look.x+.5),d>.62?2:(d>-.08?1:0),0)).rgb;
+ #ifndef _BONES
+ // Wspólny materiał dekoracji. Kolory drużyny i sylwetki żołnierzy pozostają bez zmian.
+ if(i.look.w>0 && i.look.x>=4.5) {
+    half l=dot(rgb,half3(.24,.64,.12));
+    half3 tint;
+    if(i.look.w<1) tint=rgb*half3(1.09,.92,.78)+half3(.026,.012,.003);
+    else if(i.look.w<2) tint=rgb*half3(.46,.79,.78)+l*half3(.03,.08,.28);
+    else if(i.look.w<3) tint=rgb*half3(.29,.32,.49)+l*half3(.44,.55,.72);
+    else if(i.look.w>=4) tint=l*half3(.6,.57,.52)+rgb*half3(.2,.17,.22);
+    else tint=half3(.025,.013,.022)+l*half3(.43,.17,.13)+rgb*half3(.15,.024,.016);
+    rgb=lerp(rgb,tint,frac(i.look.w));
+ }
+ #endif
  return half4(lerp(rgb,half3(1,.95,.82),i.look.z),1);
 }
 ENDHLSL

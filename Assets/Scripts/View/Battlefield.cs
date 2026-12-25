@@ -24,7 +24,7 @@ public sealed class Battlefield
     public static readonly Vector3 BarracksCenter=new Vector3(-Battle.GateX,1,Battle.GateZ+1.15f);
     const float Size=.82f, Stride=1.15f, Altitude=1.35f, Guard=24;
 
-    struct Prop { public GameArt.Model model; public GameArt.Model[] other; public Matrix4x4 matrix; public Vector3 at; public float reach,shadow; public int team; }
+    struct Prop { public GameArt.Model model; public GameArt.Model[] other; public Homelands.Zone zone; public Matrix4x4 matrix; public Vector3 at; public float reach,shadow; public int team; }
     sealed class View
     {
         public Vector3 from,to;
@@ -35,6 +35,8 @@ public sealed class Battlefield
 
     readonly GameArt art;
     readonly bool four;
+    readonly Homelands lands;
+    bool repaint=true;
     readonly Stage scenery, stage;
     readonly Brush marks, overlay;
     readonly List<Prop> props=new List<Prop>(), sails=new List<Prop>();
@@ -58,6 +60,11 @@ public sealed class Battlefield
     int stamp;
 
     public void ShowMap(bool active) => shown=active;
+    public void Release()
+    {
+        lands.Release();
+        if(Application.isPlaying) Object.Destroy(graves.mesh); else Object.DestroyImmediate(graves.mesh);
+    }
     // Nowa bitwa na tej samej mapie.
     public void Snap()
     {
@@ -71,6 +78,7 @@ public sealed class Battlefield
     public Battlefield(bool four=false)
     {
         this.four=four;
+        lands=new Homelands(four);
         art=GameArt.Load();
         if(!art) throw new System.Exception("Brak Resources/GameArt.asset: uruchom Last Stand › Assety › Importuj modele");
         scenery=new Stage(art); stage=new Stage(art);
@@ -86,12 +94,12 @@ public sealed class Battlefield
         }
         for(int i=0;i<4;i++) { keep[i]=new Building(); camp[i]=new Building(); }
         for(int i=0;i<12;i++) barracks[i]=new Building();
-        tent=art["Oboz"]; arrow=art["Strzala"]; orb=art["Kula-Magii"]; coin=art["Ikona-Zloto"]; sprout=art["Zarodnik"]; mycelium=art["Grzybnia"]; spit=art["Pocisk-Jad"];
+        tent=art["Oboz"]; arrow=art["Strzala"]; orb=art["Kula-Magii"]; coin=art["Ikona-Zloto"]; sprout=art["Zarodnik"]; mycelium=Homelands.Cover(art["Grzybnia"],true); spit=art["Pocisk-Jad"];
         heart=art["Krag-Serce"]; menhir=art["Wieza-Krag"]; pebble=art["Pocisk-Runa"];
         // Wieże i chaty przy zamku należą do rasy strony. Kolejność jak w Race.
         GameArt.Model[] towers={ art["Wieza"],art["Wieza-Grzyby"],menhir,art["Portal-Demony"],art["Dzwonnica-Nieumarli"] }, huts={ null,art["Chata-Grzyby"],art["Chata-Krag"],art["Chata-Demony"],art["Chata-Nieumarli"] };
-        graves=art["Ziemia-Nieumarli"]; bones=art["Kosci"]; bell=art["Dzwon-Nieumarli"]; wisp=art["Pocisk-Widmo"]; tomb=art["Nagrobek"];
-        fireball=art["Pocisk-Ogien"]; land=art["Ziemia-Demony"]; patch=art["Plama-Demony"]; sign=art["Znak-Demony"];
+        graves=Homelands.Standing(art["Ziemia-Nieumarli"]); bones=art["Kosci"]; bell=art["Dzwon-Nieumarli"]; wisp=art["Pocisk-Widmo"]; tomb=art["Nagrobek"];
+        fireball=art["Pocisk-Ogien"]; land=Homelands.Cover(art["Ziemia-Demony"],false); patch=Homelands.Cover(art["Plama-Demony"],false); sign=art["Znak-Demony"];
 
         var byMesh=new Dictionary<Mesh,GameArt.Model>();
         foreach(var m in art.models) byMesh[m.mesh]=m;
@@ -103,7 +111,7 @@ public sealed class Battlefield
                 byMesh[mesh]=model=new GameArt.Model { name=mesh.name,mesh=mesh,material=p.GetComponent<MeshRenderer>().sharedMaterial };
             var matrix=p.transform.localToWorldMatrix;
             float size=matrix.lossyScale.x;
-            var prop=new Prop { model=model,other=p.team<0?null:model.name=="Wieza"?towers:model.name.StartsWith("Chata")?huts:null,matrix=matrix,at=p.transform.position,reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
+            var prop=new Prop { model=model,other=p.team<0?null:model.name=="Wieza"?towers:model.name.StartsWith("Chata")?huts:null,matrix=matrix,at=p.transform.position,zone=Homelands.At(four,matrix.m03,matrix.m23),reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
             if(p.team>=0 && model.name=="Wieza") belfry[p.team]=matrix;
             (model.name=="Mlyn-Smigla"?sails:props).Add(prop);
         }
@@ -131,11 +139,17 @@ public sealed class Battlefield
         for(int t=0;t<b.Sides;t++)
         {
             int own=b.hp[t]>0?t:4;
-            if(owners[t]!=own || folk[t]!=b.races[t]) { owners[t]=own; folk[t]=b.races[t]; stale=true; }
+            if(owners[t]!=own) { owners[t]=own; stale=true; }
+            if(folk[t]!=b.races[t]) { folk[t]=b.races[t]; stale=repaint=true; }
         }
+        if(repaint) { lands.Paint(folk); repaint=false; }
         Scenery(view);
         foreach(var s in sails)
-            if(Sees(view,s.at,s.reach)) stage.Draw(s.model,s.matrix*Matrix4x4.Rotate(Quaternion.Euler(0,0,clock*24)));
+            if(Sees(view,s.at,s.reach))
+            {
+                Homelands.Variant(art,s.model,folk[s.zone.team],s.zone,s.at,out float tint);
+                stage.Draw(s.model,s.matrix*Matrix4x4.Rotate(Quaternion.Euler(0,0,clock*24)),tint:tint);
+            }
         Hell(b,right,up,view);
         Graveyard(b,right,up,view);
         Buildings(b,right,up,view);
@@ -148,7 +162,7 @@ public sealed class Battlefield
         Dooms(b,right,up,view);
         Lair(b,right,up,view);
         Impacts(b,right,up);
-        Graphics.RenderMesh(new RenderParams(four?art.groundFour:art.groundDuel) { worldBounds=new Bounds(Vector3.zero,Vector3.one*400) },art.ground,0,Matrix4x4.identity);
+        Graphics.RenderMesh(new RenderParams(four?art.groundFour:art.groundDuel) { matProps=lands.ground,worldBounds=new Bounds(Vector3.zero,Vector3.one*400) },art.ground,0,Matrix4x4.identity);
         scenery.Render(); stage.Render(); marks.Render(); overlay.Render();
     }
 
@@ -165,8 +179,10 @@ public sealed class Battlefield
         foreach(var p in props)
         {
             if(!Sees(view,p.at,p.reach)) continue;
-            scenery.Draw(p.other?[(int)folk[p.team]]??p.model,p.matrix,p.team<0?4:owners[p.team]);
-            if(p.shadow>0) scenery.Shadow(p.at.x,p.at.z,p.shadow);
+            Race race=folk[p.team<0?p.zone.team:p.team];
+            var model=Homelands.Variant(art,p.model,race,p.zone,p.at,out float tint);
+            scenery.Draw(p.other?[(int)race]??model,p.matrix,p.team<0?4:owners[p.team],tint:tint);
+            if(p.shadow>0) scenery.Shadow(p.at.x,p.at.z,p.shadow,softness:p.zone.weight);
         }
     }
 
@@ -190,7 +206,7 @@ public sealed class Battlefield
     void Place(GameArt.Model m,float x,float z,int team,float scale,float shadow)
     {
         stage.Draw(m,Matrix4x4.TRS(new Vector3(x,0,z),Quaternion.identity,new Vector3(2-scale,scale,2-scale)),team);
-        stage.Shadow(x,z,shadow);
+        stage.Shadow(x,z,shadow,softness:1);
     }
     // Grzybnia wrasta w ziemię wokół żywych budynków. Rozrasta się i zanika powoli.
     void Mycelium(int slot,float x,float z,float reach,in Rect view)
@@ -291,6 +307,8 @@ public sealed class Battlefield
             if(Sees(view,at,Battle.TaintRadius+1))
             {
                 stage.Draw(land,Matrix4x4.TRS(at,Quaternion.Euler(0,t*90,0),Vector3.one*(Battle.TaintRadius/9.5f)));
+                // Zasięg obrażeń jest węższy od krainy i gaśnie razem z zamkiem.
+                marks.Ring(x,z,Battle.TaintRadius,.075f,new Color32(255,154,64,195),.035f);
                 Sparks(at,Battle.TaintRadius*.85f,12,right,up);
                 int level=CastleLevel(b,t);
                 // Usta, potem oczy, na końcu znak z ognia.

@@ -27,13 +27,13 @@ public sealed class Stage
             matrices[page][count%Limit]=matrix;
             looks[page][count++%Limit]=look;
         }
-        public void Render(bool plain)
+        public void Render()
         {
             for(int page=0;page*Limit<count;page++)
             {
-                if(!plain) blocks[page].SetVectorArray(Look,looks[page]);
+                blocks[page].SetVectorArray(Look,looks[page]);
                 var p=new RenderParams(material) { worldBounds=new Bounds(Vector3.zero,Vector3.one*400),
-                    matProps=plain?null:blocks[page], shadowCastingMode=ShadowCastingMode.Off, receiveShadows=false };
+                    matProps=blocks[page], shadowCastingMode=ShadowCastingMode.Off, receiveShadows=false };
                 Graphics.RenderMeshInstanced(p,mesh,0,matrices[page],Mathf.Min(Limit,count-page*Limit));
             }
         }
@@ -49,18 +49,18 @@ public sealed class Stage
         foreach(var b in batches.Values) b.count=0;
         shadows.count=0;
     }
-    public void Draw(GameArt.Model model,in Matrix4x4 matrix,int team=4,int frame=0,float flash=0)
+    public void Draw(GameArt.Model model,in Matrix4x4 matrix,int team=4,int frame=0,float flash=0,float tint=0)
     {
         if(!batches.TryGetValue(model,out var b)) batches[model]=b=new Batch(model.mesh,model.material);
-        b.Add(matrix,new Vector4(team,frame,flash,0));
+        b.Add(matrix,new Vector4(team,frame,flash,tint));
     }
     // Światło pada z lewej i z góry, więc cień jest przesunięty w prawo i w dół ekranu.
-    public void Shadow(float x,float z,float r,float lift=0) => shadows.Add(Matrix4x4.TRS(
-        new Vector3(x+r*.34f+lift*.4f,.018f,z-r*.16f-lift*.25f),Quaternion.identity,new Vector3(r*1.18f,1,r*.8f)),Vector4.zero);
+    public void Shadow(float x,float z,float r,float lift=0,float softness=0) => shadows.Add(Matrix4x4.TRS(
+        new Vector3(x+r*.34f+lift*.4f,.018f,z-r*.16f-lift*.25f),Quaternion.identity,new Vector3(r*1.18f,1,r*.8f)),new Vector4(softness,0,0,0));
     public void Render()
     {
-        foreach(var b in batches.Values) if(b.count>0) b.Render(false);
-        if(shadows.count>0) shadows.Render(true);
+        foreach(var b in batches.Values) if(b.count>0) b.Render();
+        if(shadows.count>0) shadows.Render();
     }
     public long Triangles { get { long n=0; foreach(var b in batches.Values) n+=b.count*(long)b.mesh.GetIndexCount(0)/3; return n; } }
     public static void Lens(Camera cam) => Shader.SetGlobalFloat(Ink,2*cam.orthographicSize/Mathf.Max(1,cam.pixelHeight));

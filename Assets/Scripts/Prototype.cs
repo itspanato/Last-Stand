@@ -122,7 +122,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         sim=Fresh(sim.opponent,sim.four,matches-1);
         field.Snap();
     }
-    void OnDestroy() => hud.Dispose();
+    void OnDestroy() { hud?.Dispose(); board?.Release(); duel?.Release(); }
     public void Restart() => Play(sim.opponent,sim.four);
     public void Leave() { menu=true; confirmExit=false; hud.Dispose(); hud=new BattleHud(); field=board; StartDemo(); }
     public void Menu()
