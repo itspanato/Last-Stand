@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 
 // Mapy układane z assetów. „Ułóż od nowa” tworzy prefab mapy, „Wypiecz teren” maluje drogi i rzeki po ręcznych zmianach.
-public static class MapBuilder
+public static partial class MapBuilder
 {
     const string Folder="Assets/Map";
     const int Px=16;
@@ -84,7 +84,7 @@ public static class MapBuilder
         }
         return d;
     }
-    static Material Bake(MapLayout map,string name)
+    static Material Bake(MapLayout map,string name,string folder=Folder+"/Baked",string shader="LastStand/Ground")
     {
         var lines=Lines(map);
         int w=(int)GameArt.Width*Px,h=(int)GameArt.Depth*Px;
@@ -101,7 +101,7 @@ public static class MapBuilder
                     (byte)(tone*255),Pack(Field(lines,MapPath.Kind.Paving,q,wobble)));
             }
         });
-        string path=Folder+"/Baked/"+name+".png";
+        string path=folder+"/"+name+".png";
         var made=new Texture2D(w,h,TextureFormat.RGBA32,false,true);
         made.SetPixels32(pixels);
         File.WriteAllBytes(path,made.EncodeToPNG());
@@ -117,9 +117,9 @@ public static class MapBuilder
             i.SaveAndReimport();
         }
         var tex=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        string mat=Folder+"/Baked/"+name+".mat";
+        string mat=folder+"/"+name+".mat";
         var material=AssetDatabase.LoadAssetAtPath<Material>(mat);
-        if(!material) AssetDatabase.CreateAsset(material=new Material(Shader.Find("LastStand/Ground")),mat);
+        if(!material) AssetDatabase.CreateAsset(material=new Material(Shader.Find(shader)),mat);
         material.SetTexture("_Field",tex);
         EditorUtility.SetDirty(material);
         return material;
@@ -160,6 +160,7 @@ public static class MapBuilder
         public Transform Put(string group,string asset,float x,float z,float yaw=0,float scale=1,int team=-1,float room=.8f,float y=0)
         {
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(Folder+"/Prefabs/"+asset+".prefab");
+            if(!prefab) prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Kampania/Prefabs/"+asset+".prefab");
             if(!prefab) throw new System.Exception("Brak assetu "+asset);
             var o=((GameObject)PrefabUtility.InstantiatePrefab(prefab)).transform;
             o.SetParent(Group(group),false);
