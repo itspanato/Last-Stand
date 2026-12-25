@@ -49,10 +49,11 @@ public partial class Battle
     }
 
     // Demons aim at the line under attack, the others cover the whole surroundings of the castle.
-    int WardLine(int t) => four ? Math.Max(0,Danger(t)) : 0;
+    int WardLine(int t) => Open ? Math.Max(0,Danger(t)) : 0;
     Storm Aim(int t)
     {
         int l=WardLine(t);
+        if(arena!=null) return new Storm { race=races[t],team=t,x=HomeX(t),z=HomeZ(t),dx=(GateAtX(t,l)-HomeX(t))/Roads.Gate,dz=(GateAtZ(t,l)-HomeZ(t))/Roads.Gate };
         return new Storm { race=races[t],team=t,x=HomeX(t),z=HomeZ(t),dx=four ? DX(t,l) : t==0 ? 1 : -1,dz=four ? DZ(t,l) : 0 };
     }
     public static bool Covers(Storm s,float x,float z)
@@ -148,12 +149,14 @@ public partial class Battle
     public const int WeaponCastle=35, WeaponGrowth=12, WeaponLimit=80, WeaponBarracks=50, WeaponDamage=200;
     public const float WeaponRadius=9.5f;
     // Every minute after the first possible shot adds to the damage, so the end of the match cannot stall.
-    public int WeaponPower => Math.Min(WeaponLimit,WeaponCastle+WeaponGrowth*Math.Max(0,ticks/30-WeaponStart)/60);
+    public int WeaponPower => Math.Min(WeaponLimit,WeaponCastle+WeaponGrowth*Math.Max(0,(int)Age-WeaponStart)/60);
+    // Second of this battle in which the great weapons wake up.
+    public int WeaponFrom => (int)(WeaponStart*pace);
     public const int DoomSprouts=5, DoomFiends=1, HumanBarracks=80;
     public readonly List<Doom> dooms=new List<Doom>();
     readonly int[] weaponReady=new int[4];
     public readonly int[] fired=new int[4];
-    public int WeaponWait(int t) => Math.Max(0,(Math.Max(weaponReady[t],30*WeaponStart)-ticks+29)/30);
+    public int WeaponWait(int t) => Math.Max(0,(Math.Max(weaponReady[t],30*WeaponFrom)-ticks+29)/30);
     // Only one weapon flies at a castle at a time, and the next one has to wait a little after the hit.
     // Otherwise three rivals could erase a healthy castle with a single salvo.
     public const int WeaponLock=15;
@@ -227,7 +230,7 @@ public partial class Battle
         if(race==Race.Demons)
             for(int k=0;k<DoomFiends;k++)
             {
-                var profile=stats[FiendStats].Strengthened(PortalPower(t));
+                var profile=Troops(t)[FiendStats].Strengthened(PortalPower(t));
                 var f=new Fighter { id=++nextId,team=t,race=Race.Demons,kind=2,fiend=true,stats=profile,hp=profile.maxHp,perk=magic[t].Choice,extra=magic[t].Second,
                     attacker=four?t:1-t,lane=line,dest=four ? enemy : 0,entry=four ? 2-line : 0,x=x+(k==0 ? -3.5f : 3.5f),z=z+(four ? z<0 ? 3.5f : -3.5f : 1.5f) };
                 Equip(f);

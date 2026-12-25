@@ -35,6 +35,9 @@ public sealed class Battlefield
 
     readonly GameArt art;
     readonly bool four;
+    // Mapa misji kampanii albo null.
+    readonly MapLayout own;
+    readonly Material soil;
     readonly Homelands lands;
     bool repaint=true;
     readonly Stage scenery, stage;
@@ -75,9 +78,11 @@ public sealed class Battlefield
         foreach(var b in barracks) b.look=-1;
     }
 
-    public Battlefield(bool four=false)
+    public Battlefield(bool four=false,MapLayout own=null,Material soil=null)
     {
         this.four=four;
+        this.own=own;
+        this.soil=soil;
         lands=new Homelands(four);
         art=GameArt.Load();
         if(!art) throw new System.Exception("Brak Resources/GameArt.asset: uruchom Last Stand › Assety › Importuj modele");
@@ -103,7 +108,7 @@ public sealed class Battlefield
 
         var byMesh=new Dictionary<Mesh,GameArt.Model>();
         foreach(var m in art.models) byMesh[m.mesh]=m;
-        foreach(var p in (four?art.four:art.duel).GetComponentsInChildren<MapProp>(true))
+        foreach(var p in (own?own:four?art.four:art.duel).GetComponentsInChildren<MapProp>(true))
         {
             // Można dołożyć do mapy także obcy model: wystarczy siatka z jednym materiałem i MapProp.
             var mesh=p.GetComponent<MeshFilter>().sharedMesh;
@@ -111,9 +116,39 @@ public sealed class Battlefield
                 byMesh[mesh]=model=new GameArt.Model { name=mesh.name,mesh=mesh,material=p.GetComponent<MeshRenderer>().sharedMaterial };
             var matrix=p.transform.localToWorldMatrix;
             float size=matrix.lossyScale.x;
-            var prop=new Prop { model=model,other=p.team<0?null:model.name=="Wieza"?towers:model.name.StartsWith("Chata")?huts:null,matrix=matrix,at=p.transform.position,zone=Homelands.At(four,matrix.m03,matrix.m23),reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
+            var prop=new Prop { model=model,other=p.team<0?null:model.name=="Wieza"?towers:model.name.StartsWith("Chata")?huts:null,matrix=matrix,at=p.transform.position,zone=own?new Homelands.Zone(matrix.m03<0?0:1,0):Homelands.At(four,matrix.m03,matrix.m23),reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
             if(p.team>=0 && model.name=="Wieza") belfry[p.team]=matrix;
             (model.name=="Mlyn-Smigla"?sails:props).Add(prop);
+        }
+    }
+
+    // ── Scenka ──────────────────────────────────────────────────────────
+    // Gdy ustawiona, zamiast wojsk na drodze stoją jej postaci.
+    public Scene.Player cast;
+    public const float StageX=-3.5f;
+    // Nazwa modelu dla ról, które zależą od ras w tej bitwie.
+    public static string Role(string model,Battle b) => model=="bohater" ? Folk.Of(b,0).heroFace : model=="wrog" ? Folk.Of(b,1).heroFace : model=="zwiadowca" ? Folk.Of(b,0).faces[1] : model=="zloczynca" ? "Prastary" : model;
+    public static float RoadZ(Battle b,float x)
+    {
+        var line=Roads.Line(b.arena.roads,b.arena.roads/2,b.arena.bends);
+        for(int i=2;i<line.Length;i+=2)
+            if(line[i]>=x) return Mathf.Lerp(line[i-1],line[i+1],Mathf.InverseLerp(line[i-2],line[i],x));
+        return 0;
+    }
+    void Act(Battle b)
+    {
+        for(int i=0;i<cast.x.Length;i++)
+        {
+            var a=cast.scene.actors[i];
+            var m=art[Role(a.model,b)];
+            float x=StageX+cast.x[i], z=RoadZ(b,x)+a.z, size=a.model=="zloczynca"?1.25f:1.05f;
+            bool talks=cast.Now!=null && cast.Now.actor==i && !cast.Now.leaves && cast.Letters<cast.Now.text.Length;
+            // Idący patrzy przed siebie, stojący trochę w stronę widza.
+            float yaw=-cast.Facing(i)*(cast.walking[i]?90:50);
+            int pose=cast.walking[i] && m.walk>0 ? (int)(Mathf.Repeat(clock*Scene.Walk/(Stride*size),1)*m.walk) : (int)Guard;
+            float nod=talks ? .035f*Mathf.Abs(Mathf.Sin(clock*9)) : 0;
+            stage.Draw(m,Matrix4x4.TRS(new Vector3(x,0,z),Quaternion.Euler(0,yaw,0)*Quaternion.Euler(-60*nod,0,0),new Vector3(size,size*(1+nod),size)),a.side,Mathf.Clamp(pose,0,Mathf.Max(0,m.frames-1)));
+            stage.Shadow(x,z,a.model=="zloczynca"?1.4f:.6f);
         }
     }
 
@@ -142,7 +177,7 @@ public sealed class Battlefield
             if(owners[t]!=own) { owners[t]=own; stale=true; }
             if(folk[t]!=b.races[t]) { folk[t]=b.races[t]; stale=repaint=true; }
         }
-        if(repaint) { lands.Paint(folk); repaint=false; }
+        if(repaint) { if(!own) lands.Paint(folk); repaint=false; }
         Scenery(view);
         foreach(var s in sails)
             if(Sees(view,s.at,s.reach))
@@ -156,13 +191,13 @@ public sealed class Battlefield
         if(four) for(int i=0;i<4;i++) CampSite(b,i,right,up);
         Spores(b,view);
         Echoes(b,view);
-        Units(b,Mathf.Clamp01(alpha),right,up,cam,view);
+        if(cast!=null) Act(b); else Units(b,Mathf.Clamp01(alpha),right,up,cam,view);
         Shots(b,right,up);
         Storms(b,right,up,view);
         Dooms(b,right,up,view);
         Lair(b,right,up,view);
         Impacts(b,right,up);
-        Graphics.RenderMesh(new RenderParams(four?art.groundFour:art.groundDuel) { matProps=lands.ground,worldBounds=new Bounds(Vector3.zero,Vector3.one*400) },art.ground,0,Matrix4x4.identity);
+        Graphics.RenderMesh(new RenderParams(own?soil:four?art.groundFour:art.groundDuel) { matProps=own?null:lands.ground,worldBounds=new Bounds(Vector3.zero,Vector3.one*400) },art.ground,0,Matrix4x4.identity);
         scenery.Render(); stage.Render(); marks.Render(); overlay.Render();
     }
 
@@ -221,7 +256,7 @@ public sealed class Battlefield
     {
         for(int t=0;t<b.Sides;t++)
         {
-            float x=four?Battle.X(t):t==0?-14:14,z=four?Battle.Z(t):0;
+            float x=b.HomeX(t),z=b.HomeZ(t);
             bool live=b.hp[t]>0;
             int level=CastleLevel(b,t), race=(int)b.races[t];
             Mycelium(12+t,x,z,b.CastleMycelium(t),view);
@@ -235,7 +270,7 @@ public sealed class Battlefield
             for(int l=0;l<b.Lanes;l++)
             {
                 int i=b.Slot(t,l);
-                float gx=four?Battle.GX(t,l):t==0?BarracksCenter.x:-BarracksCenter.x,gz=four?Battle.GZ(t,l):BarracksCenter.z;
+                float gx=b.GateAtX(t,l), gz=b.Open?b.GateAtZ(t,l):BarracksCenter.z;
                 Mycelium(i,gx,gz,b.BarracksMycelium(t,l),view);
                 if(!Sees(view,new Vector3(gx,0,gz),4)) continue;
                 bool stands=b.gateHp[i]>0;
@@ -251,7 +286,7 @@ public sealed class Battlefield
                     overlay.Bar(new Vector3(gx,0,gz)+up*3.1f,right*1.25f,up*.13f,grown,Venom);
                 }
                 if(stands && b.gateHp[i]<max) overlay.Bar(new Vector3(gx,0,gz)+up*3.1f,right*1.25f,up*.13f,b.gateHp[i]/(float)max,Sides[t]);
-                if(four && t==0 && l==b.lane && live) marks.Ring(gx,gz,2.35f+.06f*Mathf.Sin(clock*4),.17f,Gold,.035f);
+                if(b.Open && t==0 && l==b.lane && live) marks.Ring(gx,gz,2.35f+.06f*Mathf.Sin(clock*4),.17f,Gold,.035f);
             }
         }
     }
@@ -302,7 +337,7 @@ public sealed class Battlefield
         for(int t=0;t<b.Sides;t++)
         {
             if(!b.Infernal(t) || b.hp[t]<=0) continue;
-            float x=four?Battle.X(t):t==0?-14:14,z=four?Battle.Z(t):0;
+            float x=b.HomeX(t),z=b.HomeZ(t);
             var at=new Vector3(x,0,z);
             if(Sees(view,at,Battle.TaintRadius+1))
             {
@@ -346,7 +381,7 @@ public sealed class Battlefield
         {
             var toll=b.bells[t];
             if(toll==null || b.hp[t]<=0) continue;
-            var at=new Vector3(four?Battle.X(t):t==0?-14:14,0,four?Battle.Z(t):0);
+            var at=new Vector3(b.HomeX(t),0,b.HomeZ(t));
             float since=b.elapsed-toll.TollTime, ring=since<0?0:Mathf.Clamp01(1-since/4);
             if(Sees(view,at,11))
             {
@@ -460,7 +495,7 @@ public sealed class Battlefield
             var pos=new Vector3(f.x,0,f.z);
             float side=f.team==0?-90:90;
             if(!views.TryGetValue(f.id,out var v))
-                views[f.id]=v=new View { from=pos,to=pos,stride=f.id*.37f%1,strike=9,yaw=four?Turn(Dir(f.yaw)):side };
+                views[f.id]=v=new View { from=pos,to=pos,stride=f.id*.37f%1,strike=9,yaw=b.Open?Turn(Dir(f.yaw)):side };
             v.stamp=stamp;
             if(step)
             {
@@ -472,7 +507,7 @@ public sealed class Battlefield
                 if(f.attack>v.lastAttack) v.strike=0;
                 v.lastAttack=f.attack;
             }
-            float want=four?Turn(Dir(f.yaw)):side;
+            float want=b.Open?Turn(Dir(f.yaw)):side;
             v.yaw=Mathf.LerpAngle(v.yaw,want,1-Mathf.Exp(-12*frame));
             pos=Vector3.Lerp(v.from,v.to,alpha);
             if(!Sees(view,pos,2)) continue;
@@ -724,7 +759,7 @@ public sealed class Battlefield
     {
         foreach(var d in b.dooms)
         {
-            float x=four?Battle.X(d.target):d.target==0?-14:14, z=four?Battle.Z(d.target):0;
+            float x=b.HomeX(d.target), z=b.HomeZ(d.target);
             var at=new Vector3(x,0,z);
             if(!Sees(view,at,Battle.WeaponRadius+14)) continue;
             var red=new Color32(255,70,40,255);

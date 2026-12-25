@@ -1,0 +1,45 @@
+// SCENKI PRZED MISJAMI. Teksty są tymczasowe. Zmieniaj śmiało, kodu nie trzeba dotykać.
+//
+// == nazwa            początek scenki, nazwa to id misji z Campaign.cs
+// postać: imię | model | strona | miejsce
+//     model:   bohater (bohater rasy gracza), zwiadowca (strzelec rasy gracza), wrog (bohater wroga), zloczynca
+//              albo konkretna postać, np. Piechur, Lucznik, Mag, Rycerz, Kaplan
+//     strona:  gracz, wróg, nikt
+//     miejsce: lewo, prawo (wchodzi z tej strony) albo stoi
+// imię: kwestia
+// imię: (wychodzi)
+//
+// Misja bez scenki od razu zaczyna się od wyboru perku.
+
+== pola-1
+postać: Dowódca | bohater | gracz | lewo
+postać: Zwiadowca | zwiadowca | gracz | prawo
+Zwiadowca: Dowódco! Wróg zajął stary trakt. Idą dwiema drogami.
+Dowódca: Dwie drogi, dwoje koszar. Utrzymamy obie.
+Zwiadowca: To dopiero początek. Ten, który ich prowadzi, szykuje coś w górach.
+Dowódca: Ile mamy czasu?
+Zwiadowca: Mało. Każda bitwa przybliża go do celu.
+
+== bagno-1
+postać: Dowódca | bohater | gracz | lewo
+postać: Zwiadowca | zwiadowca | gracz | prawo
+Zwiadowca: Dalej są tylko bagna. Trzy groble i żadnego skrótu.
+Dowódca: Więc trzeba pilnować trzech naraz.
+Zwiadowca: (wychodzi)
+Dowódca: Oby starczyło nam ludzi.
+
+== gory-1
+postać: Dowódca | bohater | gracz | lewo
+postać: Wódz wroga | wrog | wróg | prawo
+Wódz wroga: Daleko zaszliście. Tu są cztery drogi, a wy macie dwie ręce.
+Dowódca: Zejdź nam z drogi.
+Wódz wroga: Mój pan prawie skończył. Spóźnicie się.
+Wódz wroga: (wychodzi)
+Dowódca: Do koszar! Wszyscy!
+
+== gory-3
+postać: Dowódca | bohater | gracz | lewo
+postać: Złoczyńca | zloczynca | wróg | prawo
+Złoczyńca: Więc to ty. Myślałem, że będziesz wyższy.
+Dowódca: To koniec. Twoja twierdza dziś padnie.
+Złoczyńca: Twierdza? Niech pada. Wtedy wyjdę do ciebie sam.

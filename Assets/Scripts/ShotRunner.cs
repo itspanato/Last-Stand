@@ -230,6 +230,7 @@ public sealed class ShotRunner : MonoBehaviour
             Debug.Log($"TEMPO {n/(Time.realtimeSinceStartup-t):0} FPS, jednostek {b.units.Count}, trójkątów {g.Field.Triangles}");
         }
         if(Want("klik")) yield return Clicks(g);
+        if(only=="kampania") yield return Tours(g,race);
         Application.Quit();
     }
 
@@ -356,6 +357,88 @@ public sealed class ShotRunner : MonoBehaviour
         g.Resume(); b.Step(12); for(int i=0;i<30 && !b.units.Any(u=>u.team==0);i++) b.Step(1); b.selected=b.units.First(u=>u.team==0); b.lane=2; g.Paused=true; yield return null;
         yield return Click(Skin.At(230,Skin.H-60,40,40)); Expect("karta zasłania",b.lane==2 && b.selected!=null);
         yield return Click(Skin.At(6+286-54,Skin.H-254+8,46,44)); Expect("zamknięcie karty",b.selected==null);
+    }
+
+    // Cała kampania prawdziwym dotykiem: od menu przez scenkę, bitwę i wynik po odrodzenie. Zapis gracza wraca na miejsce.
+    IEnumerator Tours(Prototype g,Race race)
+    {
+        target=g;
+        const string key="kampania.v1";
+        string kept=PlayerPrefs.GetString(key,"");
+        var tour=g.Tour; var book=tour.book;
+        book.saves=new Campaign.Save[0]; book.Of(race).unlocked=true;
+        g.Leave(); yield return null; yield return null;
+        yield return Shot("80-menu");
+        yield return Click(BattleHud.TourKey); Expect("wejście do kampanii",tour.open && tour.page==Tour.Page.Races);
+        yield return Shot("81-rasy");
+        int locked=race==Race.Undead?3:4;
+        yield return Click(BattleHud.TourRace(locked)); Expect("zablokowana rasa nie wpuszcza",tour.page==Tour.Page.Races);
+        yield return Click(BattleHud.TourRace((int)race)); Expect("plansza świata",tour.page==Tour.Page.Map && tour.race==race);
+        yield return Shot("82-swiat");
+        var path=tour.Path; var s=tour.Save;
+        Expect("modele wszystkich scenek",Tour.Scenes.Values.All(q=>q.actors.All(a=>System.Array.Exists(GameArt.Load().models,m=>m.name==Battlefield.Role(a.model,g.Sim)))) && Tour.Scenes.Keys.All(k=>path.Any(m=>m.id==k)));
+        yield return Click(BattleHud.TourSpot(path[1])); yield return Click(BattleHud.TourPlay); Expect("zamknięta misja nie startuje",tour.mission==null && tour.card==1);
+        yield return Click(BattleHud.TourClose); Expect("zamknięcie karty",tour.card==-1);
+        yield return Click(BattleHud.TourSpot(path[0])); Expect("karta misji",tour.card==0);
+        yield return Shot("83-karta");
+        yield return Click(BattleHud.TourPlay); Expect("start misji ze scenką",tour.mission==path[0] && g.Scene!=null && g.Sim.Lanes==2);
+        yield return Shot("84-wejscie",20);
+        yield return Click(Skin.At(Skin.W/2,Skin.H/2,10,10)); for(int i=0;i<40;i++) yield return null;
+        Expect("rozmowa",g.Scene.line==0); yield return Shot("85-scenka",20);
+        for(int i=0;i<30 && g.Scene!=null;i++) yield return Click(Skin.At(Skin.W/2,Skin.H/2,10,10));
+        Expect("koniec scenki prowadzi do perku",g.Scene==null && g.Sim.Choosing && s.seen.Contains(path[0].id));
+        yield return Shot("86-perk");
+        float x=(Skin.W-836)/2;
+        yield return Click(BattleHud.RaceTab(1)); Expect("rasy nie da się zmienić",g.Sim.races[0]==race);
+        yield return Click(Skin.At(x,78,276,Skin.H/2-45)); Expect("perk wybrany",!g.Sim.Choosing);
+        yield return Click(Skin.At(Skin.W/2-95,Skin.H/2-34,190,68)); Expect("bitwa ruszyła",!g.Paused);
+        float clock=s.clock, time=g.Sim.elapsed; for(int i=0;i<60;i++) yield return null;
+        Expect("zegar idzie równo z bitwą",g.Sim.elapsed>time && Mathf.Abs((s.clock-clock)-(g.Sim.elapsed-time))<.05f);
+        g.Paused=true; clock=s.clock; for(int i=0;i<40;i++) yield return null; Expect("zegar stoi na pauzie",s.clock==clock);
+        yield return Shot("87-start",40);
+        g.Hud.OpenGate(); for(int i=0;i<25;i++) yield return null; float dx=Skin.W-376;
+        yield return Click(Skin.At(dx+10+177,4+110,174,44)); Expect("druga droga",g.Sim.lane==1); yield return Shot("88-koszary"); g.Hud.Close();
+        var p=new Commander(0,Opening.Army); var b=g.Sim;
+        Advance(b,100,p); g.Paused=false; yield return Shot("89-walka",50);
+        b.hp[1]=0; b.Step(.04f); for(int i=0;i<40;i++) yield return null;
+        Expect("wygrana zapisana",tour.result!=null && tour.result.won && s.Done(path[0]) && s.gold==path[0].gold && PlayerPrefs.GetString(key).Contains(path[0].id));
+        yield return Shot("90-wynik");
+        yield return Click(BattleHud.TourEnd(0)); Expect("powrót na planszę",tour.open && tour.mission==null && Campaign.Next(race,s)==1);
+        g.Embark(0,false); Expect("obejrzana scenka się nie powtarza",g.Scene==null && tour.mission!=null);
+        g.Leave(); yield return null;
+        yield return Click(BattleHud.TourTab(0)); int purse=s.gold;
+        yield return Click(BattleHud.TourUpgrade(0)); Expect("ulepszenie",s.Level("ostrza")==1 && s.gold==purse-Campaign.Upgrades[0].costs[0]);
+        yield return Shot("91-ulepszenia");
+        // Trzy, cztery drogi i złoczyńca.
+        foreach(int i in new[]{ 1,3,5,6,7,8 })
+        {
+            for(int k=0;k<i;k++) if(!s.Done(path[k])) s.done.Add(path[k].id);
+            g.Embark(i,false);
+            if(g.Scene!=null) { g.Scene.Tap(); for(int k=0;k<60;k++) yield return null; yield return Shot("92-scenka-"+path[i].id,20); g.Scene?.Skip(); yield return null; yield return null; }
+            b=g.Sim; b.Choose(0,Races.Pick(race,Perk.Halberds)); p=new Commander(0,Opening.Army);
+            Advance(b,120,p); g.Paused=false; g.Overview(); g.Base(); yield return Shot("93-"+path[i].id,50);
+            g.Overview(); yield return Shot("94-"+path[i].id+"-calosc",60);
+            if(path[i].villain)
+            {
+                b.hp[1]=0; Advance(b,7,p); Expect("złoczyńca wyszedł",b.villain!=null && !b.Ended && tour.result==null);
+                g.Rival(1); yield return Shot("95-zloczynca",60);
+                b.villain.attacker=0; b.villain.incoming=999999; for(int k=0;k<60;k++) yield return null;
+                Expect("złoczyńca pokonany",tour.result!=null && tour.result.won && s.slain); yield return Shot("96-final");
+            }
+            g.Leave(); yield return null;
+        }
+        Expect("nowa rasa czeka",tour.news.Count>0); yield return Shot("97-nowa-rasa"); tour.news.Clear();
+        yield return Shot("97-swiat-koniec");
+        yield return Click(BattleHud.TourTab(1)); yield return Shot("98-talenty");
+        int reward=s.Reward;
+        yield return Click(BattleHud.TourRebirth); Expect("odrodzenie pyta",tour.asking && s.prestige==0);
+        yield return Click(BattleHud.TourRebirth); Expect("odrodzenie",s.prestige==1 && s.points==reward && s.clock==0 && s.done.Count==0); tour.news.Clear();
+        yield return Click(BattleHud.TourTalent(2,0)); Expect("talent zalicza pierwszą misję",s.Has("szlak") && s.done.Count==1);
+        yield return Shot("99-talenty-po");
+        s.clock=s.Limit+240; g.Embark(1,false); Expect("wróg rośnie po terminie",g.Sim.arena.sides[1].health==Campaign.Power(race,s,path[1]) && s.Growth>=32);
+        g.Scene?.Skip(); yield return null; yield return null; g.Sim.Choose(0,Races.Pick(race,Perk.Order)); yield return Shot("99-po-terminie",40);
+        g.Leave(); yield return null; g.CloseTour(); g.Play(null,true); Expect("Last Stand po kampanii",g.Sim.four && g.Sim.arena==null && tour.mission==null);
+        PlayerPrefs.SetString(key,kept); PlayerPrefs.Save(); tour.mission=null;
     }
 
     // Nowe klawisze i ekrany wersji 0.6.0.

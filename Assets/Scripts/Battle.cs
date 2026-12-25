@@ -135,14 +135,18 @@ public partial class Battle
     public readonly bool alternate;
     // How fast the rivals act. Both levels share one economy and one set of rules.
     public readonly Level level;
-    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null, Level level = Level.Advanced)
+    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null, Level level = Level.Advanced, Arena arena = null)
     {
         this.level=level;
+        this.arena=arena;
+        if(arena!=null) pace=arena.pace;
+        roads=Lay(arena);
         races?.CopyTo(this.races,0);
         this.alternate=alternate;
         this.stats = stats ?? UnitStats.Defaults();
         this.four=four;
-        if(four) grid=new TargetGrid();
+        if(Open) grid=new TargetGrid();
+        if(arena!=null) for(int t=0;t<2;t++) Tune(t);
         this.opponent = opponent;
         if (four || opponent.HasValue)
         {
@@ -175,6 +179,7 @@ public partial class Battle
         {
             heroes[t]=new Hero(races[t]);
             heroes[t+4]=Infernal(t) ? new Hero(Race.Demons,true) : null;
+            if(arena!=null) { heroes[t].Scale(arena.sides[t].hero); heroes[t+4]?.Scale(arena.sides[t].hero); }
         }
         lane=four?1:0;
         eliminated=playerLosses=0;
@@ -190,14 +195,16 @@ public partial class Battle
             for (int t = 0; t < Sides; t++)
             {
                 economies[t].Reset();
-                ApplyUpgrades(t);
+                if(t==Sides-1) Outfit();
             }
+        if (economies != null) for (int t = 0; t < Sides; t++) ApplyUpgrades(t);
         ResetDefense();
         ResetSpores();
         ResetDemons();
         ResetUndead();
         ResetAuras();
         ResetPowers();
+        ResetVillain();
         for(int t=0;t<Sides;t++)
             for(int l=0;l<Lanes;l++) Spawn(t,false,l);
         if(economies!=null) StartCommanders();
@@ -217,7 +224,7 @@ public partial class Battle
     void ApplyUpgrades(int team)
     {
         var e = economies[team];
-        if(!four)
+        if(!Open)
         {
             counts[team, 0] = Footmen(team);
             counts[team, 1] = 2;
@@ -296,7 +303,7 @@ public partial class Battle
         foreach (var u in units)
             if (u.team == team && u.lane==l) free--;
 
-        int Count(int k) => (k>=2 && !reinforcement && Vanguard(team,k,l,opening) ? 1 : 0)+(reinforcement ? Guards(team,k) : WaveTimes(team)*(!four ? counts[team,k] :
+        int Count(int k) => (k>=2 && !reinforcement && Vanguard(team,k,l,opening) ? 1 : 0)+(reinforcement ? Guards(team,k) : WaveTimes(team)*(!Open ? counts[team,k] :
             k==0 ? Footmen(team) : k==1 ? 2 : economies[team].Level(l)>=k ? 1 : 0));
         int camps = reinforcement ? CampBonus(team) : 0;
         int total = 0;
@@ -310,7 +317,7 @@ public partial class Battle
         {
             if (round >= Count(kind) || i >= total) continue;
             int columns = Math.Min(7, total - i / 7 * 7);
-            var profile = stats[Profile(team,kind)];
+            var profile = Troops(team)[Profile(team,kind)];
             if (economies!=null && economies[team].Skill(kind)>0) profile = profile.Trained(kind,economies[team].Skill(kind),races[team]);
             if (camps > 0) profile = profile.Strengthened(camps);
             units.Add(new Fighter {
@@ -322,7 +329,7 @@ public partial class Battle
                     + (float)random.NextDouble() * 0.16f - 0.08f
             });
             if(economies!=null) Equip(units[units.Count-1]);
-            if(four) Deploy(units[units.Count-1],l,reinforcement);
+            if(Open) Deploy(units[units.Count-1],l,reinforcement);
             i++;
         }
     }
@@ -422,7 +429,7 @@ public partial class Battle
             {
                 kills[u.attacker]++;
                 if(u.team==0) playerLosses++;
-                if(!u.Worthless && u.attacker!=Wild) economies?[u.attacker].Reward(u.kind,(elapsed<HomeGold && NearHome(u.attacker,u) ? 2 : 1)*(u.team==Leader ? Bounty : 1),u.race==Race.Stones);
+                if(!u.Worthless && u.attacker!=Wild) economies?[u.attacker].Reward(u.kind,(Age<HomeGold && NearHome(u.attacker,u) ? 2 : 1)*(u.team==Leader ? Bounty : 1),u.race==Race.Stones);
                 impacts.Add(new Impact { x = u.x, z = u.z, radius = 0.55f,
                     team = u.team, kind = u.Model, death = true });
                 if (selected == u) selected = null;
@@ -437,6 +444,7 @@ public partial class Battle
             ResolveFronts();
             SendLevies();
         }
+        if(arena!=null) Haunt();
         if(economies!=null && ticks%30==0)
             for(int t=1;t<Sides;t++)
             {
@@ -476,23 +484,25 @@ public partial class Battle
         // Necromancers wake the closest dead without waiting for the bell.
         if (u.kind==3 && u.race==Race.Undead && u.mana >= RaiseCost && economies!=null && (ticks+u.id) % 15 == 0) Call(u);
         Fighter target = null;
-        bool defend = four ? AtHome(u) : economies!=null && (u.team==0 ? -u.x : u.x)>=7;
+        bool defend = Open ? AtHome(u) : economies!=null && (u.team==0 ? -u.x : u.x)>=7;
         float best = s.detection * s.detection;
         bool guarding = false, preferred = false;
         // A defending unit may react to intruders beyond its normal sight radius.
-        var candidates=four && !defend ? grid.Candidates(u,units) : units;
+        var candidates=Open && !defend ? grid.Candidates(u,units) : units;
         foreach (var v in candidates)
         {
             if (u.recall) break;
             if (v.team == u.team || (v.stats.flying && !s.HitsAir)) continue;
             float dx = v.x - u.x, dz = v.z - u.z;
-            if (four && !defend && (dx>s.detection || dx< -s.detection || dz>s.detection || dz< -s.detection)) continue;
+            if (Open && !defend && (dx>s.detection || dx< -s.detection || dz>s.detection || dz< -s.detection)) continue;
             float d = dx * dx + dz * dz;
             // The monster guards the crossing and never leaves it.
             if (u.beast && u.team==Wild && v.x*v.x+v.z*v.z>BeastLeash*BeastLeash) continue;
-            bool urgent = defend && (four ? Distance2(v,X(u.team),Z(u.team))<100 : Intruder(u.team,v));
+            bool urgent = defend && (Open ? Distance2(v,HomeX(u.team),HomeZ(u.team))<100 : Intruder(u.team,v));
             if(four && !urgent && u.dest!=v.team && v.dest!=u.team &&
                 !(u.viaCenter || u.lane==1 && u.x*u.x+u.z*u.z<64) && !AtHome(v)) continue;
+            // Neighbouring roads fight their own battles. They mix only at the castles and around the villain.
+            if(arena!=null && !urgent && v.lane!=u.lane && !u.beast && !v.beast && !AtHome(v)) continue;
             if (guarding && !urgent) continue;
             bool mage = u.kind==Hero.Kind && v.kind==3 && d<=s.range*s.range;
             if (urgent==guarding && (preferred!=mage ? preferred : d>best)) continue;
@@ -502,13 +512,13 @@ public partial class Battle
             target = v;
         }
 
-        bool gate = !four && target==null && economies!=null && gateHp[1-u.team]>0;
+        bool gate = !Open && target==null && economies!=null && gateHp[1-u.team]>0;
         float tx = target != null ? target.x : gate ? (u.team==0 ? GateX : -GateX) : BaseX(u.team);
         float tz = target != null ? target.z : gate ? GateZ : 0;
-        bool waypoint = four && target==null && Route(u,out tx,out tz,out gate);
-        int slot = four ? Slot(u.dest,u.entry) : 1-u.team;
+        bool waypoint = Open && target==null && Route(u,out tx,out tz,out gate);
+        int slot = four ? Slot(u.dest,u.entry) : arena!=null ? Slot(1-u.team,u.lane) : 1-u.team;
         float x = tx - u.x, z = tz - u.z;
-        if(four && (x!=0 || z!=0)) u.yaw=(float)(-Math.Atan2(z,x)*57.29578);
+        if(Open && (x!=0 || z!=0)) u.yaw=(float)(-Math.Atan2(z,x)*57.29578);
         float distance = (float)Math.Sqrt(x * x + z * z);
         float reach = waypoint ? 0 : s.range + (target == null ? 1.4f : 0);
         u.targetId = target == null ? -1 : target.id;
@@ -712,7 +722,7 @@ public partial class Battle
 
     void Move(Fighter u, float dx, float dz)
     {
-        if(four) { u.x+=dx; u.z+=dz; return; }
+        if(Open) { u.x+=dx; u.z+=dz; return; }
         u.x = Math.Max(-12.6f, Math.Min(12.6f, u.x + dx));
         u.z = Math.Max(-2.6f, Math.Min(2.6f, u.z + dz));
     }

@@ -132,7 +132,7 @@ public sealed partial class BattleHud
         int count=0, place=1;
         foreach(var t in techs) if(OnArmyPage(t.item,techs.Length)) count++;
         count++;
-        Tech(0,count,Upgrade.Market,"Targ","Targ",e.Market<e.Limit(Upgrade.Market)?$"Dochód {e.Income} → {Economy.IncomeAt(e.Market+1)} złota/s":$"Dochód {e.Income} złota/s");
+        Tech(0,count,Upgrade.Market,"Targ","Targ",e.Market<e.Limit(Upgrade.Market)?$"Dochód {e.Income} → {e.Income+Economy.IncomeAt(e.Market+1)-Economy.IncomeAt(e.Market)} złota/s":$"Dochód {e.Income} złota/s");
         foreach(var t in techs)
         {
             if(!OnArmyPage(t.item,techs.Length)) continue;
@@ -181,13 +181,15 @@ public sealed partial class BattleHud
         }
     }
 
+    // Zakładki linii dzielą między siebie całą szerokość szuflady.
+    Rect LaneTab(int l,float y) { float w=(351-3*(b.Lanes-1f))/b.Lanes; return D(10+l*(w+3),y,w,44); }
     void LaneTabs(float y)
     {
-        if(!b.four) return;
-        for(int l=0;l<3;l++)
+        if(!b.Open) return;
+        for(int l=0;l<b.Lanes;l++)
         {
-            var r=D(10+l*118,y,115,44);
-            if(Skin.Button(r,Fronts[l],b.lane==l?Skin.Blue:Skin.Sand,16)) { b.lane=l; game.Front(l); }
+            var r=LaneTab(l,y);
+            if(Skin.Button(r,LaneName(l),b.lane==l?Skin.Blue:Skin.Sand,16)) { b.lane=l; game.Front(l); }
         }
     }
     void Troop(float x,float y,int kind,int count,bool faint=false)
@@ -201,7 +203,7 @@ public sealed partial class BattleHud
     {
         var e=b.economies[0];
         LaneTabs(110);
-        float y=b.four?160:112;
+        float y=b.Open?160:112;
         int level=e.Level(b.lane), slot=b.Active;
         bool stands=b.gateHp[slot]>0;
         Skin.Icon(D(12,y,112,112),OwnBarracks(b.lane));
@@ -225,7 +227,7 @@ public sealed partial class BattleHud
     {
         LaneTabs(110);
         // Zaklęcie jest darmowe i stoi pierwsze, bo alarm o ataku otwiera właśnie tę stronę.
-        float y=b.four?158:112, h=b.four?61:70;
+        float y=b.Open?158:112, h=b.Open?61:70;
         int calm=b.WardWait(0), foes=b.WardTargets(0);
         if(Free(y,h-3,Mine.SpellIcon,Mine.spell,calm>0?$"{b.WardPower(0)} obrażeń, omija pancerz":$"{b.WardPower(0)} obrażeń  ·  cele: {foes}",calm>0?$"Za {calm} s":foes>0?"Rzuć":"Brak celu",calm==0 && foes>0)) CastWard();
         y+=h;
@@ -261,8 +263,8 @@ public sealed partial class BattleHud
         Skin.Text(D(118,56,242,44),"Leci "+Battle.WeaponFlight+" s i wszyscy widzą, w kogo celuje. "+Mine.weaponTip,13,Soft,TextAnchor.MiddleLeft,true);
         Skin.Text(D(118,104,242,20),$"Zamek −{power}%  ·  koszary −{(b.races[0]==Race.Humans?Battle.HumanBarracks:Battle.WeaponBarracks)}%",15,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(D(118,124,242,20),power<Battle.WeaponLimit?$"Wojsko −{Battle.WeaponDamage} HP  ·  co minutę mocniejsza":$"Wojsko −{Battle.WeaponDamage} HP",13,Soft,TextAnchor.MiddleLeft);
-        int early=Battle.WeaponStart-(int)b.elapsed;
-        Skin.Text(D(16,160,340,24),early>0?$"Gotowa od {Clock(Battle.WeaponStart)}, jeszcze {Clock(early)}":wait>0?$"Następny strzał za {wait} s":"Wybierz zamek, w który uderzy",15.5f,Skin.Ink,TextAnchor.MiddleLeft);
+        int early=b.WeaponFrom-(int)b.elapsed;
+        Skin.Text(D(16,160,340,24),early>0?$"Gotowa od {Clock(b.WeaponFrom)}, jeszcze {Clock(early)}":wait>0?$"Następny strzał za {wait} s":"Wybierz zamek, w który uderzy",15.5f,Skin.Ink,TextAnchor.MiddleLeft);
         float y=190;
         for(int t=1;t<b.Sides;t++,y+=90)
         {
@@ -329,10 +331,10 @@ public sealed partial class BattleHud
         Stat(162,238,"Pancerz",(h.Body!=null?h.Body.Armor:h.Stats.armor).ToString());
         Skin.Text(D(16,268,340,40),Has(Perk.Banner)?$"Sztandar daje +{b.BannerPower(0)} ataku wojsku wokół bohatera i rośnie z poziomem.":
             Stony?$"Warstwy ponad limit dla sąsiadów: {b.HeartLayers(0)}, w promieniu {b.HeartReach(0):0}. Fala rani wszystkich obok.":Has(Perk.Court)?"W kręgu króla zarodniki rosną 2× szybciej, wyrasta o 1 grzybka więcej i każdy jest silniejszy.":Has(Perk.Twins)?$"Więź: premie „blisko” i „daleko” działają cały czas, z {Battle.TwinShare}% siły.":Has(Perk.Ringer)?$"Co {Battle.WideRingerPeriod} s podnosi kości w promieniu {Battle.WideRinger} i co {Battle.RiseAgain} s może wstać z martwych.":twin?Mine.secondTip:Mine.heroTip,13,Soft,TextAnchor.MiddleLeft,true);
-        var big=D(12,b.four?364:318,DW-24,62);
+        var big=D(12,b.Open?364:318,DW-24,62);
         if(h.Body!=null)
         {
-            if(b.four) OrderTabs(314,h.Body);
+            if(b.Open) OrderTabs(314,h.Body);
             if(Skin.Button(big,"Pokaż bohatera",Skin.Blue,20)) { game.HeroView(twin); b.selected=h.Body; page=Page.None; }
             return;
         }
@@ -348,10 +350,10 @@ public sealed partial class BattleHud
     // Żywy bohater dostaje rozkaz: wraca pod zamek i rusza wybraną linią.
     void OrderTabs(float y,Fighter f)
     {
-        for(int l=0;l<3;l++)
-            if(Skin.Button(D(10+l*118,y,115,44),Fronts[l],f.lane==l?Skin.Blue:Skin.Sand,16) && b.Order(0,l,f.twin))
-                Say(f.recall?"Wraca pod zamek i zmienia linię":"Rusza: "+Fronts[l].ToLower(),Skin.Mint);
-        Skin.Text(D(16,430,340,30),f.recall?$"Biegnie pod zamek, potem linia: {Fronts[f.lane].ToLower()}":"Dotknij innej linii, a bohater tam przejdzie",14,Soft);
+        for(int l=0;l<b.Lanes;l++)
+            if(Skin.Button(LaneTab(l,y),LaneName(l),f.lane==l?Skin.Blue:Skin.Sand,16) && b.Order(0,l,f.twin))
+                Say(f.recall?"Wraca pod zamek i zmienia linię":"Rusza: "+LaneName(l).ToLower(),Skin.Mint);
+        Skin.Text(D(16,430,340,30),f.recall?$"Biegnie pod zamek, potem linia: {LaneName(f.lane).ToLower()}":"Dotknij innej linii, a bohater tam przejdzie",14,Soft);
     }
     void Stat(float x,float y,string icon,string value)
     {

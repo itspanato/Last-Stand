@@ -16,7 +16,15 @@ public sealed class Hero
         range=5.8f,detection=7,projectileSpeed=14
     };
 
-    readonly int growHp=80, growDamage=9;
+    int growHp=80, growDamage=9;
+    // Campaign upgrades: percent of health and damage, also for every next level.
+    internal void Scale(int percent)
+    {
+        Stats.maxHp=Stats.maxHp*percent/100;
+        Stats.damage=Stats.damage*percent/100;
+        growHp=growHp*percent/100;
+        growDamage=growDamage*percent/100;
+    }
     public Hero(Race race=Race.Humans,bool twin=false)
     {
         if(race==Race.Demons)
@@ -96,7 +104,7 @@ public partial class Battle
             x=team==0?-12:12
         };
         Equip(f);
-        if(four) Deploy(f,line,true);
+        if(Open) Deploy(f,line,true);
         h.Body=f;
         h.Recruited=true;
         units.Add(f);
@@ -107,7 +115,7 @@ public partial class Battle
     public const float RecallHaste=1.35f;
     public bool CanOrder(int team,int line,bool twin=false)
     {
-        if(!four || Ended || team<0 || team>=Sides || line<0 || line>=Lanes || Off("linia")) return false;
+        if(!Open || Ended || team<0 || team>=Sides || line<0 || line>=Lanes || Off("linia")) return false;
         var f=heroes[team+(twin ? 4 : 0)]?.Body;
         return f!=null && f.hp>0 && f.lane!=line;
     }
@@ -116,9 +124,9 @@ public partial class Battle
         if(!CanOrder(team,line,twin)) return false;
         var f=heroes[team+(twin ? 4 : 0)].Body;
         f.lane=line;
-        f.dest=Destination(team,line);
-        f.entry=2-line;
-        f.viaCenter=line==1;
+        f.dest=arena!=null ? 1-team : Destination(team,line);
+        f.entry=arena!=null ? line : 2-line;
+        f.viaCenter=four && line==1;
         f.recall=!AtHome(f);
         return true;
     }

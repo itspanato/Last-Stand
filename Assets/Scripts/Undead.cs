@@ -144,7 +144,7 @@ public partial class Battle
     // A foreign body follows the closest soldier of its new side, or the shortest way from where it lies.
     void Guide(Bones s,Fighter fallen)
     {
-        if(!four) return;
+        if(!Open) return;
         Fighter near=null;
         float best=64;
         foreach(var f in units)
@@ -156,6 +156,7 @@ public partial class Battle
             near=f;
         }
         if(near!=null) { s.lane=near.lane; s.dest=near.dest; s.entry=near.entry; s.viaCenter=near.viaCenter; return; }
+        if(arena!=null) { s.lane=s.entry=fallen!=null ? fallen.lane : 0; s.dest=1-s.team; return; }
         Head(s,fallen!=null && fallen.dest==s.team ? fallen.entry : 1);
     }
     // At an enemy castle the dead attack that castle, elsewhere they take the given line.
@@ -187,7 +188,7 @@ public partial class Battle
         int t=s.team, free=TeamLimit;
         foreach(var u in units) if(u.team==t && u.lane==s.lane) free--;
         if(free<=0) return false;
-        var profile=stats[colossus ? ColossusStats : s.warden ? WardenStats : SkeletonStats];
+        var profile=Troops(t)[colossus ? ColossusStats : s.warden ? WardenStats : SkeletonStats];
         int steps=economies[t].Tech(Upgrade.Raise);
         if(steps>0 && !s.warden) profile=profile.Strengthened(steps);
         var f=new Fighter { id=++nextId,team=t,race=Race.Undead,raised=true,colossus=colossus,warden=s.warden,kind=colossus ? 2 : 0,stats=profile,

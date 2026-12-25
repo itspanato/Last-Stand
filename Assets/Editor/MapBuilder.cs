@@ -84,7 +84,7 @@ public static partial class MapBuilder
         }
         return d;
     }
-    static Material Bake(MapLayout map,string name,string folder=Folder+"/Baked",string shader="LastStand/Ground")
+    static Material Bake(MapLayout map,string name,string folder=Folder+"/Baked",string shader="LastStand/Ground",int Px=MapBuilder.Px)
     {
         var lines=Lines(map);
         int w=(int)GameArt.Width*Px,h=(int)GameArt.Depth*Px;

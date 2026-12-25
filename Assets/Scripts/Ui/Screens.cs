@@ -8,6 +8,7 @@ public sealed partial class BattleHud
     public void Menu(IGame g)
     {
         Setup(g);
+        if(g.Tour.open) { TourScreen(); return; }
         Dim(.18f);
         float x=Mathf.Max(24,W*.06f);
         Skin.Icon(Skin.At(x+125,6,80,62),"Korona");
@@ -25,6 +26,8 @@ public sealed partial class BattleHud
         Skin.Icon(Skin.In(face,8,3,64,64),Folk.Of(g.Race).Castle(3)+"-0");
         Skin.Bold(Skin.In(face,78,5,240,38),"Graj",32,Skin.White);
         Skin.Text(Skin.In(face,78,43,240,22),"4 strony, 3 linie, 5 ras",15,Skin.Ink);
+        TourButton();
+        if(g.Tour.open) return;
         Skin.Bold(Skin.At(x,282,330,24),"Pojedynek: wybierz styl rywala",15,Skin.White);
         string[] icons={ "Targ","Wrecz","Magia" };
         for(int i=0;i<3;i++)
@@ -43,8 +46,8 @@ public sealed partial class BattleHud
     {
         Dim(.55f);
         float x=(W-836)/2;
-        Skin.Bold(Skin.At(x,4,156,46),again?"Drugi perk":"Rasa i perk",23,Skin.Gold,TextAnchor.MiddleLeft);
-        for(int i=0;i<(again?0:Races.Count);i++)
+        Skin.Bold(Skin.At(x,4,156,46),again?"Drugi perk":T.mission!=null?"Wybierz perk":"Rasa i perk",23,Skin.Gold,TextAnchor.MiddleLeft);
+        for(int i=0;i<(again || T.mission!=null?0:Races.Count);i++)
         {
             var race=(Race)i;
             var tab=RaceTab(i);
@@ -53,10 +56,11 @@ public sealed partial class BattleHud
             Skin.Icon(Skin.In(face,2,4,33,33),Folk.Of(race).heroFace+"-0");
             Skin.Text(Skin.In(face,36,0,68,42),Folk.Of(race).name,13,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft,true);
         }
+        if(!again && T.mission!=null) Skin.Bold(Skin.At(x+170,4,520,46),T.mission.name,22,Skin.White);
         var folk=Mine;
         Skin.Bold(Skin.At(x,53,836,22),again?"Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.":folk.motto,15,Skin.White);
         if(again) { if(Skin.Button(Skin.At(x+696,6,140,46),"Później",Skin.Sand)) { EndSecond(); return; } }
-        else if(Skin.Button(Skin.At(x+716,8,120,44),"Menu",Skin.Sand)) { game.Menu(); return; }
+        else if(Skin.Button(Skin.At(x+716,8,120,44),T.mission!=null?"Mapa":"Menu",Skin.Sand)) { game.Menu(); return; }
         for(int i=0;i<6;i++)
         {
             var perk=Races.Pick(b.races[0],(Perk)(i+1));
@@ -92,10 +96,10 @@ public sealed partial class BattleHud
         var r=Skin.At(W/2-190,H/2-130,380,260);
         Skin.Sheet(r,20);
         Skin.Text(Skin.In(r,0,16,380,40),"Pauza",27,Skin.Ink);
-        Skin.Text(Skin.In(r,20,54,340,28),g.Sim.economies==null?"Wyjście i restart kończą tę bitwę.":$"Rywale: {LevelNames[(int)g.Sim.level].ToLower()}. Wyjście kończy tę bitwę.",14.5f,Soft);
+        Skin.Text(Skin.In(r,20,54,340,28),T.mission!=null?"Czas tej bitwy zostaje na zegarze złoczyńcy.":g.Sim.economies==null?"Wyjście i restart kończą tę bitwę.":$"Rywale: {LevelNames[(int)g.Sim.level].ToLower()}. Wyjście kończy tę bitwę.",14.5f,Soft);
         if(Skin.Button(Skin.In(r,24,92,332,64),"Graj dalej",Skin.Green,23)) { g.Resume(); return; }
         if(Skin.Button(Skin.In(r,24,168,162,60),"Od nowa",Skin.Sand,17)) { g.Restart(); return; }
-        if(Skin.Button(Skin.In(r,194,168,162,60),"Menu główne",Skin.Sand,17)) g.Leave();
+        if(Skin.Button(Skin.In(r,194,168,162,60),T.mission!=null?"Mapa świata":"Menu główne",Skin.Sand,17)) g.Leave();
     }
 
     int Average => activeSeconds>0 ? Mathf.RoundToInt(activeFrames/activeSeconds) : 0;

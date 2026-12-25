@@ -27,7 +27,7 @@ public sealed class Commander
         public int attackers, defenders, advance, pressure;
         public bool close;
     }
-    readonly Front[] fronts = new Front[3];
+    readonly Front[] fronts = new Front[4];
     readonly int team;
     bool supported;
     static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków", "Ulepszenie posiłków",
@@ -59,8 +59,7 @@ public sealed class Commander
     int Assess(Battle b)
     {
         Array.Clear(fronts,0,fronts.Length);
-        float x=b.four ? Battle.X(team) : team==0 ? -14 : 14;
-        float z=b.four ? Battle.Z(team) : 0;
+        float x=b.HomeX(team), z=b.HomeZ(team);
         foreach(var f in b.units)
         {
             if(f.team!=team && b.four && f.dest!=team) continue;
@@ -68,13 +67,13 @@ public sealed class Commander
             float d=dx*dx+dz*dz;
             if(f.team==team)
             {
-                if(d<=(b.four?196:81)) fronts[f.lane].defenders+=Strength(f);
-                if(d>(b.four?400:196)) fronts[f.lane].advance+=Strength(f);
+                if(d<=(b.Open?196:81)) fronts[f.lane].defenders+=Strength(f);
+                if(d>(b.Open?400:196)) fronts[f.lane].advance+=Strength(f);
             }
-            else if(d<=(b.four?324:144))
+            else if(d<=(b.Open?324:144))
             {
-                ref var front=ref fronts[b.four?f.entry:0];
-                bool close=d<=(b.four?169:64) || f.targetId==0 || f.targetId==-2;
+                ref var front=ref fronts[b.four?f.entry:b.arena!=null?f.lane:0];
+                bool close=d<=(b.Open?169:64) || f.targetId==0 || f.targetId==-2;
                 front.attackers+=Strength(f)*(close?2:1);
                 front.close|=close;
             }
@@ -92,7 +91,7 @@ public sealed class Commander
     }
 
     string Name(Battle b,string label,int lane) =>
-        b.four && lane>=0 ? label+" · "+Lanes[lane] : label;
+        b.Open && lane>=0 ? label+" · "+(b.four?Lanes[lane]:"droga "+(lane+1)) : label;
 
     void Record(Battle b)
     {
@@ -140,12 +139,12 @@ public sealed class Commander
     int ordered=-100;
     void Lead(Battle b,int danger)
     {
-        if(!b.four || b.elapsed-ordered<25) return;
+        if(!b.Open || b.elapsed-ordered<25) return;
         for(int i=0;i<2;i++)
         {
             var f=b.heroes[team+4*i]?.Body;
             if(f==null || f.recall) continue;
-            float dx=f.x-Battle.X(team), dz=f.z-Battle.Z(team), d=dx*dx+dz*dz;
+            float dx=f.x-b.HomeX(team), dz=f.z-b.HomeZ(team), d=dx*dx+dz*dz;
             int line=danger>=0 ? fronts[danger].pressure>=70 && d>196 ? danger : -1 : b.beast!=null && d<400 ? 1 : -1;
             if(line<0 || !b.Order(team,line,i==1)) continue;
             ordered=(int)b.elapsed;
@@ -246,7 +245,7 @@ public sealed class Commander
         int market=wallet.Market==0 ? style==Opening.Market ? 112 : b.elapsed>20 ? 104 : 82 : wallet.Market==1 ? 96 : 88;
         Consider(Upgrade.Market,0,market-(danger>=0?35:0),"Większy dochód");
         // Each finished level lowers the priority, so spending spreads across technologies.
-        int mages=Math.Max(wallet.Level(0),Math.Max(wallet.Level(1),wallet.Level(2)));
+        int mages=Math.Max(wallet.Level(0),Math.Max(wallet.Level(1),Math.Max(wallet.Level(2),b.Lanes>3?wallet.Level(3):0)));
         void Study(Upgrade item,int score,string reason) =>
             Consider(item,0,score+(style!=Opening.Research?0:b.elapsed<1?22:6)-9*wallet.Tech(item),reason);
         Study(Upgrade.Melee,80,"Atak piechoty");

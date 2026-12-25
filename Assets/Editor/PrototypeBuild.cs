@@ -10,14 +10,18 @@ using UnityEditor.Build.Reporting;
 public static class PrototypeBuild
 {
     [MenuItem("Last Stand/Build test APK")]
-    public static void Build() => BuildPlayer(false);
+    public static void Build() => BuildPlayer(null);
 
     [MenuItem("Last Stand/Build APK krain jako osobną grę")]
-    public static void BuildRealms()
+    public static void BuildRealms() => BuildApart("Krainy");
+    [MenuItem("Last Stand/Build APK kampanii jako osobną grę")]
+    public static void BuildCampaign() => BuildApart("Fabula");
+    // Osobna nazwa i identyfikator: taka gra instaluje się obok zwykłej i jej nie nadpisuje.
+    static void BuildApart(string preview)
     {
         var target=NamedBuildTarget.Android;
         string name=PlayerSettings.productName, id=PlayerSettings.GetApplicationIdentifier(target);
-        try { BuildPlayer(true); }
+        try { BuildPlayer(preview); }
         finally
         {
             PlayerSettings.productName=name;
@@ -25,14 +29,14 @@ public static class PrototypeBuild
         }
     }
 
-    static void BuildPlayer(bool preview)
+    static void BuildPlayer(string preview)
     {
         BattleChecks.Run();
         HomelandChecks.Validate();
         Debug.Log("Battle checks passed");
         var android = NamedBuildTarget.Android;
-        PlayerSettings.SetApplicationIdentifier(android,preview?"com.laststand.krainy":"com.laststand.game");
-        PlayerSettings.productName = preview?"Last Stand Krainy":"Last Stand";
+        PlayerSettings.SetApplicationIdentifier(android,preview!=null?"com.laststand."+preview.ToLower():"com.laststand.game");
+        PlayerSettings.productName = preview!=null?"Last Stand "+preview:"Last Stand";
         PlayerSettings.companyName = "Last Stand";
         PlayerSettings.bundleVersion = "0.8.0";
         PlayerSettings.Android.bundleVersionCode = 80;
@@ -77,9 +81,9 @@ public static class PrototypeBuild
         EditorBuildSettings.scenes = new[]{new EditorBuildSettingsScene(path,true)};
         AssetDatabase.SaveAssets();
         if (Application.isBatchMode) CheckScene();
-        string folder=preview?"../Builds/Krainy":"../Builds";
+        string folder=preview!=null?"../Builds/"+preview:"../Builds";
         Directory.CreateDirectory(folder);
-        string packageName="LastStand-"+PlayerSettings.bundleVersion+(preview?"-krainy":"")+".apk";
+        string packageName="LastStand-"+PlayerSettings.bundleVersion+(preview!=null?"-"+preview.ToLower():"")+".apk";
         var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath(Path.Combine(folder,packageName)),BuildTarget.Android, BuildOptions.None);
         if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
     }

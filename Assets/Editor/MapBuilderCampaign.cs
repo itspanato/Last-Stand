@@ -5,7 +5,7 @@ using UnityEngine;
 // Przykładowe układy krain kampanii. Pokazują zestawy w użyciu i służą jako początek nowej mapy.
 public static partial class MapBuilder
 {
-    const string Campaign="Assets/Kampania";
+    const string Samples="Assets/Kampania";
 
     [MenuItem("Last Stand/Kampania/Ułóż przykłady od nowa")]
     public static void CampaignSamples()
@@ -13,7 +13,7 @@ public static partial class MapBuilder
         foreach(string land in CampaignKit.Lands)
         {
             var map=land=="Gory"?Mountains():land=="Bagno"?Marsh():Fields();
-            PrefabUtility.SaveAsPrefabAsset(map.gameObject,Campaign+"/Przyklad-"+land+".prefab");
+            PrefabUtility.SaveAsPrefabAsset(map.gameObject,Samples+"/Przyklad-"+land+".prefab");
             Object.DestroyImmediate(map.gameObject);
         }
         CampaignBake();
@@ -21,13 +21,13 @@ public static partial class MapBuilder
     [MenuItem("Last Stand/Kampania/Wypiecz teren przykładów")]
     public static void CampaignBake()
     {
-        Directory.CreateDirectory(Campaign+"/Baked");
+        Directory.CreateDirectory(Samples+"/Baked");
         foreach(string land in CampaignKit.Lands)
         {
-            var map=AssetDatabase.LoadAssetAtPath<GameObject>(Campaign+"/Przyklad-"+land+".prefab").GetComponent<MapLayout>();
-            string mat=Campaign+"/Baked/Teren-"+land+".mat";
+            var map=AssetDatabase.LoadAssetAtPath<GameObject>(Samples+"/Przyklad-"+land+".prefab").GetComponent<MapLayout>();
+            string mat=Samples+"/Baked/Teren-"+land+".mat";
             bool fresh=!File.Exists(mat);
-            var m=Bake(map,"Teren-"+land,Campaign+"/Baked","LastStand/CampaignGround");
+            var m=Bake(map,"Teren-"+land,Samples+"/Baked","LastStand/CampaignGround");
             // Barwy dobrane ręcznie w materiale nie są nadpisywane przy kolejnym wypieku.
             if(fresh) CampaignKit.Dress(m,land);
         }

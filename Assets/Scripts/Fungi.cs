@@ -128,7 +128,7 @@ public partial class Battle
         int free=TeamLimit;
         foreach(var u in units) if(u.team==s.team && u.lane==s.lane) free--;
         if(free<=0) return;
-        var profile=stats[SproutStats];
+        var profile=Troops(s.team)[SproutStats];
         // The king raises stronger sprouts as he gains levels.
         int steps=economies[s.team].Tech(Upgrade.Sprouts)+(s.royal ? 2+heroes[s.team].Level : 0);
         if(steps>0) profile=profile.Strengthened(steps);

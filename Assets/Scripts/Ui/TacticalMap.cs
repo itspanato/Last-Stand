@@ -8,6 +8,7 @@ public sealed class TacticalMap
     Color32[] land, pixels;
     Texture2D texture;
     float next;
+    Texture2D source;
     static readonly Color32 Ink=new Color32(43,28,20,255), Light=new Color32(255,250,238,255), Neutral=new Color32(214,200,176,255), Hot=new Color32(200,110,255,255);
 
     static int Pixel(float value) => Mathf.Clamp(Mathf.RoundToInt((value/Span+.5f)*(N-1)),0,N-1);
@@ -21,30 +22,35 @@ public sealed class TacticalMap
     }
     void Mark(float x,float z,float radius,Color32 color) { Dot(x,z,radius+1.6f,Ink); Dot(x,z,radius,color); }
 
-    void Paint(Battle b,Camera camera)
+    void Paint(Battle b,Camera camera,Campaign.Mission mission)
     {
-        if(texture==null)
+        // Każda misja kampanii ma własne zdjęcie mapy.
+        var photo=mission!=null ? Tour.Picture("Minimapa-"+mission.id) : GameArt.Load().Icon("Minimapa");
+        if(texture==null || source!=photo)
         {
+            source=photo;
+            Dispose();
             texture=new Texture2D(N,N,TextureFormat.RGBA32,false) { filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp };
-            land=GameArt.Load().Icon("Minimapa").GetPixels32();
+            land=photo.GetPixels32();
             pixels=new Color32[N*N];
         }
         System.Array.Copy(land,pixels,land.Length);
         var burnt=new Color32(74,51,96,255);
-        for(int t=0;t<4;t++) if(b.Infernal(t) && b.hp[t]>0) Dot(Battle.X(t),Battle.Z(t),Battle.TaintRadius*N/Span,burnt);
+        for(int t=0;t<b.Sides;t++) if(b.Infernal(t) && b.hp[t]>0) Dot(b.HomeX(t),b.HomeZ(t),Battle.TaintRadius*N/Span,burnt);
         foreach(var s in b.taints) Dot(s.x,s.z,Battle.CreepRadius*N/Span,burnt);
         foreach(var f in b.units) Dot(f.x,f.z,2.6f,Ink);
         foreach(var f in b.units) Dot(f.x,f.z,1.9f,Skin.Side(f.team));
-        for(int t=0;t<4;t++)
+        for(int t=0;t<b.Sides;t++)
         {
             for(int i=t;i<8;i+=4) { var body=b.heroes[i]?.Body; if(body!=null) Mark(body.x,body.z,3.4f,Skin.Side(t)); }
-            for(int l=0;l<3;l++) if(b.gateHp[b.Slot(t,l)]>0) Mark(Battle.GX(t,l),Battle.GZ(t,l),3,Skin.Side(t));
-            Mark(Battle.X(t),Battle.Z(t),8,b.hp[t]>0?(Color32)Skin.Side(t):Neutral);
+            for(int l=0;l<b.Lanes;l++) if(b.gateHp[b.Slot(t,l)]>0) Mark(b.GateAtX(t,l),b.GateAtZ(t,l),3,Skin.Side(t));
+            Mark(b.HomeX(t),b.HomeZ(t),8,b.hp[t]>0?(Color32)Skin.Side(t):Neutral);
         }
         if(b.beast!=null) { Mark(b.beast.x,b.beast.z,6,new Color32(255,199,64,255)); Dot(b.beast.x,b.beast.z,3,Ink); }
         // Cel superbroni miga.
-        foreach(var d in b.dooms) if(Mathf.Repeat(Time.unscaledTime*2.5f,1)<.5f) Mark(Battle.X(d.target),Battle.Z(d.target),11,new Color32(255,70,40,255));
-        foreach(var c in b.camps) Mark(c.TentX,c.TentZ,5,c.Contested?Hot:c.Owner<0?Light:(Color32)Skin.Side(c.Owner));
+        foreach(var d in b.dooms) if(Mathf.Repeat(Time.unscaledTime*2.5f,1)<.5f) Mark(b.HomeX(d.target),b.HomeZ(d.target),11,new Color32(255,70,40,255));
+        if(b.villain!=null && b.villain.hp>0) Mark(b.villain.x,b.villain.z,7,new Color32(255,70,40,255));
+        if(b.four) foreach(var c in b.camps) Mark(c.TentX,c.TentZ,5,c.Contested?Hot:c.Owner<0?Light:(Color32)Skin.Side(c.Owner));
         var look=camera.transform.forward;
         var center=camera.transform.position-look*(camera.transform.position.y/look.y);
         float w=camera.orthographicSize*camera.aspect, h=camera.orthographicSize/Mathf.Abs(look.y);
@@ -58,13 +64,13 @@ public sealed class TacticalMap
         texture.Apply(false);
     }
 
-    public void Draw(Rect r,Battle b,Camera camera,System.Action<Vector2> jump)
+    public void Draw(Rect r,Battle b,Camera camera,System.Action<Vector2> jump,Campaign.Mission mission=null)
     {
         if(Event.current.type==EventType.Repaint)
         {
             if(texture==null || Time.unscaledTime>=next)
             {
-                Paint(b,camera);
+                Paint(b,camera,mission);
                 next=Time.unscaledTime+.1f;
             }
             Skin.Fill(Skin.Grow(r,3),Skin.Ink,15);

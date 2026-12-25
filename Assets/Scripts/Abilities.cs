@@ -47,6 +47,12 @@ public partial class Battle
             ApplyUpgrades(team);
             for(int l=0;l<Lanes;l++) Spawn(team,false,l,true);
         }
+        if(arena!=null && arena.sides[team].champion)
+        {
+            // A campaign talent: the hero stands ready at no cost.
+            economies[team].Refund(heroes[team].Price);
+            Summon(team,Lanes/2);
+        }
         return true;
     }
 
@@ -67,7 +73,7 @@ public partial class Battle
     // Halfway through the match every side picks one more perk. Troops already in the field stay as they are.
     public const int SecondPerkTime=360;
     public bool CanChooseSecond(int team) => economies!=null && !Ended && team>=0 && team<Sides && hp[team]>0 && !Off("perk") &&
-        ticks>=30*SecondPerkTime && magic[team].Choice!=Perk.None && magic[team].Second==Perk.None;
+        Age>=SecondPerkTime && magic[team].Choice!=Perk.None && magic[team].Second==Perk.None;
     public bool ChooseSecond(int team,Perk perk)
     {
         if(!CanChooseSecond(team) || perk<=Perk.None || perk>Perk.Ringer || Races.Of(perk)!=races[team] ||

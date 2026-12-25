@@ -62,7 +62,7 @@ public partial class Battle
     // Each step adds 10% health and damage.
     public int PortalPower(int team) => 2*economies[team].Tech(Upgrade.Portal)+(Has(team,Perk.Gates) ? 8 : Has(team,Perk.Summoner) ? 4 : 0);
     // The same place as the tower of other races.
-    public float PortalX(int t) => four ? X(t)+(X(t)<0 ? -5.1f : 5.1f) : t==0 ? -18.6f : 18.6f;
+    public float PortalX(int t) => arena!=null ? HomeX(t)*1.27f : four ? X(t)+(X(t)<0 ? -5.1f : 5.1f) : t==0 ? -18.6f : 18.6f;
     public float PortalZ(int t) => four ? Z(t)+(Z(t)<0 ? -1.2f : 1.2f) : 2.6f;
 
     void OpenPortals()
@@ -88,14 +88,14 @@ public partial class Battle
     void Emerge(int team,bool wild)
     {
         var p=portals[team];
-        int danger=four ? Danger(team) : 0, l=danger>=0 ? danger : p.next++%Lanes, free=TeamLimit;
+        int danger=four ? Danger(team) : arena!=null ? Danger(team) : 0, l=danger>=0 ? danger : p.next++%Lanes, free=TeamLimit;
         foreach(var u in units) if(u.team==team && u.lane==l) free--;
         if(!wild && free<=0) return;
-        var profile=stats[FiendStats].Strengthened(PortalPower(team));
+        var profile=Troops(team)[FiendStats].Strengthened(PortalPower(team));
         var f=new Fighter { id=++nextId,team=team,race=Race.Demons,kind=2,fiend=true,stats=profile,hp=profile.maxHp,perk=magic[team].Choice,extra=magic[team].Second,
             attacker=four?team:1-team,x=PortalX(team),z=PortalZ(team) };
         Equip(f);
-        if(four)
+        if(Open)
         {
             float x=f.x, z=f.z;
             Deploy(f,l,true);
@@ -178,7 +178,7 @@ public partial class Battle
     // Creeping Taint starts from its own barracks.
     void Settle(int team)
     {
-        for(int l=0;l<Lanes;l++) taints.Add(new Taint { team=team,x=four ? GX(team,l) : team==0 ? -GateX : GateX,z=four ? GZ(team,l) : 0 });
+        for(int l=0;l<Lanes;l++) taints.Add(new Taint { team=team,x=GateAtX(team,l),z=Open ? GateAtZ(team,l) : 0 });
     }
 
     // Fallen barracks become demon land, together with the road that leads to them.
@@ -186,6 +186,11 @@ public partial class Battle
     {
         if(!Has(team,Perk.Creep)) return;
         int t=slot%Sides, l=slot/Sides;
+        if(arena!=null)
+        {
+            for(int i=0;i<3;i++) { AlongRoad(t,l,8+5*i,out float x,out float z); taints.Add(new Taint { team=team,x=x,z=z }); }
+            return;
+        }
         if(!four) { taints.Add(new Taint { team=team,x=t==0?-GateX:GateX,z=0 }); return; }
         for(int i=0;i<3;i++)
         {

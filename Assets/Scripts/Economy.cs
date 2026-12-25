@@ -18,7 +18,7 @@ public sealed class Economy
 
     public int Gold { get; private set; }
     public int Market { get; private set; }
-    readonly int[] levels = new int[3], tech = new int[RaceTree.Upgrades], skills = new int[5];
+    readonly int[] levels = new int[4], tech = new int[RaceTree.Upgrades], skills = new int[5];
     internal Perk perk, extra;
     public int Barracks => levels[0];
     public int Level(int lane) => levels[lane];
@@ -57,7 +57,15 @@ public sealed class Economy
         }
     }
 
-    public int Income => IncomeAt(Market)-(demons ? 1 : 0);
+    public int Income => IncomeAt(Market)-(demons ? 1 : 0)+extraIncome;
+    // Bonuses bought in the campaign. Last Stand always starts without them.
+    int extraIncome;
+    internal void Grant(int gold,int income,int barracks)
+    {
+        Gold+=gold;
+        extraIncome=income;
+        for(int l=0;l<levels.Length;l++) levels[l]=barracks;
+    }
     public static int IncomeAt(int level) => incomes[level];
 
     // Expects Fighter.Model. Heroes grow through levels only. The priest's bonus
@@ -110,7 +118,8 @@ public sealed class Economy
         Earned = 0;
         Market = 0;
         LootTime = -100;
-        levels[0]=levels[1]=levels[2]=1;
+        extraIncome = 0;
+        for(int l=0;l<levels.Length;l++) levels[l]=1;
         System.Array.Clear(tech,0,tech.Length);
         System.Array.Clear(skills,0,skills.Length);
         perk = extra = Perk.None;

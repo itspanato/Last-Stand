@@ -24,6 +24,12 @@ public interface IGame
     void HeroView(bool twin=false);
     void Jump(Vector2 point);
     void Overview();
+    // Kampania.
+    Tour Tour { get; }
+    Scene.Player Scene { get; }
+    void OpenTour();
+    void CloseTour();
+    void Embark(int mission,bool scene);
 }
 
 // Ekran bitwy: mapa zostaje na całym ekranie, a sterowanie leży przy krawędziach pod kciukami.
@@ -77,6 +83,7 @@ public sealed partial class BattleHud
     public void Draw(IGame g)
     {
         Setup(g);
+        if(g.Scene!=null) { ScenePanel(); return; }
         if(b.Choosing) { ChoosePerk(); return; }
         if(second)
         {
@@ -96,10 +103,10 @@ public sealed partial class BattleHud
         Skin.Cover=results ? new Rect(0,0,Screen.width,Screen.height) : page!=Page.None || slide>0 ? Skin.At(W-(DW+4)*Mathf.SmoothStep(0,1,slide),0,DW+40,H) : b.selected!=null ? CardArea : default;
         TopBar();
         if(slide<1) Actions(1-Mathf.Clamp01(slide*1.6f));
-        if(b.four)
+        if(b.Open)
         {
             LaneCards();
-            if(b.selected==null) map.Draw(Skin.At(9,H-157,148,148),b,g.View,g.Jump);
+            if(b.selected==null) map.Draw(Skin.At(9,H-157,148,148),b,g.View,g.Jump,g.Tour.mission);
             var r=Skin.At(163,H-53,44,44);
             if(b.selected==null)
             {
@@ -113,7 +120,7 @@ public sealed partial class BattleHud
         if(slide>0) Drawer(Mathf.SmoothStep(0,1,slide));
         UnitCard();
         Skin.Cover=default;
-        if(results) Results();
+        if(results) { if(g.Tour.mission!=null) TourResults(); else Results(); }
         else if(b.Ended)
         {
             if(Skin.Button(Skin.At(W/2-80,64,160,46),"Wyniki",Skin.Gold)) results=true;
@@ -169,7 +176,8 @@ public sealed partial class BattleHud
             Skin.Icon(Skin.In(r,3,1,38,38),b.Owned(0)>0?"Oboz-0":"Oboz-4");
             Skin.Text(Skin.In(r,42,0,56,40),b.Owned(0)+" / 4",18,Skin.White);
         }
-        float side=b.four?104:60;
+        if(b.arena!=null) MissionChip();
+        float side=b.Open?104:60;
         if(b.portals[0]!=null) { PortalChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.bells[0]!=null) { BellChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.CanChooseSecond(0))
@@ -303,6 +311,7 @@ public sealed partial class BattleHud
         if(Time.unscaledTime<noteUntil) { Toast(mid,note,noteColor); return; }
         var e=b.economies[0];
         if(b.Leader!=leader) { leader=b.Leader; leaderTime=b.elapsed; }
+        if(VillainBar()) return;
         if(b.elapsed-b.LevyTime<5) { Toast(mid,"Pospolite ruszenie! Dwie dodatkowe fale",Skin.Gold); return; }
         var gate=b.portals[0];
         if(gate!=null && gate.Breaking) { Toast(mid,$"Demon zrywa pęta! Wyjdzie za {Mathf.Max(1,gate.Wait)} s",Skin.Red); return; }
@@ -313,14 +322,14 @@ public sealed partial class BattleHud
         { Toast(mid,$"{Folk.Of(b,doom.team).weapon} uderzy w twój zamek za {Mathf.CeilToInt(doom.time)} s!",Skin.Red); return; }
         if(b.Threat(0))
         {
-            int l=b.four?b.Danger(0):0;
-            string side=!b.four?"Wróg pod bazą!":l==0?"Atak z lewej!":l==1?"Atak środkiem!":"Atak z prawej!";
+            int l=b.Open?b.Danger(0):0;
+            string side=b.arena!=null?"Atak: "+LaneName(l).ToLower()+" droga!":!b.four?"Wróg pod bazą!":l==0?"Atak z lewej!":l==1?"Atak środkiem!":"Atak z prawej!";
             var r=Skin.At(mid-88,62+Drop,176,44);
             float pulse=.5f+.5f*Mathf.Sin(Time.unscaledTime*6);
             Skin.Fill(Skin.Grow(r,2+3*pulse),new Color(1,.3f,.2f,.35f),16);
             if(Skin.Key(r,Skin.Red,out var face,13))
             {
-                if(b.four) b.lane=l;
+                if(b.Open) b.lane=l;
                 game.Front(l);
                 Open(Page.Defence);
             }
@@ -332,9 +341,9 @@ public sealed partial class BattleHud
         else if(b.elapsed-b.BeastTime<5) Toast(mid,"Prastary obudził się w środku mapy!",Skin.Gold);
         else if(b.elapsed-b.WinTime<4 && b.BeastWinner>0) Toast(mid,$"{Teams[b.BeastWinner]} pokonali Prastarego",Skin.Side(b.BeastWinner));
         else if(b.four && b.beast==null && b.PrizeTeam<0 && b.BeastWait>0 && b.BeastWait<=6) Toast(mid,$"Prastary zbudzi się w środku za {b.BeastWait} s",Skin.Gold);
-        else if(b.elapsed>=Battle.WeaponStart && b.elapsed<Battle.WeaponStart+6) Toast(mid,"Superbronie gotowe! Kosztują "+Battle.WeaponCost+" złota",Skin.Gold);
+        else if(b.elapsed>=b.WeaponFrom && b.elapsed<b.WeaponFrom+6) Toast(mid,"Superbronie gotowe! Kosztują "+Battle.WeaponCost+" złota",Skin.Gold);
         else if(e.Loot>0 && b.elapsed-e.LootTime<4) Toast(mid,$"+{e.Loot} złota za {(e.Loot>=Battle.CastleSalvage?"zamek":"koszary")}!",Skin.Gold);
-        else if(leader>=0 && b.elapsed-leaderTime<6) Toast(mid,leader==0?"Prowadzisz! Rywale celują w ciebie":$"{Teams[leader]} prowadzą: {Battle.Bounty}× złota za ich wojsko",Skin.Side(leader));
+        else if(leader>=0 && b.elapsed-leaderTime<6) Toast(mid,b.arena!=null?(leader==0?$"Prowadzisz! Wróg dostaje {Battle.Bounty}× złota za twoje wojsko":$"Wróg prowadzi: {Battle.Bounty}× złota za jego wojsko"):leader==0?"Prowadzisz! Rywale celują w ciebie":$"{Teams[leader]} prowadzą: {Battle.Bounty}× złota za ich wojsko",Skin.Side(leader));
         else if(b.CampZeal>0 && b.elapsed-Battle.ZealStart<8) Toast(mid,"Od teraz obozy wzmacniają atak",Skin.Gold);
     }
     // Odliczanie superbroni wisi pod zamkami, więc komunikaty robią mu miejsce.
@@ -350,10 +359,10 @@ public sealed partial class BattleHud
     // Trzy linie gracza. Karta wybiera linię, a kolejne dotknięcie otwiera koszary.
     void LaneCards()
     {
-        float right=Mathf.Lerp(W-216,W-380,slide), left=b.selected!=null?298:213, room=right-left, w=Mathf.Min(140,(room-8)/3), x=left+(room-3*w-8)/2;
+        float right=Mathf.Lerp(W-216,W-380,slide), left=b.selected!=null?298:213, room=right-left, w=Mathf.Min(140,(room-4*(b.Lanes-1))/b.Lanes), x=left+(room-b.Lanes*w-4*(b.Lanes-1))/2;
         bool threat=b.Threat(0);
         int danger=threat?b.Danger(0):-1;
-        for(int l=0;l<3;l++,x+=w+4)
+        for(int l=0;l<b.Lanes;l++,x+=w+4)
         {
             var r=Skin.At(x,H-67,w,58);
             bool mine=b.lane==l, stands=b.gateHp[b.Slot(0,l)]>0;
@@ -370,7 +379,7 @@ public sealed partial class BattleHud
             int level=b.economies[0].Level(l);
             Skin.Icon(Skin.In(r,slim?w/2-22:3,slim?-6:3,slim?44:50,slim?44:50),OwnBarracks(l));
             float tx=slim?3:54, tw=w-tx-7;
-            if(!slim) Skin.Text(Skin.In(r,tx,6,tw,20),Fronts[l],16,mine?Skin.Gold:Skin.White,TextAnchor.MiddleLeft);
+            if(!slim) Skin.Text(Skin.In(r,tx,6,b.arena!=null?tw-20:tw,20),LaneName(l),16,mine?Skin.Gold:Skin.White,TextAnchor.MiddleLeft);
             Skin.Text(Skin.In(r,slim?w-24:tx,slim?3:6,slim?20:tw,20),stands?Levels[level-1]:"×",14,Skin.Sand,TextAnchor.MiddleRight);
             Skin.Bar(Skin.In(r,slim?7:tx,slim?41:33,slim?w-14:tw,10),b.gateHp[b.Slot(0,l)]/(float)b.BarracksMax(0),stands?Skin.Blue:Skin.Grey);
             if(danger==l) Skin.Icon(Skin.In(r,-7,-11,26,26),"Czaszka");

@@ -5,7 +5,11 @@ public sealed class Prototype : MonoBehaviour, IGame
 {
     const float Tick=1f/30f, Near=13;
     Battle sim, demo;
-    Battlefield field, duel, board;
+    Battlefield field, duel, board, land;
+    string landId;
+    // Kampania: zapisy, otwarty ekran i trwająca misja.
+    public Tour Tour { get; private set; }
+    public Scene.Player Scene { get; private set; }
     BattleHud hud;
     Camera cam;
     Vector3 focus, target, last;
@@ -51,6 +55,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         Level=PlayerPrefs.GetInt(LevelKey,(int)Level.Medium)==(int)Level.Advanced ? Level.Advanced : Level.Medium;
         sim=new Battle(UnitProfile.Read());
         hud=new BattleHud();
+        Tour=new Tour();
         board=new Battlefield(true);
         field=board;
         StartDemo();
@@ -73,9 +78,17 @@ public sealed class Prototype : MonoBehaviour, IGame
     public void Play(Opening? opponent,bool four)
     {
         // Rywale mają dwa zestawy perków i grają nimi na zmianę.
-        sim=Fresh(opponent,four,matches++);
+        Tour.mission=null;
+        Tour.open=false;
+        Enter(Fresh(opponent,four,matches++),four ? board : duel ??= new Battlefield(),four || opponent.HasValue);
+    }
+    void Enter(Battle battle,Battlefield view,bool stopped)
+    {
+        sim=battle;
         demo=null;
-        field=four ? board : duel ??= new Battlefield();
+        Scene=null;
+        field=view;
+        field.cast=null;
         field.Snap();
         hud.Dispose();
         hud=new BattleHud();
@@ -83,12 +96,55 @@ public sealed class Prototype : MonoBehaviour, IGame
         menu=tap=dragging=confirmExit=false;
         previousTouches=0;
         blocked=true;
-        paused=four || opponent.HasValue;
+        paused=stopped;
         speed=1;
         accumulator=0;
         gliding=false;
-        zoom=goal=sim.four?18:Mathf.Clamp(20/cam.aspect,8,14);
+        zoom=goal=sim.four?18:sim.arena!=null?Far:Mathf.Clamp(20/cam.aspect,8,14);
         Look(sim.four?Vector3.zero:new Vector3(0,0,1));
+    }
+
+    // ── Kampania ────────────────────────────────────────────────────────
+    public void OpenTour() { Tour.open=true; Tour.Show(Tour.Page.Races); }
+    public void CloseTour() => Tour.open=false;
+    // Misja: mapa z zasobów, opcjonalna scenka, potem wybór perku i bitwa. replay pokazuje obejrzaną scenkę jeszcze raz.
+    public void Embark(int mission,bool replay)
+    {
+        var m=Tour.Path[mission];
+        var save=Tour.Save;
+        if(!Campaign.IsOpen(Tour.race,save,mission)) return;
+        if(landId!=m.id)
+        {
+            DropLand();
+            land=new Battlefield(false,Resources.Load<GameObject>("Kampania/Mapa-"+m.id).GetComponent<MapLayout>(),Resources.Load<Material>("Kampania/Teren-"+m.id));
+            landId=m.id;
+        }
+        Tour.open=false;
+        Tour.Begin(m);
+        Enter(Campaign.Start(sim.stats,Tour.race,save,m,Level),land,true);
+        var scene=Tour.SceneOf(m);
+        if(scene==null || !replay && save.seen.Contains(m.id)) return;
+        if(!save.seen.Contains(m.id)) { save.seen.Add(m.id); Tour.Store(); }
+        Scene=field.cast=new Scene.Player(scene);
+        // Bliski kadr, a postaci trochę nad środkiem, żeby dymek ich nie zasłaniał.
+        zoom=goal=3.9f;
+        Look(new Vector3(Battlefield.StageX,0,Battlefield.RoadZ(sim,Battlefield.StageX)-.4f));
+    }
+    void DropLand()
+    {
+        if(land==null) return;
+        land.Release();
+        land=null; landId=null;
+        Resources.UnloadUnusedAssets();
+    }
+    void Act()
+    {
+        Scene.Step(Mathf.Min(.1f,Time.unscaledDeltaTime));
+        if(!Scene.Over) return;
+        Scene=field.cast=null;
+        zoom=goal=Far;
+        Look(new Vector3(0,0,1));
+        previousTouches=0; blocked=true;
     }
     // Rywale na mapie czterech stron: trzy różne rasy inne niż gracza. Co mecz jedna z nich ustępuje kolejnej, a miejsca się przesuwają.
     Race[] Sides(int match)
@@ -115,18 +171,26 @@ public sealed class Prototype : MonoBehaviour, IGame
     // Zmiana rasy na ekranie perków: ten sam mecz, inna armia.
     public void Pick(Race race)
     {
-        if(!sim.Choosing) return;
+        if(!sim.Choosing || Tour.mission!=null) return;
         Race=race;
         PlayerPrefs.SetInt(RaceKey,(int)race);
         PlayerPrefs.Save();
         sim=Fresh(sim.opponent,sim.four,matches-1);
         field.Snap();
     }
-    void OnDestroy() { hud?.Dispose(); board?.Release(); duel?.Release(); }
-    public void Restart() => Play(sim.opponent,sim.four);
-    public void Leave() { menu=true; confirmExit=false; hud.Dispose(); hud=new BattleHud(); field=board; StartDemo(); }
+    void OnDestroy() { hud?.Dispose(); board?.Release(); duel?.Release(); land?.Release(); }
+    void OnApplicationQuit() { if(Tour?.mission!=null) Tour.Store(); }
+    public void Restart() { if(Tour.mission!=null) Embark(Tour.Index,false); else Play(sim.opponent,sim.four); }
+    public void Leave()
+    {
+        // Z misji wraca się na planszę świata.
+        if(Tour.mission!=null) Tour.Finish();
+        Scene=null;
+        menu=true; confirmExit=false; hud.Dispose(); hud=new BattleHud(); field=board; DropLand(); StartDemo();
+    }
     public void Menu()
     {
+        if(Scene!=null) { Scene.Skip(); return; }
         if(sim.Choosing || sim.Ended || sim.economies==null) { Leave(); return; }
         wasPaused=paused;
         paused=true;
@@ -138,6 +202,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     void OnApplicationPause(bool suspended)
     {
         if(!suspended || menu) return;
+        if(Tour.mission!=null) Tour.Store();
         paused=wasPaused=true;
         tap=dragging=false;
         previousTouches=0;
@@ -147,12 +212,14 @@ public sealed class Prototype : MonoBehaviour, IGame
     // ── Kamera ──────────────────────────────────────────────────────────
     float Slope => Mathf.Sin(58*Mathf.Deg2Rad);
     // Najdalszy widok nigdy nie pokazuje końca świata.
-    float Far => Mathf.Min(sim.four||menu?25:20,(GameArt.Width/2-2)/cam.aspect,(GameArt.Depth/2-2)*Slope);
+    float Far => !menu && sim.arena!=null ? Mathf.Min(20,44/cam.aspect) : Mathf.Min(sim.four||menu?25:20,(GameArt.Width/2-2)/cam.aspect,(GameArt.Depth/2-2)*Slope);
     void Look(Vector3 p)
     {
-        zoom=Mathf.Clamp(zoom,5,Far);
+        zoom=Mathf.Clamp(zoom,Scene!=null?3:5,Far);
         float x=GameArt.Width/2-zoom*cam.aspect-1, z=GameArt.Depth/2-zoom/Slope-1;
         bool four=sim.four||menu;
+        // Mapy misji są obsadzone do 46 metrów od środka.
+        if(!four && sim.arena!=null) { x-=18; z-=11; }
         x=Mathf.Clamp(x,0,four?27:20); z=Mathf.Clamp(z,0,four?26:12);
         focus=new Vector3(Mathf.Clamp(p.x,-x,x),0,Mathf.Clamp(p.z,-z,z));
         cam.orthographicSize=zoom;
@@ -171,21 +238,22 @@ public sealed class Prototype : MonoBehaviour, IGame
     public void Base()
     {
         if(sim.four) Fly(Battle.X(0)*.74f,Battle.Z(0)*.74f,Near);
+        else if(sim.arena!=null) Fly(-Roads.Home+6,0,Near);
         else Fly(-8,1,10);
     }
     public void Rival(int t)
     {
         // Szuflada zasłania prawą stronę, więc cel ląduje na lewo od środka.
-        if(sim.four) Fly(Battle.X(t)*.9f+5,Battle.Z(t)*.88f,Near); else Fly(12,1,10);
+        if(sim.four) Fly(Battle.X(t)*.9f+5,Battle.Z(t)*.88f,Near); else if(sim.arena!=null) Fly(Roads.Home,0,Near); else Fly(12,1,10);
     }
     public void Front(int l)
     {
-        if(sim.four) Fly((Battle.X(0)+Battle.GX(0,l))*.5f+5,(Battle.Z(0)+Battle.GZ(0,l))*.5f+1,11); else Fly(-6,1,10);
+        if(sim.four) Fly((Battle.X(0)+Battle.GX(0,l))*.5f+5,(Battle.Z(0)+Battle.GZ(0,l))*.5f+1,11); else if(sim.arena!=null) Fly(sim.GateAtX(0,l)+5,sim.GateAtZ(0,l)*.8f,11); else Fly(-6,1,10);
     }
     public void CampAt(int i) => Fly(sim.camps[i].TentX*.96f+5,sim.camps[i].TentZ*.96f,11);
     public void HeroView(bool twin=false) { var f=sim.heroes[twin?4:0]?.Body; if(f!=null) Fly(f.x,f.z,9); }
     public void Jump(Vector2 p) => Fly(p.x,p.y,Mathf.Min(goal,Near));
-    public void Overview() { if(Wide) Base(); else Fly(0,-2,25); }
+    public void Overview() { if(Wide) Base(); else Fly(0,sim.arena!=null?1:-2,25); }
 
     Vector3 Ground(Vector2 pos)
     {
@@ -226,9 +294,9 @@ public sealed class Prototype : MonoBehaviour, IGame
             float size=Mathf.Max(Screen.height*.05f,Screen.height/zoom*1.05f);
             int pick=-1;
             for(int l=0;l<sim.Lanes;l++)
-                if(Near2(sim.four?new Vector3(Battle.GX(0,l),.8f,Battle.GZ(0,l)):Battlefield.BarracksCenter,p,ref size)) pick=l;
+                if(Near2(sim.Open?new Vector3(sim.GateAtX(0,l),.8f,sim.GateAtZ(0,l)):Battlefield.BarracksCenter,p,ref size)) pick=l;
             for(int t=0;t<sim.Sides;t++)
-                if(sim.hp[t]>0 && Near2(sim.four?new Vector3(Battle.X(t),1.6f,Battle.Z(t)):new Vector3(t==0?-14:14,1.6f,0),p,ref size)) pick=10+t;
+                if(sim.hp[t]>0 && Near2(new Vector3(sim.HomeX(t),1.6f,sim.HomeZ(t)),p,ref size)) pick=10+t;
             if(sim.four) for(int i=0;i<4;i++)
                 if(Near2(new Vector3(sim.camps[i].TentX,.8f,sim.camps[i].TentZ),p,ref size)) pick=20;
             if(pick>=0)
@@ -288,6 +356,12 @@ public sealed class Prototype : MonoBehaviour, IGame
     {
         if(menu)
         {
+            // Plansza kampanii zakrywa cały ekran, więc bitwa w tle odpoczywa.
+            if(Tour.open)
+            {
+                if(Input.GetKeyDown(KeyCode.Escape)) { if(Tour.page==Tour.Page.Races) CloseTour(); else Tour.Show(Tour.page==Tour.Page.Map?Tour.Page.Races:Tour.Page.Map); }
+                return;
+            }
             Run(demo,1);
             if(demo.Ended || demo.elapsed>420) StartDemo();
             float t=Time.unscaledTime*.05f;
@@ -296,6 +370,7 @@ public sealed class Prototype : MonoBehaviour, IGame
             return;
         }
         if(Input.GetKeyDown(KeyCode.Escape)) { if(confirmExit) Resume(); else { Menu(); if(menu) return; } }
+        if(Scene!=null) { Act(); Look(focus); field.Sync(sim); return; }
         if(!sim.Choosing && !confirmExit) CameraControls();
         if(gliding)
         {
@@ -306,6 +381,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         }
         else Look(focus);
         if(!paused && !confirmExit && !sim.Ended) Run(sim,speed);
+        Tour.Track(sim);
         field.Sync(sim,accumulator/Tick);
     }
     void Run(Battle battle,float rate)

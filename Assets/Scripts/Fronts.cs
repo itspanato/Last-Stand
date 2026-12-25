@@ -2,17 +2,17 @@ public partial class Battle
 {
     public readonly bool four;
     public int Sides => four ? 4 : 2;
-    public int Lanes => four ? 3 : 1;
+    public int Lanes => four ? 3 : arena!=null ? arena.roads : 1;
     public int Slot(int team,int lane) => team + Sides*lane;
     public int lane;
     public int Active => Slot(0,lane);
 #if LASTSTAND_SIM
     // Balance simulations continue after the player's defeat, until one castle is left.
-    public bool Ended => (hp[0]>0?1:0)+(hp[1]>0?1:0)+(four && hp[2]>0?1:0)+(four && hp[3]>0?1:0)<=1;
+    public bool Ended => arena!=null ? hp[0]<=0 || hp[1]<=0 && !VillainLeft : (hp[0]>0?1:0)+(hp[1]>0?1:0)+(four && hp[2]>0?1:0)+(four && hp[3]>0?1:0)<=1;
     public sealed class Lineup { public Opening[] Styles; public Perk[] Perks, Seconds; }
     [System.ThreadStatic] public static Lineup Script;
 #else
-    public bool Ended => hp[0]<=0 || (hp[1]<=0 && (!four || (hp[2]<=0 && hp[3]<=0)));
+    public bool Ended => hp[0]<=0 || (hp[1]<=0 && !VillainLeft && (!four || (hp[2]<=0 && hp[3]<=0)));
 #endif
 
     // Clockwise from the player's south-west corner. Lanes 0/1/2 = left/centre/right.
@@ -24,10 +24,11 @@ public partial class Battle
     public static float GX(int t,int l) => X(t)+DX(t,l)*7;
     public static float GZ(int t,int l) => Z(t)+DZ(t,l)*7;
     static float Distance2(Fighter u,float x,float z) => (u.x-x)*(u.x-x)+(u.z-z)*(u.z-z);
-    static bool AtHome(Fighter u) => u.team!=Wild && Distance2(u,X(u.team),Z(u.team))<100;
+    bool AtHome(Fighter u) => u.team!=Wild && Distance2(u,HomeX(u.team),HomeZ(u.team))<100;
 
-    static void Deploy(Fighter u,int l,bool guards)
+    void Deploy(Fighter u,int l,bool guards)
     {
+        if(arena!=null) { Muster(u,l,guards); return; }
         int t=u.team;
         u.lane=l;
         u.dest=Destination(t,l);
@@ -42,6 +43,7 @@ public partial class Battle
     // Visit each fallen corner before turning onto the next edge.
     internal bool Route(Fighter u,out float x,out float z,out bool gate)
     {
+        if(arena!=null) return Follow(u,out x,out z,out gate);
         gate=false;
         if(u.recall)
         {
@@ -112,10 +114,10 @@ public partial class Battle
         foreach(var f in units)
         {
             if(f.team==t) continue;
-            float d=Distance2(f,X(t),Z(t));
+            float d=Distance2(f,HomeX(t),HomeZ(t));
             if(d>=nearest) continue;
             nearest=d;
-            result=f.entry;
+            result=arena!=null ? f.lane : f.entry;
         }
         return result;
     }
@@ -125,7 +127,7 @@ public partial class Battle
     // Two casts of rivals cover all six perks between them. The slowest opening gets
     // perks that are strong early, so that no rival is a free target.
     Perk RivalPerk(Opening style) =>
-        !four ? Perk.Banner :
+        arena!=null ? arena.perk : !four ? Perk.Banner :
         style==Opening.Market ? alternate ? Perk.Crossbows : Perk.Camps :
         style==Opening.Army ? alternate ? Perk.Priests : Perk.Banner :
         alternate ? Perk.Order : Perk.Halberds;

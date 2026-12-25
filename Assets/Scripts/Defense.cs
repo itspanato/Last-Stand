@@ -28,7 +28,7 @@ public partial class Battle
             if(best>=0) second=economies[best].Earned;
             best=t;
         }
-        Leader=best>=0 && ticks>=30*120 && ticks<30*BountyEnd && economies[best].Earned*100>=second*(100+BountyLead) ? best : -1;
+        Leader=best>=0 && Age>=120 && Age<BountyEnd && economies[best].Earned*100>=second*(100+BountyLead) ? best : -1;
     }
     // Comeback rules of Last Stand. A side that earned less than the richest one gets help
     // from the people: 1 gold a second for every 5% of the gap.
@@ -62,17 +62,17 @@ public partial class Battle
         levies.Clear();
     }
 
-    public float TowerRange => four ? 11 : 8;
+    public float TowerRange => Open ? 11 : 8;
     // From this second on the castle archers tire and buildings fall faster. It ends the match in time.
     public const int SiegeStart = 600;
-    float Fatigue => System.Math.Max(0,(ticks/30f-SiegeStart)/90);
+    float Fatigue => System.Math.Max(0,(Age-SiegeStart)/90);
     // Repairs weaken together with the castle archers.
     public int RepairPower => (int)(Repair*System.Math.Max(.25f,1-Fatigue));
     public int TowerPower(int t) =>
         (int)((TowerDamage+4*economies[t].Tech(Upgrade.Ranged))*System.Math.Max(0,1-Fatigue));
-    float HomeX(int t) => four ? X(t) : t==0 ? -14 : 14;
-    float HomeZ(int t) => four ? Z(t) : 0;
-    bool NearHome(int t,Fighter f) => four ? Distance2(f,X(t),Z(t))<196 : (t==0 ? -f.x : f.x)>=7;
+    public float HomeX(int t) => four ? X(t) : (t==0 ? -1 : 1)*(arena!=null ? Roads.Home : 14);
+    public float HomeZ(int t) => four ? Z(t) : 0;
+    bool NearHome(int t,Fighter f) => Open ? Distance2(f,HomeX(t),HomeZ(t))<196 : (t==0 ? -f.x : f.x)>=7;
 
     void FireTowers()
     {
@@ -113,7 +113,7 @@ public partial class Battle
     }
 
     // Fresh buildings withstand early rushes. The protection fades until minute 10.
-    float Shelter => System.Math.Min(1,.3f+ticks/30f/860);
+    float Shelter => System.Math.Min(1,.3f+Age/860);
     // Walls absorb a share of every hit. Exhausted defenders let buildings fall faster.
     int SiegeDamage(int t,int damage)
     {
@@ -183,7 +183,7 @@ public partial class Battle
 
     public bool Threat(int t)
     {
-        if(four) return Danger(t)>=0;
+        if(Open) return Danger(t)>=0;
         foreach(var f in units)
             if(Intruder(t,f) || (f.team!=t && (f.targetId==-2 || f.targetId==0))) return true;
         return false;

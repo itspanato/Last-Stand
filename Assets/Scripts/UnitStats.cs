@@ -56,6 +56,15 @@ public class UnitStats
         return s;
     }
 
+    // Campaign bonuses in percent. A separate copy, so the other side keeps its own numbers.
+    public UnitStats Scaled(int health,int attack)
+    {
+        var s = (UnitStats)MemberwiseClone();
+        s.maxHp = Math.Max(1,(maxHp*health+50)/100);
+        s.damage = (damage*attack+50)/100;
+        return s;
+    }
+
     // Applies the chosen ability of a unit kind. Extra footmen are counted when a wave is sent.
     public UnitStats Trained(int kind,int choice,Race race=Race.Humans)
     {
