@@ -135,6 +135,7 @@ public static class Skin
         {
             GUIUtility.hotControl=0;
             e.Use();
+            if(inside) Sound.Click();
             return inside;
         }
         return false;

@@ -236,6 +236,17 @@ public sealed class ShotRunner : MonoBehaviour
         if(only=="kampania") yield return Tours(g,race);
         if(only=="mapy") yield return LandShots(g,race);
         if(only=="samouczek") yield return Lessons(g);
+        if(only=="dzwiek")
+        {
+            float music=Sound.Music, effects=Sound.Effects;
+            g.Leave(); yield return Shot("60-menu",40);
+            target=g;
+            yield return Click(BattleHud.SoundSlider(true,0)); Expect("suwak muzyki",Mathf.Approximately(Sound.Music,.5f) && Mathf.Approximately(PlayerPrefs.GetFloat("sound.music",-1),.5f));
+            yield return Click(BattleHud.SoundSlider(true,1)); Expect("suwak odgłosów",Mathf.Approximately(Sound.Effects,.5f));
+            Sound.Music=music; Sound.Effects=effects;
+            yield return SoundTest.Run(g,race,folder);
+            g.Play(null,true); g.Sim.Choose(0,Races.Pick(g.Race,Perk.Order)); g.Paused=false; yield return Shot("61-gra",60); g.Menu(); yield return Shot("62-pauza",20);
+        }
         Application.Quit();
     }
 

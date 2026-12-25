@@ -73,7 +73,7 @@ public sealed partial class BattleHud
         Skin.Begin();
         W=Skin.W; H=Skin.H;
     }
-    void Say(string text,Color color) { note=text; noteColor=color; noteUntil=Time.unscaledTime+2.2f; }
+    void Say(string text,Color color) { note=text; noteColor=color; noteUntil=Time.unscaledTime+2.2f; if(color==Skin.Violet) Sound.Touch("brak"); }
     static string Clock(float seconds) => $"{(int)seconds/60}:{(int)seconds%60:00}";
 
     // Dotknięcie budynku na mapie.
@@ -84,7 +84,7 @@ public sealed partial class BattleHud
     public void Close() => page=Page.None;
     // Strona szuflady według numeru, dla automatycznych zdjęć. 100 otwiera panel testów.
     public void Show(int number,int detail=-1) { if(number==100) { tests=true; return; } Open((Page)number); unit=detail; }
-    void Open(Page p) { page=p; unit=-1; b.selected=null; results=false; }
+    void Open(Page p) { if(page!=p) Sound.Touch("panel"); page=p; unit=-1; b.selected=null; results=false; }
     void Toggle(Page p) { if(page==p) page=Page.None; else Open(p); }
 
     public void Draw(IGame g)
