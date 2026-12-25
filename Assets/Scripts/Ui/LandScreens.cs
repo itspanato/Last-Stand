@@ -108,8 +108,8 @@ public sealed partial class BattleHud
         if(b.TideWait>0 && b.TideWait<=Battle.TideWarning) { Toast(mid,(b.TideAtCentre?"Woda zaleje środek za ":"Woda zaleje boczne drogi za ")+b.TideWait+" s",new Color32(110,220,226,255)); return true; }
         if(b.SlideWait>0 && b.SlideWait<=Battle.SlideWarning) { Toast(mid,$"Lawina przy obozach za {b.SlideWait} s!",Skin.White); return true; }
         if(b.StormWait>0 && b.StormWait<=Battle.StormWarning) { Toast(mid,$"Burza piaskowa za {b.StormWait} s: krótszy zasięg strzałów",new Color32(250,206,124,255)); return true; }
-        if(b.LavaWait>0 && b.LavaWait<=Battle.LavaWarning) { Toast(mid,$"Za {b.LavaWait} s lawa zamknie drogę {LavaSides(b.LavaNext)}!",new Color32(255,150,70,255)); return true; }
-        if(b.land==Land.Mine && b.elapsed-b.MineTime<3 && (b.MineOwner==0 || b.MineLost==0))
+        if(b.LavaWait>0 && b.LavaWait<=Battle.LavaWarning) { Toast(mid,$"Za {b.LavaWait} s lawa zamknie {LavaSides(b.LavaNext)} drogę!",new Color32(255,150,70,255)); return true; }
+        if(b.land==Land.Mine && !b.MineShut && b.elapsed-b.MineTime<3 && (b.MineOwner==0 || b.MineLost==0))
         {
             Toast(mid,b.MineOwner==0 ? $"Kopalnia jest twoja: +{Battle.MinePay} złota co sekundę" : Teams[b.MineOwner]+" przejęli kopalnię",b.MineOwner==0 ? Skin.Gold : Skin.Side(b.MineOwner));
             return true;

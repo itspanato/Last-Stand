@@ -62,7 +62,7 @@ public sealed partial class Battlefield
         if(power<=0) return;
         float wide=view.width/2, tall=view.height/2*up.z;
         var mid=new Vector3(view.center.x,0,view.center.y);
-        var veil=Sand; veil.a=(byte)(92*level+12*near);
+        var veil=Sand; veil.a=(byte)(56*level+10*near);
         if(level>0) overlay.Face(mid,right*(wide+1),up*(tall+1),veil);
         float w=view.width+16, h=view.height+4;
         int count=Mathf.RoundToInt(90*power);
@@ -74,7 +74,7 @@ public sealed partial class Battlefield
             float length=1.2f+3.4f*Hash(i,4), thick=.035f+.1f*deep;
             var at=mid+new Vector3(x,0,z);
             var c=i%4==0 ? new Color32(255,240,200,255) : i%4==1 ? new Color32(196,138,74,255) : Sand;
-            c.a=(byte)((70+90*deep)*power);
+            c.a=(byte)((55+75*deep)*power);
             overlay.Face(at,right*length,up*thick,c);
             c.a=(byte)(c.a*.45f);
             overlay.Face(at,right*(length*1.35f),up*(thick*2.6f),c);
@@ -83,7 +83,7 @@ public sealed partial class Battlefield
         for(int i=0;i<16*level;i++)
         {
             float x=Mathf.Repeat(Hash(i,7)*w+clock*(6+4*Hash(i,8))-view.center.x,w)-w/2, z=Mathf.Repeat(Hash(i,9)*h-view.center.y,h)-h/2;
-            var c=Sand; c.a=(byte)(34*level);
+            var c=Sand; c.a=(byte)(24*level);
             for(int k=0;k<3;k++) overlay.Face(mid+new Vector3(x+k*.9f,.4f+.25f*Mathf.Sin(clock*2+i+k),z),right*(2.6f-.5f*k),up*(.5f+.28f*k),c);
         }
     }

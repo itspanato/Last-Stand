@@ -24,3 +24,17 @@ Liczby są w `Assets/Scripts/Lands.cs`, testy w `LandChecks.cs`. Komputer sam po
 - Klikanie: `-only mapy`, jedna mapa: `-only mapy -mapa Volcano` (nazwy jak w `enum Land`).
 - Balans: `Tools/Symulacja`, słowa „kopalnia", „pustynia", „wulkan" w czwartym parametrze.
 
+## Balans
+
+Komputer przeciw komputerowi, poziom zaawansowany. Równy wynik to 25%, niepewność ±2 punkty (Rozdroże ±3).
+
+| Rasa | Rozdroże (200) | Kopalnia (500) | Pustynia (500) | Wulkan (500) |
+|---|---|---|---|---|
+| Ludzie | 19% | 20% | 22% | 29% |
+| Grzyby | 23% | 21% | 18% | 20% |
+| Kamienie | 29% | 36% | 34% | 22% |
+| Demony | 23% | 19% | 26% | 20% |
+| Nieumarli | 31% | 31% | 27% | 34% |
+
+Mediana meczu: kopalnia 14,4 min, pustynia 14,5, wulkan 15,8. Kopalnia zmienia właściciela średnio 28 razy w meczu, daje 6% całego złota, a przez 8% czasu stoi z powodu Prastarego.
+Kamienny Krąg jest za mocny na kopalni i pustyni. Liczb ras nie zmieniałem.
