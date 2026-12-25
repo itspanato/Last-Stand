@@ -29,12 +29,12 @@ public sealed partial class BattleHud
         Skin.Bold(Skin.At(x+170,392,160,46),"wersja "+Application.version,13,Skin.Sand,TextAnchor.MiddleRight);
     }
 
-    void ChoosePerk()
+    void ChoosePerk(bool again=false)
     {
         Dim(.55f);
         float x=(W-836)/2;
-        Skin.Bold(Skin.At(x,4,156,46),"Rasa i perk",23,Skin.Gold,TextAnchor.MiddleLeft);
-        for(int i=0;i<Races.Count;i++)
+        Skin.Bold(Skin.At(x,4,156,46),again?"Drugi perk":"Rasa i perk",23,Skin.Gold,TextAnchor.MiddleLeft);
+        for(int i=0;i<(again?0:Races.Count);i++)
         {
             var race=(Race)i;
             var tab=Skin.At(x+158+i*138,5,134,46);
@@ -44,13 +44,14 @@ public sealed partial class BattleHud
             Skin.Text(Skin.In(face,42,0,88,42),Folk.Of(race).name,14.5f,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft);
         }
         var folk=Mine;
-        Skin.Bold(Skin.At(x,53,836,22),folk.motto,15,Skin.White);
-        if(Skin.Button(Skin.At(x+716,8,120,44),"Menu",Skin.Sand)) { game.Menu(); return; }
+        Skin.Bold(Skin.At(x,53,836,22),again?"Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.":folk.motto,15,Skin.White);
+        if(again) { if(Skin.Button(Skin.At(x+696,6,140,46),"Później",Skin.Sand)) { EndSecond(); return; } }
+        else if(Skin.Button(Skin.At(x+716,8,120,44),"Menu",Skin.Sand)) { game.Menu(); return; }
         for(int i=0;i<6;i++)
         {
             var perk=Races.Pick(b.races[0],(Perk)(i+1));
             var r=Skin.At(x+i%3*280,78+i/3*(H/2-39),276,H/2-45);
-            bool open=b.Available(perk);
+            bool mine=again && Mana.Choice==perk, open=b.Available(perk) && !mine;
             bool hit=Skin.Tap(r,out bool down);
             if(down) r=Skin.Grow(r,-3);
             Skin.Sheet(r);
@@ -63,10 +64,14 @@ public sealed partial class BattleHud
                 var p=Skin.In(r,116+k*50,68,47,12);
                 Skin.Fill(p,Skin.Ink,6); Skin.Fill(Skin.Grow(p,-1.5f),on?Skin.Green:new Color32(196,166,126,255),6);
             }
-            Skin.Text(Skin.In(r,116,84,152,34),open?"Najmocniejszy: "+folk.phases[i]:"Tylko na 4 strony",12,Soft,TextAnchor.UpperLeft);
+            Skin.Text(Skin.In(r,116,84,152,34),open?"Najmocniejszy: "+folk.phases[i]:mine?"Już go masz":"Tylko na 4 strony",12,Soft,TextAnchor.UpperLeft);
             Skin.Text(Skin.In(r,14,122,252,r.height/Skin.U-126),folk.effects[i],15,Skin.Ink,TextAnchor.UpperLeft,true);
             if(!open) Skin.Fill(r,new Color(.2f,.15f,.1f,.45f),16);
-            if(hit && open) { b.Choose(0,perk); game.Base(); return; }
+            if(!hit || !open) continue;
+            if(!again) { b.Choose(0,perk); game.Base(); return; }
+            if(b.ChooseSecond(0,perk)) Say("Drugi perk: "+folk.perks[i],Skin.Gold);
+            EndSecond();
+            return;
         }
     }
 

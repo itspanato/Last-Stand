@@ -16,7 +16,7 @@ public static class IconBaker
         foreach(var m in art.models)
         {
             if(m.name.StartsWith("Ikona-")) Shoot(m,m.name.Substring(6),0,0,0,0);
-            else if(m.frames>0) for(int t=0;t<4;t++) Shoot(m,m.name+"-"+t,t,14,m.name=="Gryf"?0:24,24);
+            else if(m.frames>0) for(int t=0;t<(m.name=="Prastary"?5:4);t++) Shoot(m,m.name+"-"+t,t,14,m.name=="Gryf"?0:24,24);
             else if(m.name.StartsWith("Zamek") || m.name.StartsWith("Koszary") || m.name=="Oboz" || m.name=="Wieza" || m.name=="Wieza-Krag") for(int t=0;t<5;t++) Shoot(m,m.name+"-"+t,t,34,0,0);
             else if(m.name=="Portal-Demony") Shoot(m,"Portal",0,20,0,0);
             else if(m.name=="Zarodnik") Shoot(m,"Zarodnik-0",0,30,20,0);

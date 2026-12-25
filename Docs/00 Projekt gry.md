@@ -31,6 +31,7 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[22 Lud Grzybni]] | Druga rasa: zarodniki, wojsko, perki i pomiary siły |
 | [[23 Kamienny Krąg]] | Trzecia rasa: nakładające się aury, runy, perki i pomiary siły |
 | [[24 Demony]] | Czwarta rasa: portal, spaczona ziemia, para bohaterów, perki i pomiary siły |
+| [[25 Pięć mechanik 0.6.0]] | Zaklęcie zamku, superbroń, potwór w środku, drugi perk, rozkazy bohatera i balans |
 
 ## Najważniejsze ustalenia
 

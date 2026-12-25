@@ -114,7 +114,7 @@ public sealed class Commander
         int strong=-1, weak=-1;
         for(int t=0;t<b.Sides;t++)
         {
-            if(t==team || b.hp[t]<=0) continue;
+            if(t==team || b.hp[t]<=0 || b.TargetWait(t)>0) continue;
             if(b.hp[t]*100<=b.CastleMax(t)*b.WeaponPower) return t;
             if(strong<0 || Power(t)>Power(strong)) strong=t;
             if(weak<0 || Power(t)<Power(weak)) weak=t;

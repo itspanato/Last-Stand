@@ -44,7 +44,7 @@ public partial class Battle
     {
         int all=WardDamage+WardWalls*economies[t].Walls;
         // Fire covers only one road, stone strikes at once and stuns.
-        int share=races[t]==Race.Demons ? 140 : races[t]==Race.Stones ? 90 : races[t]==Race.Humans ? 125 : 100;
+        int share=races[t]==Race.Demons ? 140 : races[t]==Race.Stones ? 90 : races[t]==Race.Humans ? 140 : 100;
         return (int)(all*share/100*Math.Max(.5f,1-Fatigue/2));
     }
 
@@ -146,13 +146,23 @@ public partial class Battle
     public const float WeaponRadius=9.5f;
     // Every minute after the first possible shot adds to the damage, so the end of the match cannot stall.
     public int WeaponPower => Math.Min(WeaponLimit,WeaponCastle+WeaponGrowth*Math.Max(0,ticks/30-WeaponStart)/60);
-    public const int DoomSprouts=8, DoomFiends=1, HumanBarracks=80;
+    public const int DoomSprouts=5, DoomFiends=1, HumanBarracks=80;
     public readonly List<Doom> dooms=new List<Doom>();
     readonly int[] weaponReady=new int[4];
     public readonly int[] fired=new int[4];
     public int WeaponWait(int t) => Math.Max(0,(Math.Max(weaponReady[t],30*WeaponStart)-ticks+29)/30);
+    // Only one weapon flies at a castle at a time, and the next one has to wait a little after the hit.
+    // Otherwise three rivals could erase a healthy castle with a single salvo.
+    public const int WeaponLock=15;
+    readonly int[] struck=new int[4];
+    public int TargetWait(int target)
+    {
+        int wait=Math.Max(0,(struck[target]-ticks+29)/30);
+        foreach(var d in dooms) if(d.target==target) wait=Math.Max(wait,(int)Math.Ceiling(d.time)+WeaponLock);
+        return wait;
+    }
     public bool CanFire(int t,int target) => economies!=null && !Ended && t>=0 && t<Sides && target>=0 && target<Sides && target!=t &&
-        hp[t]>0 && hp[target]>0 && WeaponWait(t)==0;
+        hp[t]>0 && hp[target]>0 && WeaponWait(t)==0 && TargetWait(target)==0;
     public bool Armed(int t) => WeaponWait(t)==0 && !Off("broń");
     public bool Fire(int t,int target)
     {
@@ -187,6 +197,7 @@ public partial class Battle
     {
         float x=HomeX(enemy), z=HomeZ(enemy);
         var race=races[t];
+        struck[enemy]=ticks+30*WeaponLock;
         impacts.Add(new Impact { x=x,z=z,radius=WeaponRadius,team=t,kind=3,wave=true });
         foreach(var f in units)
         {
@@ -222,7 +233,7 @@ public partial class Battle
 
     // ── The monster in the middle ───────────────────────────────────────
     public const int BeastStats=FiendStats+1;
-    public const int BeastStart=180, BeastRest=150, BeastWarning=15, PrizeTime=12, PrizeGold=150, PrizeGrowth=10, PrizeHealth=60;
+    public const int BeastStart=180, BeastRest=150, BeastWarning=15, PrizeTime=15, PrizeGold=150, PrizeGrowth=10, PrizeHealth=60;
     public const float BeastLeash=7.5f;
     // The living monster, still on nobody's side.
     public Fighter beast { get; private set; }
@@ -295,7 +306,7 @@ public partial class Battle
         for(int t=0;t<4;t++)
         {
             wardReady[t]=30*WardFirst;
-            weaponReady[t]=wards[t]=fired[t]=claws[t]=prizes[t]=0;
+            struck[t]=weaponReady[t]=wards[t]=fired[t]=claws[t]=prizes[t]=0;
         }
     }
 

@@ -187,6 +187,30 @@ MonoBehaviour:
     walk: 24
     hit: 34
     frames: 50
+  - name: Ikona-Bron-Demony
+    mesh: {fileID: 4300000, guid: 13e20e85683bc204fad9d639a5096b01, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Bron-Grzyby
+    mesh: {fileID: 4300000, guid: a6e4dae7062097746b0eb1d01f0a18ab, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Bron-Krag
+    mesh: {fileID: 4300000, guid: ba70efca92d45a64b8634a288eed6763, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Bron-Ludzie
+    mesh: {fileID: 4300000, guid: b8ad051bf0efdbc4d8d454a8c0bc3c5e, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
   - name: Ikona-Czaszka
     mesh: {fileID: 4300000, guid: 1cf7c7bf8a0c2da49b458d5c66ea9037, type: 2}
     material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
@@ -279,6 +303,30 @@ MonoBehaviour:
     frames: 0
   - name: Ikona-Wrecz
     mesh: {fileID: 4300000, guid: 688a88f9b613e644a877efb470667288, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Zaklecie-Demony
+    mesh: {fileID: 4300000, guid: f870014c47d381e42bb3041afc400128, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Zaklecie-Grzyby
+    mesh: {fileID: 4300000, guid: a0c421e69b55c604e9c505139b41aee0, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Zaklecie-Krag
+    mesh: {fileID: 4300000, guid: 7ef54c46030b9234688b8c6dd05221d7, type: 2}
+    material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
+    walk: 0
+    hit: 0
+    frames: 0
+  - name: Ikona-Zaklecie-Ludzie
+    mesh: {fileID: 4300000, guid: 67d2733408738dd498988c0a474b2dde, type: 2}
     material: {fileID: 2100000, guid: 10ee0fc3531db01408aaa136bf02ed61, type: 2}
     walk: 0
     hit: 0
@@ -619,6 +667,12 @@ MonoBehaviour:
     walk: 0
     hit: 0
     frames: 0
+  - name: Prastary
+    mesh: {fileID: 4300000, guid: 837f8e90e42a4f54885a852412301807, type: 2}
+    material: {fileID: 2100000, guid: 3eb407622e89ff745a02a24813e7e7b4, type: 2}
+    walk: 24
+    hit: 34
+    frames: 50
   - name: Przywolywacz
     mesh: {fileID: 4300000, guid: b110454271c12b449b4bdcb8f06c877d, type: 2}
     material: {fileID: 2100000, guid: cfce1d7f2f80d164eb69774104afb784, type: 2}
@@ -955,6 +1009,10 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 2ac2fff94a89a4140b87da89927175a3, type: 3}
   - {fileID: 2800000, guid: ae7b2192894045845ab021cdf59c09a6, type: 3}
   - {fileID: 2800000, guid: c6eee889576bd0d41b53af70fde7db2e, type: 3}
+  - {fileID: 2800000, guid: fc8479d80cca3c9498d9f7239daf1f74, type: 3}
+  - {fileID: 2800000, guid: b2b27bdb7d2975c4c8aba78b55b5bc89, type: 3}
+  - {fileID: 2800000, guid: c170df46a9b9af047a2e63c46570317c, type: 3}
+  - {fileID: 2800000, guid: a2fdce3c822c25b46aca0a9bc3f15c55, type: 3}
   - {fileID: 2800000, guid: 472c2a3a9b9dc724d9d9d956c94f415e, type: 3}
   - {fileID: 2800000, guid: a590c02ce4ccbb249bfff768d5c7fc40, type: 3}
   - {fileID: 2800000, guid: 178bf287ac1152d44b33bb4624c3feba, type: 3}
@@ -1169,6 +1227,11 @@ MonoBehaviour:
   - {fileID: 2800000, guid: e7d17146813ecac478a39121490733c3, type: 3}
   - {fileID: 2800000, guid: e7a59b5a014daae4da5b566b4be33245, type: 3}
   - {fileID: 2800000, guid: 5a37157b93198144fb769680cf8dd7b6, type: 3}
+  - {fileID: 2800000, guid: 499b7a54ad5208944911170798fa2c34, type: 3}
+  - {fileID: 2800000, guid: 52d8634f2864c1946b01905746419f97, type: 3}
+  - {fileID: 2800000, guid: 62360a0cf4812c645beab1949aa1623f, type: 3}
+  - {fileID: 2800000, guid: 6001f672f10406346a73774a463b8008, type: 3}
+  - {fileID: 2800000, guid: adfa41f7f1a316d46bcee915679db03f, type: 3}
   - {fileID: 2800000, guid: 8ca60d6b09101a449935c26b97781f52, type: 3}
   - {fileID: 2800000, guid: da3bac5b1d37101499b397e7ca112dd0, type: 3}
   - {fileID: 2800000, guid: 15214808bc40869458536e788b9d2101, type: 3}
@@ -1229,6 +1292,10 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 86eb95d2b383b0e4f88b497f61424659, type: 3}
   - {fileID: 2800000, guid: da077e858ebb58545a6f6b94b7039108, type: 3}
   - {fileID: 2800000, guid: de21e2823dfe2d14b8a13de73fdcd8e4, type: 3}
+  - {fileID: 2800000, guid: 74d0753c8b796a441b19c553424f66de, type: 3}
+  - {fileID: 2800000, guid: 1cdf39a60433b3141b900208247dc6db, type: 3}
+  - {fileID: 2800000, guid: 4cca8d0054699bd4ea7892ee05c908ec, type: 3}
+  - {fileID: 2800000, guid: 95e436e3f608f6b4c90f99426567e24f, type: 3}
   - {fileID: 2800000, guid: 993ddde4050a47143a692283f64fb0e9, type: 3}
   - {fileID: 2800000, guid: 93ea8fd95dcd30c45838ad7d05933043, type: 3}
   - {fileID: 2800000, guid: 6f19dbfba5d77554e9495400435f5e44, type: 3}

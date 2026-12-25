@@ -60,7 +60,7 @@ Azar walczy wręcz, Nerga strzela. Każde kosztuje 75 złota, a powrót 40.
 | Przywoływacz | Zastępuje czarnoksiężnika i bije słabiej. Demony są zawsze spętane, silniejsze i wychodzą co 15 s |
 | Dzikie Wrota | Demon co 20 s i o 80% silniejszy, ale ryzyko większe o 3% |
 | Żniwa Dusz | Każde 55 dusz zabitych wrogów wypuszcza dodatkowego, spętanego demona |
-| Krwawy Pakt | Wszystko tańsze o 22%, ale każde ulepszenie zabiera zamkowi 8% zdrowia (nie poniżej 10%) |
+| Krwawy Pakt | Wszystko tańsze o 22%, ale każde ulepszenie zabiera zamkowi 6% zdrowia (nie poniżej 10%) |
 | Bliźniacza Więź | Premie „blisko” i „daleko” działają naraz, z 90% siły. Bohaterowie zaczynają od poziomu 3, rosną do 11 |
 | Pełzające Spaczenie | Spaczona ziemia leży też przy własnych koszarach, a po zburzeniu wrogich zajmuje drogę do nich |
 

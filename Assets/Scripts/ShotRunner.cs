@@ -22,7 +22,7 @@ public sealed class ShotRunner : MonoBehaviour
     }
     static void Advance(Battle b,float seconds,Commander player)
     {
-        for(int i=0;i<seconds && !b.Ended;i++) { player.Decide(b); b.Step(1); }
+        for(int i=0;i<seconds && !b.Ended;i++) { player?.Decide(b); b.Step(1); }
     }
     IEnumerator Start()
     {
@@ -95,6 +95,35 @@ public sealed class ShotRunner : MonoBehaviour
             g.Speed=1;
             Debug.Log($"DEMONY wyszło {m.portals[0].Summoned}, uciekło {m.portals[0].Escaped}, poziom {seen}");
         }
+        if(Want("moce"))
+        {
+            // Pięć mechanik wersji 0.6.0: zaklęcie zamku, potwór, drugi perk, superbroń i rozkazy bohatera.
+            New(null,true); var m=g.Sim; m.Choose(0,Races.Pick(race,Perk.Halberds)); var lead=new Commander(0,Opening.Army);
+            g.Paused=false; g.Base();
+            Advance(m,95,lead);
+            for(int i=0;i<16;i++) Foe(m,1+i%3,Battle.X(0)+Battle.DX(0,i%3)*(4+i%5)+Battle.DZ(0,i%3)*(i%4-1.5f),Battle.Z(0)+Battle.DZ(0,i%3)*(4+i%5)-Battle.DX(0,i%3)*(i%4-1.5f));
+            g.Frame(-15.5f,-14,11); m.Step(.1f); yield return Shot("60-przed-zakleciem",50);
+            for(int i=0;i<200 && !m.CanWard(0);i++) { Foe(m,1,Battle.X(0)+Battle.DX(0,1)*4,Battle.Z(0)+Battle.DZ(0,1)*4); m.Step(1); }
+            for(int i=0;i<14;i++) Foe(m,1+i%3,Battle.X(0)+Battle.DX(0,i%3)*(4+i%6)+Battle.DZ(0,i%3)*(i%4-1.5f),Battle.Z(0)+Battle.DZ(0,i%3)*(4+i%6)-Battle.DX(0,i%3)*(i%4-1.5f));
+            m.Ward(0); m.Step(.35f); yield return Shot("61-zaklecie",10); m.Step(.6f); yield return Shot("61-zaklecie-2",6);
+            m.ClearUnits();
+            for(int i=0;i<400 && m.beast==null;i++) { Advance(m,1,null); if(m.BeastWait==6) { g.Jump(Vector2.zero); yield return Shot("62-leze",60); } }
+            Advance(m,3,null); g.Jump(Vector2.zero); m.selected=m.beast; yield return Shot("63-potwor",50); m.selected=null;
+            g.Hud.Show(6); yield return Shot("64-obozy"); g.Hud.Close();
+            if(m.beast!=null) { m.beast.attacker=0; m.beast.incoming=99999; m.Step(.04f); } yield return Shot("65-nagroda",20);
+            m.Claim(0,true); m.Step(2); yield return Shot("65-potwor-nasz",30);
+            while(!m.CanChooseSecond(0) && !m.Ended) Advance(m,1,lead);
+            g.Base(); yield return Shot("66-perk-przycisk",50); g.Hud.OpenSecond(); yield return Shot("67-drugi-perk",20);
+            m.ChooseSecond(0,Races.Pick(race,Perk.Banner)); yield return null;
+            m.Summon(0,0); Advance(m,8,null); g.Hud.Show(5); yield return Shot("68-rozkazy"); g.Hud.Show(4); yield return Shot("69-obrona"); g.Hud.Close();
+            void Alive() { for(int t=0;t<4;t++) m.hp[t]=m.CastleMax(t); foreach(var e in m.economies) if(e!=m.economies[0] && m.elapsed>560) e.Spend(e.Gold); m.dooms.RemoveAll(d=>d.team!=0); }
+            while(m.elapsed<602) { Alive(); Advance(m,1,lead); } Alive(); m.units.RemoveAll(u=>u.team!=0 && Mathf.Abs(u.x-Battle.X(0))+Mathf.Abs(u.z-Battle.Z(0))<16);
+            m.economies[0].Prize(1500); g.Hud.Show(8); yield return Shot("70-superbron",40); g.Hud.Close();
+            int aim=m.hp[1]>0?1:m.hp[2]>0?2:3; m.hp[aim]=m.CastleMax(aim); m.Fire(0,aim); g.Frame(Battle.X(aim)*.95f,Battle.Z(aim)*.9f,14); for(int i=0;i<6;i++) { m.Step(1); Alive(); } yield return Shot("71-leci",50); Alive();
+            var shot=m.dooms.First(d=>d.team==0); for(int i=0;i<400 && shot.time>.9f;i++) { m.Step(.05f); Alive(); } g.Speed=0; yield return Shot("72-spada",12);
+            m.Step(.55f); yield return Shot("72-spada-2",3); m.Step(.6f); yield return Shot("73-trafienie",3); g.Speed=1; yield return Shot("74-po",40);
+            g.Rival(aim); g.Hud.OpenRival(aim); yield return Shot("75-rywal",50); g.Hud.Close();
+        }
         if(Want("budynki"))
         {
             // Baza po 0, 4 i 9 minutach, a na końcu zburzone koszary, które odrastają.
@@ -126,7 +155,7 @@ public sealed class ShotRunner : MonoBehaviour
                 }
                 if(slot==Perk.Camps)
                 {
-                    int own=System.Array.FindIndex(m.camps,c=>c.Owner>=0 && m.magic[c.Owner].Choice==Perk.Rings);
+                    int own=System.Array.FindIndex(m.camps,c=>c.Owner>=0 && m.magic[c.Owner].Has(Perk.Rings));
                     if(own>=0) { g.Frame(m.camps[own].x,m.camps[own].z,6.5f); yield return Shot("42-krag",50); }
                 }
             }
@@ -173,6 +202,9 @@ public sealed class ShotRunner : MonoBehaviour
         if(Want("klik")) yield return Clicks(g);
         Application.Quit();
     }
+
+    static int extra=800000;
+    static void Foe(Battle m,int team,float x,float z) => m.units.Add(new Fighter { id=++extra,team=team,race=Race.Humans,kind=extra%3,stats=m.stats[extra%3],hp=m.stats[extra%3].maxHp,x=x,z=z,attacker=team,dest=0,entry=1,lane=1 });
 
     // Prawdziwe zdarzenia dotyku podane interfejsowi, bez ruszania myszą komputera.
     Prototype target; Rect? press; bool up;
@@ -268,10 +300,57 @@ public sealed class ShotRunner : MonoBehaviour
         var look=g.View.transform.position+g.View.transform.forward*70;
         Expect("minimapa prowadzi na środek",new Vector2(look.x,look.z).magnitude<1);
         yield return Click(Skin.At(Skin.W-54,8,46,46)); Expect("menu pauzy",(bool)Get(g,"confirmExit"));
+        g.Resume(); g.Paused=true; yield return Powers(g,b,dx,Page);
         // Karta żołnierza i szuflada nie przepuszczają dotyku do przycisków pod spodem.
         g.Resume(); b.Step(12); for(int i=0;i<30 && !b.units.Any(u=>u.team==0);i++) b.Step(1); b.selected=b.units.First(u=>u.team==0); b.lane=2; g.Paused=true; yield return null;
         yield return Click(Skin.At(230,Skin.H-60,40,40)); Expect("karta zasłania",b.lane==2 && b.selected!=null);
         yield return Click(Skin.At(6+286-54,Skin.H-254+8,46,44)); Expect("zamknięcie karty",b.selected==null);
+    }
+
+    // Nowe klawisze i ekrany wersji 0.6.0.
+    IEnumerator Powers(Prototype g,Battle b,float dx,System.Func<string> page)
+    {
+        void Safe() { for(int t=0;t<4;t++) b.hp[t]=b.CastleMax(t); }
+        void Wait(System.Func<bool> ready) { for(int i=0;i<700 && !ready();i++) { b.ClearUnits(); Safe(); b.Step(1); } }
+        g.Base(); for(int i=0;i<40;i++) yield return null;
+        Wait(()=>b.WardWait(0)==0); b.ClearUnits();
+        int cast=b.wards[0];
+        yield return Click(Skin.At(Skin.W-150,Skin.H-220,69,59)); Expect("zaklęcie bez wrogów nie przepada",b.wards[0]==cast && b.WardWait(0)==0);
+        b.lane=1; Foe(b,1,Battle.X(0)+Battle.DX(0,1)*4,Battle.Z(0)+Battle.DZ(0,1)*4);
+        yield return Click(Skin.At(Skin.W-150,Skin.H-220,69,59)); Expect("zaklęcie zamku",b.wards[0]==cast+1);
+        Wait(()=>b.WardWait(0)==0); b.ClearUnits(); Foe(b,1,Battle.X(0)+Battle.DX(0,1)*4,Battle.Z(0)+Battle.DZ(0,1)*4);
+        g.Hud.Show(4); for(int i=0;i<30;i++) yield return null;
+        yield return Click(Skin.At(dx+10,4+158,352,58)); Expect("zaklęcie z obrony",b.wards[0]==cast+2); g.Hud.Close(); for(int i=0;i<30;i++) yield return null;
+
+        foreach(bool monster in new[]{ false,true })
+        {
+            for(int i=0;i<700 && (b.beast==null || b.beast.hp<=0);i++) { Safe(); b.units.RemoveAll(u=>u!=b.beast); b.Step(1); }
+            b.beast.attacker=0; b.beast.incoming=99999; b.Step(.04f); int gold=b.economies[0].Gold;
+            Expect("nagroda czeka",b.PrizeTeam==0);
+            yield return Click(Skin.At(Skin.W/2-160+(monster?162:10),108+31,148,58));
+            Expect(monster?"nagroda: potwór":"nagroda: złoto",b.PrizeTeam<0 && (monster ? b.units.Any(u=>u.beast && u.team==0) : b.economies[0].Gold>=gold+Battle.PrizeGold));
+        }
+        Wait(()=>b.CanChooseSecond(0));
+        float side=b.portals[0]!=null?148:104; g.Paused=false; b.ClearUnits();
+        yield return Click(Skin.At(8,side,164,50)); Expect("drugi perk zatrzymuje bitwę",(bool)Get(g.Hud,"second") && g.Paused);
+        float x=(Skin.W-836)/2;
+        yield return Click(Skin.At(x+696,6,140,46)); Expect("wybór można odłożyć",!(bool)Get(g.Hud,"second") && !g.Paused && b.magic[0].Second==Perk.None);
+        yield return Click(Skin.At(8,side,164,50));
+        yield return Click(Skin.At(x+280,78+Skin.H/2-39,276,Skin.H/2-45)); Expect("ten sam perk się nie liczy",b.magic[0].Second==Perk.None && (bool)Get(g.Hud,"second"));
+        yield return Click(Skin.At(x+560,78+Skin.H/2-39,276,Skin.H/2-45)); Expect("drugi perk",b.magic[0].Second==Races.Pick(g.Race,Perk.Banner) && !g.Paused);
+        g.Paused=true;
+
+        b.economies[0].Prize(400); if(b.heroes[0].Body==null) { Wait(()=>b.CanSummon(0,0)); b.Summon(0,0); }
+        var hero=b.heroes[0].Body; int line=hero.lane, other=(line+1)%3;
+        g.Hud.Show(5); for(int i=0;i<30;i++) yield return null;
+        if(b.heroes[4]!=null) yield return Click(Skin.At(dx+12,130,68,130));
+        yield return Click(Skin.At(dx+10+other*118,4+314,115,44)); Expect("rozkaz zmiany linii",hero.lane==other);
+        g.Hud.Close(); for(int i=0;i<30;i++) yield return null;
+
+        Wait(()=>b.WeaponWait(0)==0); Safe(); b.economies[0].Prize(Battle.WeaponCost); int purse=b.economies[0].Gold;
+        yield return Click(Skin.At(Skin.W-77,Skin.H-220,69,59)); Expect("strona superbroni",page()=="Weapon"); for(int i=0;i<20;i++) yield return null;
+        yield return Click(Skin.At(dx+10,4+190+90,352,84)); Expect("strzał w drugiego rywala",b.dooms.Any(d=>d.team==0 && d.target==2) && b.economies[0].Gold==purse-Battle.WeaponCost && page()=="None");
+        for(int i=0;i<30;i++) yield return null;
     }
 }
 #endif

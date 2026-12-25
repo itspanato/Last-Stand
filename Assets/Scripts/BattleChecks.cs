@@ -20,6 +20,11 @@ public static class BattleChecks
         CheckFungi();
         CheckDemons();
         CheckStones();
+        CheckWards();
+        CheckWeapon();
+        CheckMonster();
+        CheckSecondPerk();
+        CheckOrders();
         CheckTechnologies();
         CheckLimits();
         CheckAbilities();
@@ -51,6 +56,166 @@ public static class BattleChecks
             restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
             restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
             restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
+    }
+
+    // An empty four-sided board with the clock moved forward and every side alive.
+    static Battle Board(int seconds,params Race[] races)
+    {
+        var b=new Battle(four:true,races:races) { autoWaves=false };
+        b.Choose(0,Races.Pick(races[0],Perk.Order));
+        for(int i=0;i<seconds;i++) { b.ClearUnits(); for(int t=0;t<4;t++) b.hp[t]=b.CastleMax(t); b.Step(1); }
+        for(int t=0;t<4;t++) b.hp[t]=b.CastleMax(t);
+        for(int i=0;i<12;i++) b.gateHp[i]=b.BarracksMax(i%4);
+        b.ClearUnits();
+        return b;
+    }
+    static Fighter Put(Battle b,int team,float x,float z,int hp=5000)
+    {
+        var f=new Fighter { id=900000+b.units.Count,team=team,race=b.races[team],stats=b.stats[0],hp=hp,x=x,z=z,attacker=team,dest=0 };
+        b.units.Add(f);
+        return f;
+    }
+
+    static void CheckWards()
+    {
+        foreach(var race in Races.All)
+        {
+            var b=Board(20,race,Race.Humans,Race.Humans,Race.Humans);
+            float x=Battle.X(0), z=Battle.Z(0);
+            Put(b,1,x+3,z);
+            Require(b,b.WardWait(0)>0 && !b.Ward(0),"Zaklęcie gotowe za wcześnie");
+            b=Board(Battle.WardFirst+1,race,Race.Humans,Race.Humans,Race.Humans);
+            Require(b,b.WardWait(0)==0 && !b.Ward(0),"Zaklęcie bez celu");
+            // One enemy on the road to the left, one far away and one own soldier.
+            var near=Put(b,1,x+Battle.DX(0,0)*6,z+Battle.DZ(0,0)*6);
+            var far=Put(b,1,x+Battle.DX(0,0)*18,z+Battle.DZ(0,0)*18);
+            var own=Put(b,0,x+Battle.DX(0,0)*5,z+Battle.DZ(0,0)*5);
+            near.stun=far.stun=own.stun=99;
+            int gold=b.economies[0].Gold, mana=b.magic[0].Mana, power=b.WardPower(0), a=near.hp, c=far.hp, d=own.hp;
+            Require(b,b.WardTargets(0)==1 && b.Ward(0) && b.wards[0]==1 && !b.Ward(0),"Rzucenie zaklęcia");
+            Require(b,b.economies[0].Gold==gold && b.magic[0].Mana==mana && b.WardWait(0)==Battle.WardRest,"Zaklęcie jest darmowe i odpoczywa");
+            for(int i=0;i<30*7;i++) { near.stun=far.stun=own.stun=99; near.x=x+Battle.DX(0,0)*6; near.z=z+Battle.DZ(0,0)*6; b.Step(Dt); }
+            Require(b,a-near.hp>=power*9/10 && c==far.hp && b.storms.Count==0,"Obrażenia zaklęcia "+race+": "+(a-near.hp)+" z "+power);
+            Require(b,own.hp==d || own.hp>d-200,"Zaklęcie rani swoich");
+            if(race==Race.Fungi) Require(b,b.units.Exists(u=>u.team==0 && u.sprout),"Chmura daje grzybki");
+        }
+        var demon=Board(Battle.WardFirst+1,Race.Demons,Race.Humans,Race.Humans,Race.Humans);
+        var other=Put(demon,1,Battle.X(0)+Battle.DX(0,2)*7,Battle.Z(0)+Battle.DZ(0,2)*7);
+        var line=new Storm { race=Race.Demons,x=Battle.X(0),z=Battle.Z(0),dx=Battle.DX(0,0),dz=Battle.DZ(0,0) };
+        Require(demon,!Battle.Covers(line,other.x,other.z),"Szczelina obejmuje jedną linię");
+        demon.Reset();
+        Require(demon,demon.wards[0]==0 && demon.WardWait(0)==Battle.WardFirst,"Reset zaklęcia");
+    }
+
+    static void CheckWeapon()
+    {
+        var early=Board(30,Race.Humans,Race.Humans,Race.Humans,Race.Humans);
+        early.economies[0].Prize(5000);
+        Require(early,!early.Armed(0) && !early.Fire(0,1),"Superbroń przed czasem");
+        foreach(var race in Races.All)
+        {
+            var b=Board(Battle.WeaponStart+1,race,Race.Humans,Race.Humans,Race.Humans);
+            foreach(var e in b.economies) e.Spend(e.Gold);
+            b.dooms.Clear();
+            Require(b,!b.Fire(0,1),"Superbroń bez złota");
+            b.economies[0].Prize(Battle.WeaponCost+5);
+            Require(b,!b.Fire(0,0) && b.Fire(0,1) && b.economies[0].Gold==5 && b.dooms.Count==1 && b.dooms[0].target==1,"Strzał z superbroni");
+            Require(b,!b.CanFire(0,2) && b.WeaponWait(0)==Battle.WeaponRest && !b.CanFire(2,1) && b.CanFire(2,3),"Przerwa superbroni i jeden pocisk na zamek");
+            int hp=b.hp[1], gate=b.gateHp[b.Slot(1,0)], safe=b.hp[2];
+            for(int i=0;i<30*(Battle.WeaponFlight-1);i++) { b.ClearUnits(); b.Step(Dt); }
+            Require(b,b.hp[1]>=hp && b.dooms.Count==1,"Pocisk leci pełny czas");
+            var guard=Put(b,1,Battle.X(1)+2,Battle.Z(1));
+            int blow=0;
+            for(int i=0;i<45 && b.dooms.Count>0;i++) { int was=b.hp[1]; b.economies[1].Spend(b.economies[1].Gold); b.Step(Dt); blow=System.Math.Max(blow,was-b.hp[1]); }
+            b.Step(Dt);
+            int power=b.CastleMax(1)*Battle.WeaponCastle/100;
+            Require(b,blow>=power*9/10 && blow<=power*11/10 && b.gateHp[b.Slot(1,0)]<=gate*(race==Race.Humans?30:60)/100 && b.hp[2]>=safe,"Trafienie superbroni "+race+": zamek "+blow+" z "+power+", koszary "+b.gateHp[b.Slot(1,0)]+" z "+gate+", sąsiad "+b.hp[2]+" z "+safe);
+            Require(b,b.TargetWait(1)>Battle.WeaponLock-3 && b.TargetWait(1)<=Battle.WeaponLock,"Osłona po trafieniu");
+            Require(b,guard.hp<=5000-Battle.WeaponDamage,"Superbroń rani obrońców");
+            Require(b,race!=Race.Fungi || b.units.FindAll(u=>u.team==0 && u.sprout).Count==Battle.DoomSprouts,"Grzybki po superbroni");
+            Require(b,race!=Race.Demons || b.units.FindAll(u=>u.team==0 && u.fiend).Count==Battle.DoomFiends,"Demon po superbroni");
+        }
+        // The gold comes back when somebody else destroys the target first.
+        var late=Board(Battle.WeaponStart+1,Race.Humans,Race.Humans,Race.Humans,Race.Humans);
+        late.dooms.Clear();
+        late.economies[0].Spend(late.economies[0].Gold);
+        late.economies[0].Prize(Battle.WeaponCost);
+        Require(late,late.Fire(0,1),"Strzał przed upadkiem");
+        late.hp[1]=0;
+        late.Step(Dt);
+        Require(late,late.dooms.Count==0 && late.economies[0].Gold>=Battle.WeaponCost && late.CanFire(0,2),"Zwrot złota za upadły cel");
+    }
+
+    static void CheckMonster()
+    {
+        Battle Awake()
+        {
+            var m=Board(Battle.BeastStart-2,Race.Humans,Race.Fungi,Race.Stones,Race.Demons);
+            Require(m,m.beast==null && m.BeastWait>0,"Potwór wstał za wcześnie");
+            for(int i=0;i<30*5 && m.beast==null;i++) m.Step(Dt);
+            Require(m,m.beast!=null && m.beast.team==Battle.Wild && m.units.Contains(m.beast),"Przebudzenie potwora");
+            return m;
+        }
+        foreach(bool monster in new[]{ false,true })
+        {
+            var b=Awake();
+            var beast=b.beast;
+            b.units.RemoveAll(u=>u!=beast);
+            // The second side deals more damage, the first one only strikes last.
+            beast.stun=9; beast.attacker=0; beast.incoming=beast.hp-1000; b.Step(Dt);
+            beast.attacker=2; beast.incoming=999; b.Step(Dt);
+            Require(b,b.beast!=null && b.claws[0]+b.claws[2]>0,"Rany potwora");
+            beast.attacker=2; beast.incoming=9999; b.Step(Dt);
+            int best=b.claws[0]>=b.claws[2]?0:2;
+            Require(b,b.beast==null && b.PrizeTeam==best && b.BeastWinner==best && b.BeastWait==Battle.BeastRest,"Nagroda dla najsilniejszego");
+            Require(b,!b.Claim(best==0?2:0,true),"Cudza nagroda");
+            int gold=b.economies[best].Gold;
+            Require(b,b.Claim(best,monster) && b.PrizeTeam<0 && !b.Claim(best,monster),"Jedna nagroda");
+            Require(b,monster ? b.units.Exists(u=>u.beast && u.team==best && u.hp<u.stats.maxHp) : b.economies[best].Gold==gold+b.PrizeValue,"Wypłata nagrody");
+        }
+        var idle=Awake();
+        idle.beast.attacker=0; idle.beast.incoming=99999; idle.Step(Dt);
+        Require(idle,idle.PrizeTeam==0,"Nagroda gracza");
+        int purse=idle.economies[0].Earned;
+        for(int i=0;i<30*(Battle.PrizeTime+1);i++) { idle.ClearUnits(); idle.Step(Dt); }
+        Require(idle,idle.PrizeTeam<0 && idle.economies[0].Earned>=purse,"Złoto po czasie");
+        var duel=new Battle(null,Opening.Army);
+        duel.Choose(0,Perk.Order);
+        for(int i=0;i<Battle.BeastStart+5 && !duel.Ended;i++) { duel.ClearUnits(); duel.Step(1); }
+        Require(duel,duel.beast==null,"Potwór w pojedynku");
+    }
+
+    static void CheckSecondPerk()
+    {
+        foreach(var race in Races.All)
+        {
+            var b=Board(30,race,Race.Humans,Race.Humans,Race.Humans);
+            var first=b.magic[0].Choice; var next=Races.Pick(race,Perk.Banner);
+            Require(b,!b.CanChooseSecond(0) && !b.ChooseSecond(0,next),"Drugi perk przed czasem");
+            for(int i=0;i<Battle.SecondPerkTime;i++) { b.ClearUnits(); for(int t=0;t<4;t++) b.hp[t]=b.CastleMax(t); b.Step(1); }
+            var alien=Races.Pick(race==Race.Humans?Race.Fungi:Race.Humans,Perk.Camps);
+            Require(b,b.CanChooseSecond(0) && !b.ChooseSecond(0,first) && !b.ChooseSecond(0,alien),"Niedozwolony drugi perk");
+            Require(b,b.ChooseSecond(0,next) && b.magic[0].Has(first) && b.magic[0].Has(next) && !b.ChooseSecond(0,Races.Pick(race,Perk.Camps)),"Drugi perk "+race);
+            Require(b,b.heroes[0].Limit==Hero.BannerLevel,"Drugi perk zmienia bohatera");
+            for(int t=1;t<4;t++) Require(b,b.magic[t].Second!=Perk.None && b.magic[t].Second!=b.magic[t].Choice,"Rywal bez drugiego perku");
+            b.Reset();
+            Require(b,b.magic[0].Second==Perk.None && b.heroes[0].Limit==Hero.MaxLevel,"Reset drugiego perku");
+        }
+    }
+
+    static void CheckOrders()
+    {
+        var b=Board(30,Race.Demons,Race.Humans,Race.Humans,Race.Humans);
+        b.economies[0].Prize(500);
+        Require(b,!b.Order(0,1) && b.Summon(0,0) && b.Summon(0,0,true),"Rozkaz bez bohatera");
+        var f=b.heroes[0].Body; var twin=b.heroes[4].Body;
+        for(int i=0;i<30*9;i++) { b.units.RemoveAll(u=>u!=f && u!=twin); f.hp=f.stats.maxHp; twin.hp=twin.stats.maxHp; b.Step(Dt); }
+        Require(b,!b.Order(0,0) && b.Order(0,2) && f.lane==2 && twin.lane==0 && f.recall,"Rozkaz zmiany linii");
+        for(int i=0;i<30*40 && f.recall;i++) { b.units.RemoveAll(u=>u!=f && u!=twin); f.hp=f.stats.maxHp; twin.hp=twin.stats.maxHp; b.Step(Dt); }
+        Require(b,!f.recall && f.hp>0,"Bohater wraca pod zamek");
+        for(int i=0;i<30*8;i++) { b.units.RemoveAll(u=>u!=f && u!=twin); f.hp=f.stats.maxHp; twin.hp=twin.stats.maxHp; b.Step(Dt); }
+        float along=(f.x-Battle.X(0))*Battle.DX(0,2)+(f.z-Battle.Z(0))*Battle.DZ(0,2), side=(f.x-Battle.X(0))*Battle.DX(0,0)+(f.z-Battle.Z(0))*Battle.DZ(0,0);
+        Require(b,along>side && along>4,"Bohater idzie nową linią");
     }
 
     static Battle Mushrooms(Perk perk)
@@ -140,7 +305,7 @@ public static class BattleChecks
     {
         var b=Mushrooms(Perk.Deathcaps);
         Require(b,Races.Of(b.magic[1].Choice)==Race.Humans && Races.Of(b.magic[2].Choice)==Race.Fungi,"Rywale biorą perki swojej rasy");
-        Require(b,b.stats.Length==Battle.FiendStats+1 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
+        Require(b,b.stats.Length==Battle.BeastStats+1 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
         // Zarodnik wyrasta po czterech sekundach w miejscu śmierci, a grzybek nie zostawia kolejnego.
         void Slay(Fighter f) { f.incoming=999; b.Step(Dt); }
         Slay(Recruit(b,0,0,0,0));
@@ -644,6 +809,9 @@ public static class BattleChecks
             d.ClearUnits();
             System.Array.Clear(d.counts,0,d.counts.Length);
             for(int i=0;late && i<60;i++) { d.Step(10); d.ClearUnits(); }
+            // The second perk of the rival restored the usual wave.
+            d.magic[1].Second=Perk.None;
+            System.Array.Clear(d.counts,0,d.counts.Length);
             var u=Add(d,1,0,-10);
             u.stats=new UnitStats { label="Cios",maxHp=150,damage=100,attackInterval=1,range=1,detection=5 };
             u.z=Battle.GateZ;
@@ -761,7 +929,7 @@ public static class BattleChecks
         b=new Battle(four:true);
         b.Choose(0,Perk.Camps);
         Require(b,b.economies[0].Tech(Upgrade.Guards)==1 && b.GuardCount(0)==4 && b.Price(0,Aid.Guards)==75 &&
-            b.CampPay(0)==4 && b.CampPay(2)==2,"Wojenne Obozy zaczynają z mocniejszymi posiłkami");
+            b.CampPay(0)==5 && b.CampPay(2)==2,"Wojenne Obozy zaczynają z mocniejszymi posiłkami");
     }
 
     static void CheckLeader()
@@ -1278,7 +1446,7 @@ public static class BattleChecks
         b.counts[team, kind] = 1;
         b.Spawn(team);
         b.counts[team, kind] = 0;
-        Require(b, b.units.Count == before + 1, "Niepoprawna liczebność dodatkowej fali");
+        Require(b, b.units.Count == before + 1, "Niepoprawna liczebność dodatkowej fali: "+(b.units.Count-before)+", ostatni typ "+(b.units.Count>before?b.units[b.units.Count-1].kind:-1)+", HP "+b.hp[0]+"/"+b.hp[1]);
         var u = b.units[before];
         Require(b, u.team == team && u.kind == kind && u.hp == u.stats.maxHp,
             "Niepoprawna drużyna, typ lub zdrowie nowej jednostki");

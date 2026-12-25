@@ -14,7 +14,7 @@ public sealed partial class BattleHud
         Skin.Zone(box);
         Skin.Sheet(box);
         bool tabs=shown<=Page.Hero;
-        string title=shown==Page.Camps?"Obozy":shown==Page.Rival?Teams[rival]:shown==Page.Army?"Ulepszenia armii":shown==Page.Units?"Jednostki":shown==Page.Defence?"Obrona":shown==Page.Hero?"Bohater":"Koszary";
+        string title=shown==Page.Weapon?Mine.weapon:shown==Page.Camps?"Obozy i środek":shown==Page.Rival?Teams[rival]:shown==Page.Army?"Ulepszenia armii":shown==Page.Units?"Jednostki":shown==Page.Defence?"Obrona":shown==Page.Hero?"Bohater":"Koszary";
         Skin.Text(D(16,9,190,42),title,22,Skin.Ink,TextAnchor.MiddleLeft);
         var purse=D(206,13,104,34);
         Skin.Fill(purse,Skin.Ink,12);
@@ -36,6 +36,7 @@ public sealed partial class BattleHud
             case Page.Hero: HeroPage(); break;
             case Page.Camps: CampsPage(); break;
             case Page.Rival: RivalPage(); break;
+            case Page.Weapon: WeaponPage(); break;
         }
     }
     void Tab(int i,Page p,string name,string icon)
@@ -82,7 +83,8 @@ public sealed partial class BattleHud
         return hit && open;
     }
     Folk Mine => Folk.Of(b,0);
-    Perk Choice => b.magic[0].Choice;
+    Magic Mana => b.magic[0];
+    bool Has(Perk perk) => Mana.Has(perk);
     string OwnCastle => Mine.Castle(CastleRank(b,0))+"-0";
     string OwnBarracks(int lane) => b.gateHp[b.Slot(0,lane)]>0 ? Mine.Barracks(b.economies[0].Level(lane)-1)+"-0" : Mine.BarracksRuin;
 
@@ -134,7 +136,7 @@ public sealed partial class BattleHud
         foreach(var t in techs)
         {
             if(!OnArmyPage(t.item,techs.Length)) continue;
-            var words=Mine.Tech(t.item,Choice);
+            var words=Mine.Tech(t.item,Mana);
             Tech(place++,count,t.item,words.icon,words.name,words.effect);
         }
     }
@@ -143,8 +145,8 @@ public sealed partial class BattleHud
 
     bool Fungal => b.races[0]==Race.Fungi;
     bool Stony => b.races[0]==Race.Stones;
-    static string Kind(Battle b,int kind) => Folk.Of(b,0).Name(b.magic[0].Choice,kind);
-    static string Face(Battle b,int kind) => Folk.Of(b,0).Face(b.magic[0].Choice,kind)+"-0";
+    static string Kind(Battle b,int kind) => Folk.Of(b,0).Name(b.magic[0],kind);
+    static string Face(Battle b,int kind) => Folk.Of(b,0).Face(b.magic[0],kind)+"-0";
     void UnitsPage()
     {
         var e=b.economies[0];
@@ -215,21 +217,76 @@ public sealed partial class BattleHud
         if(level>1 || b.RidesEarly(0,b.lane)) { Troop(x,y+133,2,twice); x+=66; }
         if(level>2) { Troop(x,y+133,3,twice); x+=66; }
         if(level>3) Troop(x,y+133,4,twice);
-        string gain=level<4?Mine.Join(Choice,level):"Najwyższy poziom";
+        string gain=level<4?Mine.Join(Mana,level):"Najwyższy poziom";
         if(Offer(y+206,66,Mine.Barracks(Mathf.Min(level,3))+"-0",level<4?"Koszary "+Levels[level]:"Koszary IV",gain,0,0,e.Cost(Upgrade.Barracks,b.lane),"Ukończone",stands?null:"Zburzone")) b.Buy(0,Upgrade.Barracks,b.lane);
     }
 
     void DefencePage()
     {
         LaneTabs(110);
-        float y=b.four?160:112, h=b.four?74:86;
+        // Zaklęcie jest darmowe i stoi pierwsze, bo alarm o ataku otwiera właśnie tę stronę.
+        float y=b.four?158:112, h=b.four?61:70;
+        int calm=b.WardWait(0), foes=b.WardTargets(0);
+        if(Free(y,h-3,Mine.SpellIcon,Mine.spell,calm>0?$"{b.WardPower(0)} obrażeń, omija pancerz":$"{b.WardPower(0)} obrażeń  ·  cele: {foes}",calm>0?$"Za {calm} s":foes>0?"Rzuć":"Brak celu",calm==0 && foes>0)) CastWard();
+        y+=h;
         Help(y,h-4,Aid.Castle,OwnCastle,"Napraw zamek",$"HP {b.hp[0]} / {b.CastleMax(0)}  ·  +{b.RepairPower}");
         Help(y+h,h-4,Aid.Barracks,OwnBarracks(b.lane),"Napraw koszary",$"HP {b.gateHp[b.Active]} / {b.BarracksMax(0)}  ·  +{b.RepairPower}");
         string boost=b.CampBonus(0)>0?$"{b.GuardCount(0)} żołnierzy  ·  +{10*b.CampBonus(0)}% siły":$"{b.GuardCount(0)} żołnierzy pod zamkiem";
         Help(y+2*h,h-4,Aid.Guards,"Posilki","Wezwij posiłki",boost);
         var e=b.economies[0];
         int level=e.Tech(Upgrade.Guards), max=e.Limit(Upgrade.Guards);
-        if(Offer(y+3*h+8,72,"Posilki","Większe posiłki",level<max?Mine.reinforcements[level]:"Najwyższy poziom",level,max,e.Cost(Upgrade.Guards))) b.Buy(0,Upgrade.Guards);
+        if(Offer(y+3*h,h-4,"Posilki","Większe posiłki",level<max?Mine.reinforcements[level]:"Najwyższy poziom",level,max,e.Cost(Upgrade.Guards))) b.Buy(0,Upgrade.Guards);
+    }
+    // Wiersz bez ceny: gotowy świeci na zielono.
+    bool Free(float y,float h,string icon,string name,string effect,string label,bool ready)
+    {
+        var r=D(10,y,DW-20,h);
+        bool hit=Skin.Tap(r,out bool down);
+        Skin.Card(r,down?Skin.Shade:ready?new Color32(255,250,234,255):Skin.Sand);
+        float s=Mathf.Min(h-4,48);
+        Skin.Icon(Skin.In(r,5,(h-s)/2,s,s),icon,ready?1:.6f);
+        Skin.Text(Skin.In(r,58,3,172,h*.42f),name,16.5f,Skin.Ink,TextAnchor.MiddleLeft);
+        Skin.Text(Skin.In(r,58,h*.40f,172,h*.52f),effect,12.5f,Soft,TextAnchor.MiddleLeft,true);
+        var tag=Skin.In(r,236,(h-42)/2,108,42);
+        if(ready) { Skin.Fill(tag,Skin.Ink,11); Skin.Fill(Skin.Grow(tag,-1.8f),Skin.Green,9); Skin.Bold(tag,label,18,Skin.White); }
+        else Skin.Text(tag,label,15,Soft);
+        return hit;
+    }
+    // Superbroń: jeden strzał, jeden wybrany zamek. Każdy rywal to osobny, duży wiersz.
+    void WeaponPage()
+    {
+        int wait=b.WeaponWait(0), gold=b.economies[0].Gold, power=b.WeaponPower;
+        Skin.Card(D(12,58,96,96),Skin.Sand,14);
+        Skin.Icon(D(16,62,88,88),Mine.WeaponIcon);
+        Skin.Text(D(118,56,242,44),"Leci "+Battle.WeaponFlight+" s i wszyscy widzą, w kogo celuje. "+Mine.weaponTip,13,Soft,TextAnchor.MiddleLeft,true);
+        Skin.Text(D(118,104,242,20),$"Zamek −{power}%  ·  koszary −{(b.races[0]==Race.Humans?Battle.HumanBarracks:Battle.WeaponBarracks)}%",15,Skin.Ink,TextAnchor.MiddleLeft);
+        Skin.Text(D(118,124,242,20),power<Battle.WeaponLimit?$"Wojsko −{Battle.WeaponDamage} HP  ·  co minutę mocniejsza":$"Wojsko −{Battle.WeaponDamage} HP",13,Soft,TextAnchor.MiddleLeft);
+        int early=Battle.WeaponStart-(int)b.elapsed;
+        Skin.Text(D(16,160,340,24),early>0?$"Gotowa od {Clock(Battle.WeaponStart)}, jeszcze {Clock(early)}":wait>0?$"Następny strzał za {wait} s":"Wybierz zamek, w który uderzy",15.5f,Skin.Ink,TextAnchor.MiddleLeft);
+        float y=190;
+        for(int t=1;t<b.Sides;t++,y+=90)
+        {
+            var r=D(10,y,DW-20,84);
+            int shield=b.TargetWait(t); bool live=b.hp[t]>0, ready=b.CanFire(0,t), open=ready && gold>=Battle.WeaponCost;
+            bool hit=Skin.Tap(r,out bool down);
+            Skin.Card(r,down?Skin.Shade:Color.Lerp(Skin.Side(t),Skin.Paper,open?.6f:.8f));
+            Skin.Icon(Skin.In(r,6,8,68,68),live?Folk.Of(b,t).Castle(CastleRank(b,t))+"-"+t:"Czaszka");
+            Skin.Text(Skin.In(r,82,8,150,24),Teams[t],18,Skin.Ink,TextAnchor.MiddleLeft);
+            if(!live) { Skin.Text(Skin.In(r,82,34,150,24),"Zamek zburzony",14,Soft,TextAnchor.MiddleLeft); continue; }
+            int max=b.CastleMax(t), after=Mathf.Max(0,b.hp[t]-max*power/100);
+            // Biały kawałek paska to życie, które zabierze trafienie.
+            var bar=Skin.In(r,82,36,146,15);
+            Skin.Bar(bar,b.hp[t]/(float)max,Skin.White);
+            if(after>0) { var rest=Skin.Grow(bar,-1.5f); rest.width=Mathf.Max(rest.height,rest.width*after/max); Skin.Fill(rest,Skin.Side(t),20); }
+            Skin.Text(Skin.In(r,82,54,150,22),after>0?$"HP {b.hp[t]} → {after}":"Ten strzał go zburzy!",14,after>0?Soft:new Color32(190,50,36,255),TextAnchor.MiddleLeft);
+            var tag=Skin.In(r,240,18,104,48);
+            Skin.Fill(tag,Skin.Ink,11); Skin.Fill(Skin.Grow(tag,-1.8f),open?Skin.Gold:Skin.Grey,9);
+            if(ready) Price(tag,Battle.WeaponCost,19,open); else Skin.Text(tag,Clock(Mathf.Max(wait,shield)),19,Skin.Ink);
+            if(!hit) continue;
+            if(!ready) Say(wait>=shield?$"Superbroń gotowa za {Clock(wait)}":$"W ten zamek można strzelić za {shield} s",Skin.Gold);
+            else if(!open) Say($"Brakuje {Battle.WeaponCost-gold} złota",Skin.Gold);
+            else if(b.Fire(0,t)) { Say($"{Mine.weapon} leci: {Teams[t].ToLower()}!",Skin.Gold); Close(); game.Rival(t); }
+        }
     }
     void Help(float y,float h,Aid aid,string icon,string name,string effect)
     {
@@ -270,12 +327,12 @@ public sealed partial class BattleHud
         Stat(162,190,"Leczenie",h.Body!=null?$"{h.Body.hp} / {h.Stats.maxHp}":h.Stats.maxHp.ToString());
         Stat(162,214,Stony?"Magia":h.Stats.projectileSpeed==0?"Wrecz":"Dystans",(h.Body!=null?h.Body.Damage:h.Stats.damage).ToString());
         Stat(162,238,"Pancerz",(h.Body!=null?h.Body.Armor:h.Stats.armor).ToString());
-        Skin.Text(D(16,268,340,40),Choice==Perk.Banner?$"Sztandar daje +{b.BannerPower(0)} ataku wojsku wokół bohatera i rośnie z poziomem.":
-            Stony?$"Warstwy ponad limit dla sąsiadów: {b.HeartLayers(0)}, w promieniu {b.HeartReach(0):0}. Fala rani wszystkich obok.":Choice==Perk.Court?"W kręgu króla zarodniki rosną 2× szybciej, wyrasta o 1 grzybka więcej i każdy jest silniejszy.":Choice==Perk.Twins?$"Więź: premie „blisko” i „daleko” działają cały czas, z {Battle.TwinShare}% siły.":twin?Mine.secondTip:Mine.heroTip,13,Soft,TextAnchor.MiddleLeft,true);
+        Skin.Text(D(16,268,340,40),Has(Perk.Banner)?$"Sztandar daje +{b.BannerPower(0)} ataku wojsku wokół bohatera i rośnie z poziomem.":
+            Stony?$"Warstwy ponad limit dla sąsiadów: {b.HeartLayers(0)}, w promieniu {b.HeartReach(0):0}. Fala rani wszystkich obok.":Has(Perk.Court)?"W kręgu króla zarodniki rosną 2× szybciej, wyrasta o 1 grzybka więcej i każdy jest silniejszy.":Has(Perk.Twins)?$"Więź: premie „blisko” i „daleko” działają cały czas, z {Battle.TwinShare}% siły.":twin?Mine.secondTip:Mine.heroTip,13,Soft,TextAnchor.MiddleLeft,true);
         var big=D(12,b.four?364:318,DW-24,62);
         if(h.Body!=null)
         {
-            if(b.four) Skin.Text(D(16,314,340,40),"Walczy na linii: "+Fronts[line].ToLower(),15,Skin.Ink);
+            if(b.four) OrderTabs(314,h.Body);
             if(Skin.Button(big,"Pokaż bohatera",Skin.Blue,20)) { game.HeroView(twin); b.selected=h.Body; page=Page.None; }
             return;
         }
@@ -287,6 +344,14 @@ public sealed partial class BattleHud
         else if(!b.CanSummon(0,line,twin)) Skin.Button(big,"Za dużo wojska na linii",Skin.Grey,18,false);
         else if(missing>0) Skin.Button(big,$"{verb}: {h.Price} złota, brakuje {missing}",Skin.Grey,17,false);
         else if(Skin.Button(big,$"{verb} za {h.Price} złota",Skin.Green,20)) b.Summon(0,line,twin);
+    }
+    // Żywy bohater dostaje rozkaz: wraca pod zamek i rusza wybraną linią.
+    void OrderTabs(float y,Fighter f)
+    {
+        for(int l=0;l<3;l++)
+            if(Skin.Button(D(10+l*118,y,115,44),Fronts[l],f.lane==l?Skin.Blue:Skin.Sand,16) && b.Order(0,l,f.twin))
+                Say(f.recall?"Wraca pod zamek i zmienia linię":"Rusza: "+Fronts[l].ToLower(),Skin.Mint);
+        Skin.Text(D(16,430,340,30),f.recall?$"Biegnie pod zamek, potem linia: {Fronts[f.lane].ToLower()}":"Dotknij innej linii, a bohater tam przejdzie",14,Soft);
     }
     void Stat(float x,float y,string icon,string value)
     {
@@ -301,18 +366,25 @@ public sealed partial class BattleHud
         for(int i=0;i<4;i++)
         {
             var c=b.camps[i];
-            var r=D(10,86+i*74,DW-20,70);
+            var r=D(10,82+i*61,DW-20,58);
             if(Skin.Tap(r,out bool down)) game.CampAt(i);
             Skin.Card(r,down?Skin.Shade:Skin.Sand);
-            Skin.Icon(Skin.In(r,5,2,66,66),"Oboz-"+(c.Owner<0?4:c.Owner));
-            Skin.Text(Skin.In(r,80,9,170,26),Places[i],18,Skin.Ink,TextAnchor.MiddleLeft);
-            Skin.Text(Skin.In(r,80,36,170,22),c.Contested?"Trwa walka":c.Challenger>=0?"Przejmują: "+Teams[c.Challenger].ToLower():c.Owner<0?"Wolny":Teams[c.Owner],14,Soft,TextAnchor.MiddleLeft);
-            if(c.Challenger>=0) Skin.Bar(Skin.In(r,250,28,90,14),c.Progress/(float)Camp.CaptureTicks,Skin.Side(c.Challenger));
-            else if(c.Owner>=0) Skin.Text(Skin.In(r,244,0,100,70),$"+{b.CampPay(c.Owner)}/s",18,new Color32(176,104,20,255));
+            Skin.Icon(Skin.In(r,8,1,56,56),"Oboz-"+(c.Owner<0?4:c.Owner));
+            Skin.Text(Skin.In(r,80,5,170,26),Places[i],18,Skin.Ink,TextAnchor.MiddleLeft);
+            Skin.Text(Skin.In(r,80,30,170,22),c.Contested?"Trwa walka":c.Challenger>=0?"Przejmują: "+Teams[c.Challenger].ToLower():c.Owner<0?"Wolny":Teams[c.Owner],14,Soft,TextAnchor.MiddleLeft);
+            if(c.Challenger>=0) Skin.Bar(Skin.In(r,250,22,90,14),c.Progress/(float)Camp.CaptureTicks,Skin.Side(c.Challenger));
+            else if(c.Owner>=0) Skin.Text(Skin.In(r,244,0,100,58),$"+{b.CampPay(c.Owner)}/s",18,new Color32(176,104,20,255));
         }
-        string bonus=Choice==Perk.Menhirs?"Kolejne obozy dają armii po warstwie: życie, atak, pancerz, tempo.":b.CampZeal>0?$"Każdy obóz daje całej armii +{b.CampZeal}% ataku.":Choice==Perk.Rings?$"Czarcie Kręgi: obóz co {Battle.RingPeriod} s wypuszcza {Battle.RingSprouts} grzybki.":Choice==Perk.Camps?
+        var lair=D(10,326,DW-20,58);
+        if(Skin.Tap(lair,out bool held)) game.Jump(Vector2.zero);
+        Skin.Card(lair,held?Skin.Shade:b.beast!=null?Skin.Gold:Skin.Sand);
+        Skin.Icon(Skin.In(lair,8,1,56,56),"Prastary-4",b.beast!=null?1:.6f);
+        Skin.Text(Skin.In(lair,80,5,260,26),"Prastary",18,Skin.Ink,TextAnchor.MiddleLeft);
+        Skin.Text(Skin.In(lair,80,30,264,22),b.beast!=null?$"Czeka w środku! Nagroda {b.PrizeValue} złota albo potwór":b.PrizeTeam>=0?Teams[b.PrizeTeam]+" wybierają nagrodę":$"Zbudzi się w środku za {Clock(b.BeastWait)}",14,Soft,TextAnchor.MiddleLeft);
+        if(b.beast!=null) Skin.Bar(Skin.In(lair,170,11,170,13),b.beast.hp/(float)b.beast.stats.maxHp,Skin.Red);
+        string bonus=Has(Perk.Menhirs)?"Kolejne obozy dają armii po warstwie: życie, atak, pancerz, tempo.":b.CampZeal>0?$"Każdy obóz daje całej armii +{b.CampZeal}% ataku.":Has(Perk.Rings)?$"Czarcie Kręgi: obóz co {Battle.RingPeriod} s wypuszcza {Battle.RingSprouts} grzybki.":Has(Perk.Camps)?
             (b.CampBonus(0)==0?"Zdobądź obóz, żeby wzmocnić posiłki.":$"Posiłki: +{10*b.CampBonus(0)}% siły, co {b.GuardPeriod(0):0.0} s.".Replace('.',',')):$"Od {Battle.ZealStart/60}. minuty każdy obóz wzmacnia atak armii.";
-        Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(b.races[0]==Race.Demons?"rogacz, demon z portalu":Stony?(Choice==Perk.Dolmens?"dolmen":"głaz"):!Fungal?"ciężka piechota":Choice==Perk.Stumps?"pniak":"huba")+" albo bohater po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
+        Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(b.races[0]==Race.Demons?"rogacz, demon z portalu":Stony?(Has(Perk.Dolmens)?"dolmen":"głaz"):!Fungal?"ciężka piechota":Has(Perk.Stumps)?"pniak":"huba")+" albo bohater po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
     }
 
     void RivalPage()
@@ -326,7 +398,7 @@ public sealed partial class BattleHud
         Skin.Text(D(142,62,216,26),live?$"Zamek {Mathf.Max(0,b.hp[rival])} HP":"Zamek zburzony",18,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Bar(D(142,92,212,14),b.hp[rival]/(float)b.CastleMax(rival),Skin.Side(rival));
         Skin.Text(D(142,112,216,22),Folk.Of(b,rival).name+", plan: "+Openings[(int)c.style].ToLower(),15,Skin.Ink,TextAnchor.MiddleLeft);
-        Skin.Text(D(142,134,216,22),"Perk: "+Folk.PerkName(m.Choice),15,Skin.Ink,TextAnchor.MiddleLeft);
+        Skin.Text(D(142,134,216,22),(m.Second==Perk.None?"Perk: ":"Perki: ")+Folk.PerkNames(m),15,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(D(142,156,216,22),$"Złoto {e.Gold}, dochód {e.Income}/s",14,Soft,TextAnchor.MiddleLeft);
         if(!live) return;
         for(int k=0;k<4;k++)
@@ -334,7 +406,7 @@ public sealed partial class BattleHud
             var item=e.tree.techs[k].item;
             var r=D(10+k*88.6f,190,86,56);
             Skin.Card(r,Skin.Sand);
-            Skin.Icon(Skin.In(r,6,8,40,40),Folk.Of(b,rival).Tech(item,m.Choice).icon);
+            Skin.Icon(Skin.In(r,6,8,40,40),Folk.Of(b,rival).Tech(item,m).icon);
             Skin.Text(Skin.In(r,46,0,36,56),e.Tech(item).ToString(),22,Skin.Ink);
         }
         bool saved=c.LastTime==(int)b.elapsed && c.Goal==c.Last;

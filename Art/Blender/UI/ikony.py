@@ -1,4 +1,5 @@
 # Ikony interfejsu jako małe modele:  blender -b -P Art/Blender/UI/ikony.py
+# Po -- można podać części nazw, np. Zaklecie Bron.
 # Unity renderuje z nich obrazki: Last Stand › Assety › Narysuj ikony.
 import sys,os
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
@@ -65,5 +66,43 @@ o=icon('Klodka');box('Korpus','Gold',o,(0,0,-.3),(1.1,.4,.85),line=.04,bev=.08)
 q=[V((cos(rad(a))*.36,0,.2+sin(rad(a))*.36)) for a in range(0,181,30)]
 for a,c in zip([V((.36,0,-.0))]+q,q+[V((-.36,0,-.0))]):rod('Kabłąk','Steel',o,a,c,.1,.035,8)
 ball('Dziurka','Dark',o,(0,-.21,-.24),(.12,.05,.13),0,8);box('Dziurka','Dark',o,(0,-.215,-.44),(.1,.03,.24),line=0)
-for r in made:static(r,r.name)
+# ── Zaklęcia zamku i superbronie: cztery rasy. Superbroń spada też na mapę jako model ──────
+def flames(o,k,n,r,h,z=0,y=0,tilt=0):
+ for i in range(n):
+  x=(i-(n-1)/2)*r;q=h*(1-.35*abs(i-(n-1)/2)/max(1,(n-1)/2));plate('Płomień',k,o,[(x-.5*r,z),(x+.5*r,z),(x+.42*r,z+q*.4),(x+.12*r+tilt,z+q),(x-.1*r,z+q*.62),(x-.45*r,z+q*.42)],y-.07,y+.07,.03)
+def arrow(o,x,z,s=1,rot=0):
+ a=root('Strzała',(x,0,z),o);a.rotation_euler.y=rad(180+rot);a.scale=(s,)*3;rod('Drzewce','Wood',a,(0,0,-.62),(0,0,.5),.055,.028,7);lat('Grot','Steel',a,(0,0,.48),[(0,.19),(.38,.01)],4,.035,(0,0,rad(45)),False)
+ for q in (-1,1):plate('Lotka','PetalB',a,[(0,-.62),(q*.22,-.74),(q*.22,-.44),(0,-.3)][::q],-.03,.03,.028)
+def boulder(o,p,s,k='Rock',seed=3):
+ import random
+ return stone('Głaz',k,o,p,s,random.Random(seed),.045,0,2)
+o=icon('Zaklecie-Ludzie');plate('Tarcza','Team',o,[(-.95,-.98),(.95,-.98),(.95,-.8),(-.95,-.8)],-.1,.1,.03)
+for x,z,s in ((-.56,.02,.85),(.56,.02,.85),(0,.12,1.05)):arrow(o,x,z,s,14)
+o=icon('Zaklecie-Grzyby')
+for x,y,z,s,k in ((-.48,.1,-.12,.44,'Venom'),(.5,.08,-.16,.42,'Venom'),(0,.12,.2,.52,'Venom'),(0,-.12,-.3,.5,'Venom')):ball('Chmura',k,o,(x,y,z),s,.04,12)
+for x,z,s in ((-.62,.62,.1),(.66,.52,.12),(.32,.86,.08),(-.24,.9,.1)):ball('Zarodnik','Light',o,(x,-.1,z),s,.028,8)
+for x,z in ((-.2,-.2),(.2,-.2)):ball('Oko','Dark',o,(x,-.6,z),(.08,.05,.13),0,8)
+plate('Usta','Dark',o,[(-.18,-.45),(.18,-.45),(0,-.6)],-.66,-.6,0)
+o=icon('Zaklecie-Krag')
+for a in range(0,360,45):
+ g=root('p',(0,0,0),o);g.rotation_euler.y=rad(a);plate('Odłamek','Slate' if a%90 else 'Basalt',g,[(-.17,.5),(.17,.5),(.1,.98 if a%90==0 else .82),(-.06,.92 if a%90==0 else .76)],-.12,.12,.035)
+disc('Krąg','Basalt',o,(0,0,0),.52,.14,.045,18);disc('Fala','Rune',o,(0,-.12,0),.38,.05,.02,18);prism('Runa','Light',o,[(0,.26),(.12,0),(0,-.26),(-.12,0)],-.24,-.16,line=.02)
+o=icon('Zaklecie-Demony');flames(o,'Lava',5,.38,1.35,-.55);flames(o,'Flame',3,.36,.9,-.55,-.14)
+plate('Szczelina','Char',o,[(-.98,-.6),(-.5,-.42),(-.1,-.58),(.3,-.42),(.98,-.58),(.8,-.86),(.2,-.95),(-.3,-.85),(-.8,-.92)],-.3,-.1,.04);plate('Żar','Lava',o,[(-.7,-.68),(-.1,-.72),(.65,-.68),(.1,-.79),(-.3,-.75)],-.36,-.29,0)
+o=icon('Bron-Ludzie');boulder(o,(0,0,-.2),(.66,.62,.66));
+for p in ([(-.35,.1),(-.05,-.1),(-.18,-.4),(.05,-.12),(.4,.05),(.0,.0)],[(.1,-.5),(.32,-.32),(.5,-.38),(.33,-.42)]):prism('Żar','Lava',o,p,-.66,-.4,(0,0,-.1),line=0)
+flames(o,'Lava',4,.32,.95,.2,.2);flames(o,'Flame',3,.26,.65,.25,.05)
+o=icon('Bron-Grzyby');lat('Trzon','Stem',o,(0,0,-.95),[(0,.2),(.25,.32),(.75,.24)],12,.04);lat('Blaszki','Gill',o,(0,0,-.3),[(0,.3),(.12,.82)],16,.03);lat('Kapelusz','Team',o,(0,0,-.18),[(0,.88),(.2,.9),(.6,.66),(.86,.3),(.94,.02)],16,.045)
+for x,y,z,s in ((-.4,-.62,.12,.17),(.28,-.6,.3,.2),(.62,-.45,.02,.13),(-.05,-.36,.62,.14)):ball('Kropka','Venom',o,(x,y,z),(s,s*.6,s),.022,9)
+o=icon('Bron-Krag');lat('Menhir','Basalt',o,(0,0,-.95),[(0,.05),(.4,.36),(1.1,.5),(1.7,.44),(1.92,.2)],6,.05,smooth=False)
+for z,s in ((.35,.2),(-.12,.15)):prism('Runa','Rune',o,[(0,s*1.3),(s*.8,0),(0,-s*1.3),(-s*.8,0)],-.56 if z>0 else -.5,-.3,(0,0,z),line=.02)
+for x,z,s in ((-.72,.5,.14),(.74,.2,.17),(.62,.78,.11)):boulder(o,(x,0,z),(s,s,s),'Slate',int(z*50))
+o=icon('Bron-Demony');flames(o,'Lava',5,.33,1.15,.05,.25);ball('Czaszka','White',o,(0,0,-.08),(.6,.52,.54),.04,14);box('Szczęka','White',o,(0,-.05,-.62),(.6,.5,.34),line=.035,bev=.07)
+for s in (-1,1):
+ ball('Oczodół','Lava',o,(s*.23,-.44,-.12),(.17,.12,.17),.0,9);ball('Żar','Light',o,(s*.23,-.55,-.12),(.07,.04,.07),0,6);box('Ząb','Dark',o,(s*.1,-.31,-.66),(.045,.05,.24),line=0)
+ q=[V((s*.5,.05,.12)),V((s*.85,.03,.2)),V((s*.95,0,.55)),V((s*.82,-.03,.86))]
+ for i in range(3):rod('Róg','Horn',o,q[i],q[i+1],.15-.04*i,.03,8,(.11,.07,.01)[i])
+WHO=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+for r in made:
+ if not WHO or any(w in r.name for w in WHO):static(r,r.name)
 b.context.preferences.filepaths.save_version=0;b.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)),'Ikony-01.blend'))

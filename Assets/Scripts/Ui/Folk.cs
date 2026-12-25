@@ -6,6 +6,10 @@ public sealed class Folk
     public string[] phases={ "początek","środek","koniec","środek","początek","koniec" };
     public string[] army, faces, join, reinforcements, perks, perkFaces, effects;
     public string[,] skills;
+    // Zaklęcie zamku i superbroń. key to końcówka nazw ich ikon i modeli.
+    public string key, spell, spellTip, weapon, weaponTip;
+    public string SpellIcon => "Zaklecie-"+key;
+    public string WeaponIcon => "Bron-"+key;
     string castle, barracks, ruin;
 
     static readonly string[] Levels={ "I","II","III","IV" };
@@ -13,7 +17,7 @@ public sealed class Folk
     public static readonly string[] Troops={ "Piechur","Lucznik","Ciezka","Mag","Gryf","Straznik","Halabardnik","Rycerz","Kusznik","Kaplan",
         "Opienka","Kurka","Huba","Muchomor","Kania","Borowik","Purchawka","Pniak-Wojak","Smardz","Sromotnik","Grzybek",
         "Okruch","Miotacz","Glaz","Runiarz","Kometa","Serce-Kregu","Magnetyt","Dolmen","Rezonator","Gasiciel",
-        "Chochlik","Podpalacz","Rogacz","Czarnoksieznik","Gargulec","Azar","Nerga","Przywolywacz","Demon-Portalu" };
+        "Chochlik","Podpalacz","Rogacz","Czarnoksieznik","Gargulec","Azar","Nerga","Przywolywacz","Demon-Portalu","Prastary" };
     public static Folk Of(Race race) => race==Race.Demons ? Demons : race==Race.Stones ? Stones : race==Race.Fungi ? Fungi : Humans;
     public static Folk Of(Battle b,int team) => Of(b.races[team]);
     public static string PerkName(Perk perk) => perk==Perk.None ? "—" : Of(Races.Of(perk)).perks[(int)Races.Slot(perk)-1];
@@ -31,17 +35,20 @@ public sealed class Folk
         var slot=Races.Slot(perk);
         return slot==Perk.Halberds && kind==0 ? 1 : slot==Perk.Order && kind==2 ? 2 : slot==Perk.Crossbows && kind==1 ? 3 : slot==Perk.Priests && kind==3 ? 4 : 0;
     }
-    public string Name(Perk perk,int kind) { int c=Change(perk,kind); return army[c==0?kind:4+c]; }
-    public string Face(Perk perk,int kind) { int c=Change(perk,kind); return faces[c==0?kind:4+c]; }
+    // Oba perki gracza. Żaden rodzaj wojska nie ma dwóch zamian naraz.
+    int Change(Magic m,int kind) { int c=Change(m.Choice,kind); return c!=0 || m.Second==Perk.None ? c : Change(m.Second,kind); }
+    public string Name(Magic m,int kind) { int c=Change(m,kind); return army[c==0?kind:4+c]; }
+    public string Face(Magic m,int kind) { int c=Change(m,kind); return faces[c==0?kind:4+c]; }
+    public static string PerkNames(Magic m) => PerkName(m.Choice)+(m.Second==Perk.None?"":" + "+PerkName(m.Second));
     // Ikona, nazwa i skutek ulepszenia w słowach rasy.
-    public (string icon,string name,string effect) Tech(Upgrade item,Perk perk)
+    public (string icon,string name,string effect) Tech(Upgrade item,Magic perk)
     {
         bool fungi=this==Fungi;
         if(this==Demons) switch(item)
         {
             case Upgrade.Melee: return ("Wrecz","Furia","+2–4 ataku, bez magów");
-            case Upgrade.Portal: return ("Portal","Portal",perk==Perk.Summoner?"Demony +20% siły":"Demony +20%, ryzyko +"+Battle.RiskStep+"%");
-            case Upgrade.Magic: return ("Magia","Magia",perk==Perk.Summoner?"+4 ataku przywoływaczy":"+5 ataku magów");
+            case Upgrade.Portal: return ("Portal","Portal",perk.Has(Perk.Summoner)?"Demony +20% siły":"Demony +20%, ryzyko +"+Battle.RiskStep+"%");
+            case Upgrade.Magic: return ("Magia","Magia",perk.Has(Perk.Summoner)?"+4 ataku przywoływaczy":"+5 ataku magów");
             case Upgrade.Walls: return ("Mury","Spaczona ziemia","HP +10%, ziemia +"+Battle.TaintStep+" HP/s");
         }
         switch(item)
@@ -51,8 +58,8 @@ public sealed class Folk
             case Upgrade.Mycelium: return ("Grzybnia","Grzybnia","Zasięg i +1 HP/s na niej");
             case Upgrade.Regrowth: return ("Leczenie","Odrastanie","+1 HP/s całej armii");
             case Upgrade.Melee: return ("Wrecz","Broń biała","+2 ataku walczącym wręcz");
-            case Upgrade.Ranged: return ("Dystans","Dystans",perk==Perk.Crossbows?"+3 kusznikom, +4 wieży":perk==Perk.Morels?"+3 smardzom, +4 wieży":fungi?"+2 kurkom, +4 wieży":"+2 łucznikom, +4 wieży");
-            case Upgrade.Magic: return ("Magia","Magia",perk==Perk.Priests?"+4 leczenia i ataku kapłanów":fungi?"+3 ataku, +1 jadu":"+5 ataku magom");
+            case Upgrade.Ranged: return ("Dystans","Dystans",perk.Has(Perk.Crossbows)?"+3 kusznikom, +4 wieży":perk.Has(Perk.Morels)?"+3 smardzom, +4 wieży":fungi?"+2 kurkom, +4 wieży":"+2 łucznikom, +4 wieży");
+            case Upgrade.Magic: return ("Magia","Magia",perk.Has(Perk.Priests)?"+4 leczenia i ataku kapłanów":fungi?"+3 ataku, +1 jadu":"+5 ataku magom");
             case Upgrade.Armor: return ("Pancerz","Pancerz","+1 pancerza całej armii");
             case Upgrade.Walls: return ("Mury","Mury",this==Stones?"+10% HP, +6 fali zamku":fungi?"+10% HP, −8% obrażeń":"+10% HP budynków, −8% obrażeń");
             case Upgrade.Guards: return ("Posilki","Większe posiłki","+1 żołnierz w posiłkach");
@@ -66,7 +73,7 @@ public sealed class Folk
         }
         return ("Gwiazda",item.ToString(),"");
     }
-    public string Join(Perk perk,int level) => "Dołącza "+(Change(perk,level+1)==0 ? join[level-1] : this==Demons ? join[3] : join[level+2]);
+    public string Join(Magic perk,int level) => "Dołącza "+(Change(perk,level+1)==0 ? join[level-1] : this==Demons ? join[3] : join[level+2]);
 
     static readonly Folk Humans=new Folk {
         name="Ludzie", motto="Zwarta armia: tarcze, kusze i twarda ciężka piechota.", castle="Zamek-", barracks="Koszary-",
@@ -83,8 +90,10 @@ public sealed class Folk
             "Bełt przebija do 3 wrogów w linii. Dystans do poziomu VIII.",
             "Kapłani zamiast magów leczą rannych. Magia do poziomu VIII.",
             "2 włóczników: +50% na ciężkich i bohaterów. Broń biała do VIII.",
-            "Obóz daje 4 złota i wzmacnia posiłki o 10%. Posiłki do V.",
+            "Obóz daje 5 złota i wzmacnia posiłki o 10%. Posiłki do V.",
             "Atak wokół bohatera +1, na końcu +6. Bohater do poziomu 11." },
+        key="Ludzie", spell="Deszcz strzał", spellTip="Łucznicy z murów zasypują strzałami wszystkich wrogów wokół zamku.",
+        weapon="Płonący głaz", weaponTip="Trebusz kruszy koszary mocniej niż inne superbronie.",
         skills=new[,]{
             {"Tarcze","−30% obrażeń od strzał i bełtów"}, {"Pobór","+1 żołnierz w każdej fali"},
             {"Kute groty","+5 obrażeń"}, {"Długi strzał","+1,5 zasięgu"},
@@ -112,6 +121,8 @@ public sealed class Folk
             $"Wszystko tańsze o {Battle.PactDiscount}%, ale każde ulepszenie zabiera zamkowi {Battle.PactBlood}% HP.",
             "Spaczona ziemia też przy twoich koszarach i na drodze do zburzonych. Do poziomu VIII.",
             $"Premie bohaterów „blisko” i „daleko” działają naraz, z {Battle.TwinShare}% siły. Zaczynają od poziomu {Battle.TwinStart}, rosną do 11." },
+        key="Demony", spell="Piekielna szczelina", spellTip="Ziemia pęka i płonie wzdłuż zagrożonej drogi. Najmocniejsze zaklęcie, ale obejmuje tylko jedną linię.",
+        weapon="Czaszka zagłady", weaponTip="Wypuszcza przy zamku wroga spętanego demona.",
         skills=new[,]{
             {"Szał","Atakują o 1/3 szybciej"}, {"Rój","+1 chochlik w każdej fali"},
             {"Ogniste kule","Ogień rani także obok celu"}, {"Podpalenie","Trafiony płonie: 5 HP/s"},
@@ -136,6 +147,8 @@ public sealed class Folk
             "3 purchawki zamiast 4 opieniek. Po śmierci wybuchają. Broń biała do VII.",
             "Obóz daje 4 złota i co 6 s wypuszcza 3 grzybki. Posiłki do V.",
             "Przy królu zarodniki rosną 2× szybciej i nikt ich nie zdepcze. Król do poziomu 11." },
+        key="Grzyby", spell="Chmura zarodników", spellTip="Chmura spowalnia i osłabia wrogów, a z ziemi wyrasta kilka grzybków.",
+        weapon="Wielki kapelusz", weaponTip="Rozsiewa przy zamku wroga twoje grzybki.",
         skills=new[,]{
             {"Bliźniaki","Z poległej wyrastają 2 grzybki"}, {"Śluz","Trafieni idą wolniej"},
             {"Chmura","Zarodniki ranią także obok celu"}, {"Trucizna","Strzał zatruwa: 4 HP/s"},
@@ -158,8 +171,10 @@ public sealed class Folk
             "Rezonator bije tym mocniej, im więcej ma na sobie warstw aur. Runa Pędu do VI.",
             "Gasiciel osłabia wrogów obok o 10% ataku, do 4 warstw. Runa Życia do VI.",
             "2 mocne magnetyty zamiast 3 okruchów. Po śmierci zostawiają aurę na 8 s. Runa Gniewu do VI.",
-            "Obóz daje 3 złota i dodaje całej armii jedną warstwę aury. Posiłki do V.",
+            "Obóz daje 4 złota i dodaje całej armii jedną warstwę aury. Posiłki do V.",
             "Limit warstw aur +1. Bohater daje więcej warstw w większym kręgu i rośnie do poziomu 11." },
+        key="Krag", spell="Gniew kamieni", spellTip="Jeden potężny wstrząs rani i ogłusza wszystkich wrogów wokół zamku.",
+        weapon="Spadający menhir", weaponTip="Ogłusza obrońców na 3 sekundy.",
         skills=new[,]{
             {"Granit","+30% HP"}, {"Ostre krawędzie","+25% ataku"},
             {"Odłamki","Pocisk rani także obok celu"}, {"Długi rzut","+1,2 zasięgu"},

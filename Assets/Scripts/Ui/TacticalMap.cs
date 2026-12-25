@@ -41,6 +41,9 @@ public sealed class TacticalMap
             for(int l=0;l<3;l++) if(b.gateHp[b.Slot(t,l)]>0) Mark(Battle.GX(t,l),Battle.GZ(t,l),3,Skin.Side(t));
             Mark(Battle.X(t),Battle.Z(t),8,b.hp[t]>0?(Color32)Skin.Side(t):Neutral);
         }
+        if(b.beast!=null) { Mark(b.beast.x,b.beast.z,6,new Color32(255,199,64,255)); Dot(b.beast.x,b.beast.z,3,Ink); }
+        // Cel superbroni miga.
+        foreach(var d in b.dooms) if(Mathf.Repeat(Time.unscaledTime*2.5f,1)<.5f) Mark(Battle.X(d.target),Battle.Z(d.target),11,new Color32(255,70,40,255));
         foreach(var c in b.camps) Mark(c.TentX,c.TentZ,5,c.Contested?Hot:c.Owner<0?Light:(Color32)Skin.Side(c.Owner));
         var look=camera.transform.forward;
         var center=camera.transform.position-look*(camera.transform.position.y/look.y);

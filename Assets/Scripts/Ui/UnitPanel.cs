@@ -15,9 +15,9 @@ public sealed partial class BattleHud
         Skin.Zone(r); Skin.Sheet(r);
         bool hero=f.kind==Hero.Kind;
         Skin.Card(Skin.In(r,10,10,78,78),Color.Lerp(Skin.Side(f.team),Skin.Paper,.5f),12);
-        Skin.Icon(Skin.In(r,11,10,76,76),Folk.Troops[f.Model]+"-"+(f.wild?f.owner:f.team));
+        Skin.Icon(Skin.In(r,11,10,76,76),Folk.Troops[f.Model]+"-"+(f.beast?f.team:f.wild?f.owner:f.team));
         Skin.Text(Skin.In(r,96,10,136,26),v.label,18,Skin.Ink,TextAnchor.MiddleLeft);
-        Skin.Text(Skin.In(r,96,34,136,18),hero?$"Poziom {b.HeroOf(f).Level}":f.wild?"Niczyj":Teams[f.team],13,Soft,TextAnchor.MiddleLeft);
+        Skin.Text(Skin.In(r,96,34,136,18),hero?$"Poziom {b.HeroOf(f).Level}":f.team==Battle.Wild?"Niczyj":Teams[f.team],13,Soft,TextAnchor.MiddleLeft);
         if(Skin.Key(Skin.In(r,w-54,8,46,44),Skin.Red,out var face)) { b.selected=null; return; }
         Skin.Text(face,"×",28,Skin.White);
         Skin.Bar(Skin.In(r,96,62,180,17),f.hp/(float)Mathf.Max(1,v.maxHp),Skin.Side(f.team));
@@ -29,7 +29,7 @@ public sealed partial class BattleHud
         Cell(r,1,"Pancerz",f.Armor.ToString(),$"{v.armor}{(guard>0?$" +{guard}":"")}  {v.armorType.Label.ToLower()}");
         Cell(r,2,"Klepsydra",pace.ToString("0.##").Replace('.',',')+" s",v.damageType.Label.ToLower());
         Cell(r,3,"Gwiazda",v.range.ToString("0.#").Replace('.',','),v.splash>0?"obszar "+v.splash.ToString("0.#").Replace('.',','):"zasięg");
-        string skill=f.race==Race.Demons?InfernalSkill(f):f.race==Race.Fungi?FungalSkill(f):f.race==Race.Stones?StoneSkill(f):f.Priest?$"Mana {f.mana}/30, leczy {Battle.Mending+f.bonus} HP":
+        string skill=f.beast?(f.team==Battle.Wild?$"Kto zada najwięcej ran, bierze {b.PrizeValue} złota albo jego":"Idzie środkiem na zamek naprzeciwko"):f.race==Race.Demons?InfernalSkill(f):f.race==Race.Fungi?FungalSkill(f):f.race==Race.Stones?StoneSkill(f):f.Priest?$"Mana {f.mana}/30, leczy {Battle.Mending+f.bonus} HP":
             f.Knight?(f.chargeWait>0?$"Szarża za {Mathf.CeilToInt(f.chargeWait)} s":"Szarża: podwójny cios i ogłuszenie"):
             f.Crossbowman?"Bełt: 100%, 60% i 30% obrażeń":
             f.kind==3?$"Mana {f.mana}/30, potem wybuch +15":
@@ -42,7 +42,7 @@ public sealed partial class BattleHud
             f.zeal>0?$"Obozy: +{f.zeal}% ataku":
             v.trait==UnitStats.Trait.Shield?"Tarcze: −30% od strzał":v.trait==UnitStats.Trait.Ram?"Tarany: podwójnie w budynki":
             v.trait==UnitStats.Trait.Frost?"Mróz: spowalnia o 40%":f.venomTime>0?$"Zatruty lub płonie: −{f.venom} HP/s jeszcze {f.venomTime} s":
-            (f.race==Race.Fungi || f.race==Race.Demons) && !f.sprout && !f.fiend && !hero && b.economies!=null && f.kind<=Battle.Griffin && b.economies[f.team].Skill(f.kind)>0?"Umiejętność: "+Folk.Of(f.race).skills[2*f.kind+b.economies[f.team].Skill(f.kind)-1,0]:
+            (f.race==Race.Fungi || f.race==Race.Demons) && !f.sprout && !f.fiend && !f.beast && !hero && b.economies!=null && f.kind<=Battle.Griffin && b.economies[f.team].Skill(f.kind)>0?"Umiejętność: "+Folk.Of(f.race).skills[2*f.kind+b.economies[f.team].Skill(f.kind)-1,0]:
             f.race==Race.Stones?$"Warstwy: atak {f.rage}, pancerz {f.ward}, tempo {f.haste}, życie {f.life}":
             f.regrow>0?$"Odzyskuje {f.regrow} HP/s":f.state;
         Skin.Text(Skin.In(r,14,194,w-28,22),skill,13.5f,Skin.Ink,TextAnchor.MiddleLeft);

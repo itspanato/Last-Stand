@@ -37,7 +37,7 @@ public sealed partial class BattleHud
     float W, H;
 
     // Szuflada z prawej: 0 zamknięta … 1 otwarta.
-    enum Page { None, Army, Units, Gate, Defence, Hero, Camps, Rival }
+    enum Page { None, Army, Units, Gate, Defence, Hero, Camps, Rival, Weapon }
     Page page, shown;
     float slide;
     int unit=-1, rival=1;
@@ -75,6 +75,11 @@ public sealed partial class BattleHud
     {
         Setup(g);
         if(b.Choosing) { ChoosePerk(); return; }
+        if(second)
+        {
+            if(b.CanChooseSecond(0)) { ChoosePerk(true); return; }
+            EndSecond();
+        }
         Sample();
         if(b.economies==null) { DrawTests(); return; }
         if(b.Ended && !finished) { finished=results=true; page=Page.None; b.selected=null; }
@@ -100,6 +105,7 @@ public sealed partial class BattleHud
             }
         }
         News();
+        Prize();
         if(!results) Skin.Cover=default;
         if(slide>0) Drawer(Mathf.SmoothStep(0,1,slide));
         UnitCard();
@@ -160,7 +166,16 @@ public sealed partial class BattleHud
             Skin.Icon(Skin.In(r,3,1,38,38),b.Owned(0)>0?"Oboz-0":"Oboz-4");
             Skin.Text(Skin.In(r,42,0,56,40),b.Owned(0)+" / 4",18,Skin.White);
         }
-        if(b.portals[0]!=null) PortalChip(Skin.At(8,b.four?104:60,164,40));
+        float side=b.four?104:60;
+        if(b.portals[0]!=null) { PortalChip(Skin.At(8,side,164,40)); side+=44; }
+        if(b.CanChooseSecond(0))
+        {
+            r=Skin.At(8,side,164,50);
+            Skin.Fill(Skin.Grow(r,1+2.5f*(.5f+.5f*Mathf.Sin(Time.unscaledTime*5))),new Color(1,.85f,.3f,.45f),15);
+            if(Skin.Key(r,Skin.Gold,out var gift,13)) OpenSecond();
+            Skin.Icon(Skin.In(gift,4,4,38,38),"Gwiazda");
+            Skin.Text(Skin.In(gift,46,0,108,46),"Drugi perk!",17,Skin.Ink,TextAnchor.MiddleLeft);
+        }
 
         float chip=b.four?92:150, clock=100, gap=4, total=b.Sides*(chip+gap)+clock, x=(W-total)/2;
         x=Mathf.Max(176,Mathf.Min(x,Mathf.Lerp(W-164,W-380,slide)-total));
@@ -190,7 +205,7 @@ public sealed partial class BattleHud
         Skin.Icon(Skin.In(r,3,1,38,38),"Portal");
         int risk=b.PortalRisk(0);
         Skin.Text(Skin.In(r,44,2,116,20),alarm?"Pęta pękają!":$"Demon za {Mathf.Max(0,p.Wait)} s",14,Skin.White,TextAnchor.MiddleLeft);
-        Skin.Text(Skin.In(r,44,20,116,17),b.magic[0].Choice==Perk.Harvest?$"Dusze {p.Souls}/{Battle.SoulPrice}  ·  ryzyko {risk}%":risk==0?"Zawsze spętany":$"Ryzyko zerwania {risk}%",11,risk==0?Skin.Mint:Skin.Gold,TextAnchor.MiddleLeft);
+        Skin.Text(Skin.In(r,44,20,116,17),b.magic[0].Has(Perk.Harvest)?$"Dusze {p.Souls}/{Battle.SoulPrice}  ·  ryzyko {risk}%":risk==0?"Zawsze spętany":$"Ryzyko zerwania {risk}%",11,risk==0?Skin.Mint:Skin.Gold,TextAnchor.MiddleLeft);
     }
     static void PauseSign(Rect f,bool paused)
     {
@@ -225,6 +240,42 @@ public sealed partial class BattleHud
         Skin.Text(Skin.In(r,44,5,w,20),live?b.hp[t].ToString():"Upadł",15,live?Skin.White:Skin.Grey);
         if(live) Skin.Bar(Skin.In(r,44,27,w,10),b.hp[t]/(float)b.CastleMax(t),c);
         if(b.Leader==t) Skin.Icon(Skin.In(r,26,-6,22,22),"Korona");
+        // Lecąca superbroń: wszyscy widzą cel, strzelca i czas.
+        Doom next=null;
+        foreach(var d in b.dooms) if(d.target==t && (next==null || d.time<next.time)) next=d;
+        if(next==null) return;
+        var tag=Skin.In(r,r.width/Skin.U/2-36,48,72,30);
+        Skin.Fill(tag,Mathf.Repeat(Time.unscaledTime*3,1)<.5f?Skin.Red:Skin.Dark,10); Skin.Frame(tag,Skin.Side(next.team),2.4f,10);
+        Skin.Icon(Skin.In(tag,4,2,26,26),Folk.Of(b,next.team).WeaponIcon);
+        Skin.Text(Skin.In(tag,31,0,38,30),Mathf.CeilToInt(next.time)+" s",16,Skin.White);
+    }
+
+    void CastWard()
+    {
+        int wait=b.WardWait(0), foes=b.WardTargets(0);
+        if(b.Ward(0)) { Say($"{Mine.spell}! Trafia wrogów: {foes}",Skin.Mint); return; }
+        Say(wait>0?$"{Mine.spell} za {wait} s":"Brak wrogów przy zamku",Skin.Violet);
+    }
+    // Wybór perku zatrzymuje bitwę i oddaje tempo po zamknięciu.
+    bool second, held;
+    public void OpenSecond() { Close(); b.selected=null; second=true; held=game.Paused; game.Paused=true; }
+    void EndSecond() { second=false; game.Paused=held; }
+
+    // Nagroda za potwora: dwa duże przyciski i odliczanie. Bez wyboru wpada złoto.
+    void Prize()
+    {
+        if(b.PrizeTeam!=0 || b.Ended) return;
+        float mid=page!=Page.None ? (W-376)/2+60 : W/2;
+        var r=Skin.At(mid-160,108+Drop,320,98);
+        Skin.Zone(r); Skin.Sheet(r,14);
+        Skin.Text(Skin.In(r,10,6,300,22),$"Prastary pokonany! Wybierz nagrodę ({b.PrizeLeft} s)",14,Skin.Ink);
+        if(Skin.Key(Skin.In(r,10,31,148,58),Skin.Gold,out var face,12) && b.Claim(0,false)) Say($"+{b.PrizeValue} złota",Skin.Gold);
+        Skin.Icon(Skin.In(face,6,6,42,42),"Zloto");
+        Skin.Text(Skin.In(face,50,0,92,54),"+"+b.PrizeValue,22,Skin.Ink);
+        if(b.PrizeTeam!=0) return;
+        if(Skin.Key(Skin.In(r,162,31,148,58),Skin.Green,out face,12) && b.Claim(0,true)) Say("Prastary walczy po twojej stronie!",Skin.Mint);
+        Skin.Icon(Skin.In(face,2,0,54,54),"Prastary-0");
+        Skin.Text(Skin.In(face,56,0,86,54),"Potwór",18,Skin.White);
     }
 
     // Jeden komunikat naraz. Atak na bazę jest przyciskiem, który pokazuje zagrożoną linię.
@@ -240,11 +291,15 @@ public sealed partial class BattleHud
         var gate=b.portals[0];
         if(gate!=null && gate.Breaking) { Toast(mid,$"Demon zrywa pęta! Wyjdzie za {Mathf.Max(1,gate.Wait)} s",Skin.Red); return; }
         if(gate!=null && b.elapsed-gate.EscapeTime<4) { Toast(mid,$"Niespętany demon atakuje twoją bazę! Wypali się po {Battle.WildLife} s",Skin.Red); return; }
+        Doom doom=null;
+        foreach(var d in b.dooms) if((d.target==0 || d.time>Battle.WeaponFlight-4) && (doom==null || d.target==0 && (doom.target!=0 || d.time<doom.time))) doom=d;
+        if(doom!=null && doom.target==0 && (doom.time>Battle.WeaponFlight-4 || doom.time<4))
+        { Toast(mid,$"{Folk.Of(b,doom.team).weapon} uderzy w twój zamek za {Mathf.CeilToInt(doom.time)} s!",Skin.Red); return; }
         if(b.Threat(0))
         {
             int l=b.four?b.Danger(0):0;
             string side=!b.four?"Wróg pod bazą!":l==0?"Atak z lewej!":l==1?"Atak środkiem!":"Atak z prawej!";
-            var r=Skin.At(mid-88,62,176,44);
+            var r=Skin.At(mid-88,62+Drop,176,44);
             float pulse=.5f+.5f*Mathf.Sin(Time.unscaledTime*6);
             Skin.Fill(Skin.Grow(r,2+3*pulse),new Color(1,.3f,.2f,.35f),16);
             if(Skin.Key(r,Skin.Red,out var face,13))
@@ -257,14 +312,21 @@ public sealed partial class BattleHud
             Skin.Text(Skin.In(face,40,0,128,38),side,17,Skin.White);
             return;
         }
-        if(e.Loot>0 && b.elapsed-e.LootTime<4) Toast(mid,$"+{e.Loot} złota za {(e.Loot>=Battle.CastleSalvage?"zamek":"koszary")}!",Skin.Gold);
+        if(doom!=null && doom.target!=0) Toast(mid,doom.team==0?$"{Mine.weapon} leci w cel: {Teams[doom.target].ToLower()}":$"{Teams[doom.team]} strzelają z superbroni w cel: {Teams[doom.target].ToLower()}",Skin.Side(doom.team));
+        else if(b.elapsed-b.BeastTime<5) Toast(mid,"Prastary obudził się w środku mapy!",Skin.Gold);
+        else if(b.elapsed-b.WinTime<4 && b.BeastWinner>0) Toast(mid,$"{Teams[b.BeastWinner]} pokonali Prastarego",Skin.Side(b.BeastWinner));
+        else if(b.four && b.beast==null && b.PrizeTeam<0 && b.BeastWait>0 && b.BeastWait<=6) Toast(mid,$"Prastary zbudzi się w środku za {b.BeastWait} s",Skin.Gold);
+        else if(b.elapsed>=Battle.WeaponStart && b.elapsed<Battle.WeaponStart+6) Toast(mid,"Superbronie gotowe! Kosztują "+Battle.WeaponCost+" złota",Skin.Gold);
+        else if(e.Loot>0 && b.elapsed-e.LootTime<4) Toast(mid,$"+{e.Loot} złota za {(e.Loot>=Battle.CastleSalvage?"zamek":"koszary")}!",Skin.Gold);
         else if(leader>=0 && b.elapsed-leaderTime<6) Toast(mid,leader==0?"Prowadzisz! Rywale celują w ciebie":$"{Teams[leader]} prowadzą: {Battle.Bounty}× złota za ich wojsko",Skin.Side(leader));
         else if(b.CampZeal>0 && b.elapsed-Battle.ZealStart<8) Toast(mid,"Od teraz obozy wzmacniają atak",Skin.Gold);
     }
-    static void Toast(float mid,string text,Color c)
+    // Odliczanie superbroni wisi pod zamkami, więc komunikaty robią mu miejsce.
+    float Drop => b.dooms.Count>0?28:0;
+    void Toast(float mid,string text,Color c)
     {
         float w=Skin.Width(text,16)+32;
-        var r=Skin.At(mid-w/2,64,w,34);
+        var r=Skin.At(mid-w/2,64+Drop,w,34);
         Skin.Pill(r,17);
         Skin.Text(r,text,16,Color.Lerp(c,Color.white,.25f));
     }
@@ -339,6 +401,24 @@ public sealed partial class BattleHud
         Skin.Bold(pool,"Mana "+m.Mana,11,Skin.White);
         SpellKey(Spell.Rally,"Okrzyk",Skin.At(W-150,H-140+y,69,59));
         SpellKey(Spell.Heal,"Leczenie",Skin.At(W-77,H-140+y,69,59));
+
+        // Nad paskiem many dwa klawisze, które nie kosztują many: zaklęcie zamku i superbroń.
+        wait=b.WardWait(0);
+        bool ready=b.CanWard(0);
+        var at=Skin.At(W-150,H-220+y,69,59);
+        if(ready && b.Threat(0)) Skin.Fill(Skin.Grow(at,1+3*(.5f+.5f*Mathf.Sin(Time.unscaledTime*6))),new Color(.5f,1,.4f,.45f),16);
+        if(Skin.Key(at,ready?Skin.Green:Skin.Grey,out face,14)) CastWard();
+        Skin.Icon(Skin.In(face,12,-2,40,40),Mine.SpellIcon,wait>0?.5f:1);
+        if(wait>0) Skin.Bold(Skin.In(face,0,0,65,34),wait+" s",18,Skin.White);
+        Skin.Text(Skin.In(face,2,36,61,17),"Zaklęcie",12,Skin.Ink);
+
+        wait=b.WeaponWait(0);
+        ready=wait==0 && e.Gold>=Battle.WeaponCost;
+        if(Skin.Key(Skin.At(W-77,H-220+y,69,59),ready?Skin.Gold:Skin.Grey,out face,14)) Open(Page.Weapon);
+        Skin.Icon(Skin.In(face,12,-2,40,40),Mine.WeaponIcon,wait>0?.5f:1);
+        if(wait>0) Skin.Bold(Skin.In(face,0,0,65,34),Clock(wait),18,Skin.White);
+        if(wait>0) Skin.Text(Skin.In(face,2,36,61,17),"Superbroń",12,Skin.Ink); else Price(Skin.In(face,2,36,61,17),Battle.WeaponCost,13,ready);
+        if(ready) Badge(face,65);
     }
     static void Badge(Rect face,float w)
     {
