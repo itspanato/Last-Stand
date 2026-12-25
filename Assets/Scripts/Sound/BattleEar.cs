@@ -13,7 +13,7 @@ public sealed class BattleEar
     readonly int[] hp=new int[4], wards=new int[4], fired=new int[4], tolls=new int[4], summoned=new int[4], owners=new int[4];
     readonly int[] gates=new int[12];
     readonly bool[] heroes=new bool[2];
-    int casts, wealth, wave, line, prize, tideWait, slideWait, aimed;
+    int casts, wealth, wave, line, prize, tideWait, slideWait, stormWait, lavaWait, lavaRoads, miner, aimed;
     Perk first, second;
     float beastTime, slideTime, alarmAt, tide;
     bool ended;
@@ -31,7 +31,7 @@ public sealed class BattleEar
         if(!game || game.Sim==null) return;
         // Kampania ma własną rasę, reszta gry tę z ekranu wyboru.
         bool tour=game.Tour!=null && (game.Tour.open && game.Tour.page!=Tour.Page.Races || !game.InMenu && game.Tour.mission!=null);
-        sound.Theme(tour ? game.Tour.race : game.Race);
+        sound.Theme(tour ? game.Tour.race : game.Teaching ? Race.Humans : game.Race);
         if(game.InMenu || game.Sim.economies==null && game.Sim.units.Count==0) { b=null; sound.Goal=0; return; }
         if(b!=game.Sim) { b=game.Sim; Remember(); sound.Goal=0; }
         Frame();
@@ -60,6 +60,7 @@ public sealed class BattleEar
         first=b.magic[0]?.Choice ?? Perk.None; second=b.magic[0]?.Second ?? Perk.None;
         wealth=Wealth(); wave=b.Wave; line=b.lane; prize=b.PrizeTeam;
         tideWait=b.TideWait; tide=b.TideLevel; slideWait=b.SlideWait; slideTime=b.SlideTime; beastTime=b.BeastTime;
+        stormWait=b.StormWait; lavaWait=b.LavaWait; lavaRoads=b.LavaRoads; miner=b.MineOwner;
         aimed=Aimed(); alarmAt=-100; ended=b.Ended;
     }
 
@@ -171,8 +172,12 @@ public sealed class BattleEar
         if(b.BeastTime!=beastTime) At("potwor",0,0,1,4,1,0,.45f);
         beastTime=b.BeastTime;
 
-        if(Crossed(tideWait,b.TideWait,Battle.TideWarning) || Crossed(slideWait,b.SlideWait,Battle.SlideWarning)) sound.Play("ostrzezenie",.8f,0,3,3);
-        tideWait=b.TideWait; slideWait=b.SlideWait;
+        if(Crossed(tideWait,b.TideWait,Battle.TideWarning) || Crossed(slideWait,b.SlideWait,Battle.SlideWarning) ||
+           Crossed(stormWait,b.StormWait,Battle.StormWarning) || Crossed(lavaWait,b.LavaWait,Battle.LavaWarning)) sound.Play("ostrzezenie",.8f,0,3,3);
+        tideWait=b.TideWait; slideWait=b.SlideWait; stormWait=b.StormWait; lavaWait=b.LavaWait;
+        // Lawa zmienia drogi: ten sam niski łoskot co lawina.
+        if(b.LavaRoads!=lavaRoads) sound.Play("lawina",.7f,0,4,3);
+        lavaRoads=b.LavaRoads;
         if(tide<=0 && b.TideLevel>0) sound.Play("przyplyw",.8f,0,3,3);
         tide=b.TideLevel;
         if(b.SlideTime!=slideTime) sound.Play("lawina",.9f,0,4,3);
@@ -210,6 +215,8 @@ public sealed class BattleEar
             else if(now!=owners[i] && owners[i]==0) sound.Play("oboz-stracony",.9f,0,3,.3f);
             owners[i]=now;
         }
+        if(b.MineOwner!=miner && (b.MineOwner==0 || miner==0)) sound.Play(b.MineOwner==0 ? "zloto" : "oboz-stracony",.9f,0,3,.3f);
+        miner=b.MineOwner;
         // Alarm raz na natarcie: wraca dopiero, gdy przez dwadzieścia sekund nikogo przy zamku nie było.
         if(b.hp[0]>0 && !b.Ended && b.Threat(0))
         {

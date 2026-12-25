@@ -149,6 +149,7 @@ public partial class Battle
         this.four=four;
         if(Open) grid=new TargetGrid();
         if(arena!=null) for(int t=0;t<2;t++) Tune(t);
+        Acclimate();
         this.opponent = opponent;
         if (four || opponent.HasValue)
         {

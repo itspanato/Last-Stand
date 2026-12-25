@@ -58,6 +58,11 @@ static class Program
         Battle.Without=extra;
         // Mapa: "bagna", "góry", "kopalnia", "pustynia" albo "wulkan", bez słowa kluczowego rozdroże. Narożnik startu zmienia się co cztery mecze.
         Battle.Map=extra.Contains("bagna")?Land.Marsh:extra.Contains("góry")?Land.Mountains:extra.Contains("kopalnia")?Land.Mine:extra.Contains("pustynia")?Land.Desert:extra.Contains("wulkan")?Land.Volcano:Land.Crossroads;
+        // Próba innej poprawki zdrowia ras na tej mapie: "forma=100,100,97,100,98" (ludzie, grzyby, kamienie, demony, nieumarli).
+        var form=System.Text.RegularExpressions.Regex.Match(extra,@"forma=([\d,]+)");
+        if(form.Success) Battle.Climate[(int)Battle.Map]=form.Groups[1].Value.Split(',').Select(int.Parse).ToArray();
+        var blow=System.Text.RegularExpressions.Regex.Match(extra,@"cios=([\d,]+)");
+        if(blow.Success) Battle.Vigour[(int)Battle.Map]=blow.Groups[1].Value.Split(',').Select(int.Parse).ToArray();
         // Poziomy: "średni" osłabia trzech rywali, Kolejne argumenty: przerwa rywala i przerwa gracza w sekundach. Gracz to pierwsze z czterech miejsc.
         if(extra.Contains("średni")) Battle.Rivals=Level.Medium;
         if(a.Length>4) Commander.Pause=int.Parse(a[4]);

@@ -15,6 +15,30 @@ public partial class Battle
     public float WayX(int t,int l) => DX(Place(t),l);
     public float WayZ(int t,int l) => DZ(Place(t),l);
 
+    // ── Races on the new maps ───────────────────────────────────────────
+    // Health of soldiers in percent: humans, fungi, stones, demons, undead. The rules of these maps favour
+    // some races, so a small correction brings the chances back together. Heroes and castles stay the same.
+    public static readonly int[][] Climate={
+        null, null, null,
+        new[]{ 103,100,97,101,95 },
+        new[]{ 103,100,96,100,99 },
+        new[]{ 99,101,106,101,96 },
+    };
+    // Damage in percent, only where health alone was not enough.
+    public static readonly int[][] Vigour={ null, null, null, null, null, new[]{ 100,100,110,100,93 } };
+    public static int Health(Land land,Race race) => Climate[(int)land]?[(int)race] ?? 100;
+    public static int Attack(Land land,Race race) => Vigour[(int)land]?[(int)race] ?? 100;
+    void Acclimate()
+    {
+        for(int t=0;t<Sides;t++)
+        {
+            int health=Health(land,races[t]), attack=Attack(land,races[t]);
+            if(health==100 && attack==100) continue;
+            tuned[t]=new UnitStats[stats.Length];
+            for(int i=0;i<stats.Length;i++) tuned[t][i]=stats[i].Scaled(health,attack);
+        }
+    }
+
     // ── Defence of the castle ───────────────────────────────────────────
     // Only the attacked line and the one next to it turn back. An attack through the centre calls everyone,
     // with two roads there is no centre, so each road looks after itself.

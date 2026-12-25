@@ -38,6 +38,24 @@ public static class LandChecks
         Mine();
         Desert();
         Volcano();
+        Climate();
+    }
+
+    // The correction of races is small and works only on the maps that ask for it.
+    static void Climate()
+    {
+        foreach(Land land in Enum.GetValues(typeof(Land)))
+        {
+            Need(Races.All.All(r=>Battle.Health(land,r)>=90 && Battle.Health(land,r)<=110 && Battle.Attack(land,r)>=90 && Battle.Attack(land,r)<=110),"poprawka rasy jest mała");
+            var b=new Battle(four:true,land:land,races:new[]{ Race.Stones,Race.Undead,Race.Fungi,Race.Humans });
+            foreach(var u in b.units)
+            {
+                var plain=b.stats.First(s=>s.label==u.stats.label);
+                int health=Battle.Health(land,u.race);
+                Need(u.stats.maxHp==(plain.maxHp*health+50)/100 && u.hp==u.stats.maxHp && u.stats.damage==(plain.damage*Battle.Attack(land,u.race)+50)/100,"zdrowie rasy na mapie "+land);
+            }
+            if(land<Land.Mine) Need(Races.All.All(r=>Battle.Health(land,r)==100 && Battle.Attack(land,r)==100),"stare mapy bez poprawek");
+        }
     }
 
     static void Corners()
