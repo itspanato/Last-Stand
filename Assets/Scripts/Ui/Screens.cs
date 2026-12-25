@@ -29,7 +29,7 @@ public sealed partial class BattleHud
         Skin.Bold(Skin.At(x+170,392,160,46),"wersja "+Application.version,13,Skin.Sand,TextAnchor.MiddleRight);
     }
 
-    public static Rect RaceTab(int i) => Skin.At((W-836)/2+154+i*111,5,108,46);
+    public static Rect RaceTab(int i) => Skin.At((Skin.W-836)/2+154+i*111,5,108,46);
     void ChoosePerk(bool again=false)
     {
         Dim(.55f);

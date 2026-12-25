@@ -24,7 +24,7 @@ public partial class Battle
     public float Reach(int team) => AuraRadius+.4f*economies[team].Tech(Upgrade.Reach);
     public float HeartReach(int team) => magic[team].Has(Perk.Heart) ? WideHeart : HeartRadius;
     // Layers shared by the hero, spread over four auras: attack, armour, healing, pace.
-    public int HeartLayers(int team) => magic[team].Has(Perk.Heart) ? 4+heroes[team].Level : 1+heroes[team].Level/2;
+    public int HeartLayers(int team) => magic[team].Has(Perk.Heart) ? 4+heroes[team].Level : 2+heroes[team].Level/2;
     // Layers that every standing gate gives to soldiers around it.
     public int GateLayers(int team,int l) => (economies[team].Level(l)+1)/2;
 
@@ -141,7 +141,7 @@ public partial class Battle
         float r=u.stats.range+.4f;
         impacts.Add(new Impact { x=u.x,z=u.z,radius=r,team=u.team,kind=3,wave=true });
         foreach(var v in units)
-            if(v.team!=u.team && v.hp>0 && Distance2(v,u.x,u.z)<=r*r) Hurt(v,u.Damage,u.stats.damageType,u.team,null);
+            if(v.team!=u.team && v.hp>0 && Distance2(v,u.x,u.z)<=r*r) Hit(v,u.Damage,u.stats.damageType,u.team,null,Hero.Kind);
     }
 
     // Standing gates hold the castle circle together.

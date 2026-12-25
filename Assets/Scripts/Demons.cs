@@ -32,7 +32,7 @@ public partial class Battle
     public const int PortalPeriod=30, GatesPeriod=20, SummonerPeriod=15, PortalWarning=3, WildLife=15;
     public const int RiskBase=12, RiskStep=4, GatesRisk=3;
     public const int SoulPrice=55;
-    public const int PactDiscount=22, PactBlood=6;
+    public const int PactDiscount=25, PactBlood=6;
     // Tainted ground: health per second, the gain for each level of walls and its reach.
     public const int TaintBase=7, TaintStep=3;
     // Percent of a demon shot that stone soldiers shrug off.

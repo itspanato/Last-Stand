@@ -9,7 +9,7 @@ namespace UnityEngine { public sealed class SerializeReference : Attribute { } }
 
 public partial class Battle
 {
-    public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills, wards, fired, prizes; public Perk[] seconds; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; }
+    public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills, wards, fired, prizes; public Perk[] seconds; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; public long[] heroDealt, allDealt; public int[] heroAlive=new int[8], heroCame=new int[8], heroLevel=new int[8], heroHalf=new int[8]; }
     public static Result Play(Perk[] perks,Perk[] seconds,Opening[] styles)
     {
         Script=new Lineup { Perks=perks, Seconds=seconds, Styles=styles };
@@ -17,17 +17,25 @@ public partial class Battle
         if(!b.Choose(0,perks[0])) throw new Exception("perk");
         var player=new Commander(0,styles[0]);
         var r=new Result { perks=perks, seconds=seconds, styles=styles };
+        var seen=new int[8];
         for(int s=0;s<2400 && !b.Ended;s++)
         {
             b.AutoCast(0);
             player.Decide(b);
             b.Step(1);
+            for(int h=0;h<8;h++) if(b.heroes[h]!=null)
+            {
+                // Sekundy na polu, wejścia i poziom bohatera.
+                if(b.heroes[h].Body!=null) { r.heroAlive[h]++; if(seen[h]!=b.heroes[h].Body.id) { seen[h]=b.heroes[h].Body.id; r.heroCame[h]++; } }
+                r.heroLevel[h]=b.heroes[h].Level; if(s==420) r.heroHalf[h]=b.heroes[h].Level;
+            }
             for(int t=0;t<4;t++) if(b.hp[t]<=0 && r.fall[t]==0) r.fall[t]=b.elapsed;
             if(s==600) { int best=0; for(int t=1;t<4;t++) if(b.economies[t].Earned>b.economies[best].Earned) best=t; r.leader=best; }
             if(s==300) { int best=0; for(int t=1;t<4;t++) if(b.economies[t].Earned>b.economies[best].Earned) best=t; r.led[best]=true; }
         }
         for(int t=0;t<4;t++) if(b.hp[t]>0 && b.Ended) r.winner=t;
         for(int t=0;t<4;t++) if(b.portals[t]!=null) { r.summoned[t]=b.portals[t].Summoned; r.escaped[t]=b.portals[t].Escaped; }
+        r.heroDealt=b.heroDealt; r.allDealt=b.allDealt;
         r.time=b.elapsed; r.peak=b.PeakUnits; r.wards=b.wards; r.fired=b.fired; r.prizes=b.prizes; r.sprouted=(int[])b.sprouted.Clone(); r.kills=(int[])b.kills.Clone();
         return r;
     }
@@ -77,6 +85,14 @@ static class Program
             if(c>0) Console.WriteLine($"{name,-12} gra {c,4} | wygrywa {P(w/(double)c)} ±{100*Math.Sqrt(.1875/c):0} | odpada pierwszy {P(first/(double)c)} | zaklęcia {ward/c:0.0} broń {shot/c:0.0} potwory {prize/c:0.0} | lider 5. min {led}, wygrał {P(kept/(double)Math.Max(1,led))}");
         }
         foreach(Race race in Enum.GetValues(typeof(Race))) Row(race.ToString(),(r,t)=>Races.Of(r.perks[t])==race);
+        // Co bohater wnosi: udział w obrażeniach strony, długość jednego życia i poziomy.
+        foreach(Race race in Enum.GetValues(typeof(Race))) for(int twin=0;twin<8;twin+=4)
+        {
+            double dealt=0,whole=0,alive=0,came=0,half=0,end=0; int c=0;
+            foreach(var r in all) for(int t=0;t<4;t++) if(Races.Of(r.perks[t])==race && r.heroCame[t+twin]>0)
+            { c++; dealt+=r.heroDealt[t]; whole+=r.allDealt[t]; alive+=r.heroAlive[t+twin]; came+=r.heroCame[t+twin]; half+=r.heroHalf[t+twin]; end+=r.heroLevel[t+twin]; }
+            if(c>0) Console.WriteLine($"bohater {race}{(twin>0?" 2":"")}: {P(dealt/whole)} obrażeń strony{(race==Race.Demons?" (para)":"")}, życie {alive/came:0} s, wejść {came/c:0.0}, poziom w 7. min {half/c:0.0}, na końcu {end/c:0.0}");
+        }
         if(!extra.Contains("skrót")) foreach(Perk p in Enum.GetValues(typeof(Perk))) if(p!=Perk.None) { Row(p.ToString(),(r,t)=>r.perks[t]==p); Row("  jako drugi",(r,t)=>r.seconds[t]==p); }
     }
 }

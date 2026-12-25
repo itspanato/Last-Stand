@@ -181,14 +181,14 @@ public class UnitStats
         // The monster that wakes up in the middle of the map, Battle.BeastStats.
         new UnitStats { label="Prastary", maxHp=1500, damage=42, armor=3, moveSpeed=1.6f, attackInterval=1.6f, range=1.9f, detection=6, splash=1.6f },
         // The undead, from Battle.UndeadStats: the same five kinds, the warden, the lich and two kinds of the raised.
-        new UnitStats { label="Ghul", maxHp=88, damage=11, moveSpeed=2.2f, attackInterval=.85f, range=.95f, detection=5 },
+        new UnitStats { label="Ghul", maxHp=96, damage=12, moveSpeed=2.2f, attackInterval=.85f, range=.95f, detection=5 },
         new UnitStats { label="Kościany łucznik", maxHp=62, damage=11, moveSpeed=1.8f, attackInterval=1.15f, range=5.8f, detection=7, projectileSpeed=12 },
         new UnitStats { label="Plugawiec", maxHp=330, damage=22, moveSpeed=1.4f, attackInterval=1.5f, range=1.2f, detection=5 },
         new UnitStats { label="Nekromanta", maxHp=60, damage=22, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.5f },
         new UnitStats { label="Zjawa", maxHp=200, damage=26, moveSpeed=2.5f, attackInterval=1.3f, range=1.4f, detection=6, flying=true },
         new UnitStats { label="Wieczny strażnik", maxHp=165, damage=19, moveSpeed=1.8f, attackInterval=1.05f, range=1.2f, detection=5 },
         new UnitStats { label="Lisz", maxHp=78, damage=22, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.5f },
-        new UnitStats { label="Kościotrup", maxHp=46, damage=8, moveSpeed=1.9f, attackInterval=.95f, range=.95f, detection=5 },
-        new UnitStats { label="Kościany olbrzym", maxHp=460, damage=36, moveSpeed=1.6f, attackInterval=1.6f, range=1.5f, detection=5, splash=1 }
+        new UnitStats { label="Kościotrup", maxHp=42, damage=8, moveSpeed=1.9f, attackInterval=.95f, range=.95f, detection=5 },
+        new UnitStats { label="Kościany olbrzym", maxHp=400, damage=32, moveSpeed=1.6f, attackInterval=1.6f, range=1.5f, detection=5, splash=1 }
     };
 }

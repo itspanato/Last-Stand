@@ -30,7 +30,7 @@ public sealed class Bell
 public partial class Battle
 {
     public const int UndeadStats=BeastStats+1, WardenStats=UndeadStats+5, LichStats=UndeadStats+6, SkeletonStats=UndeadStats+7, ColossusStats=UndeadStats+8;
-    public const int BellPeriod=26, BellStep=2, BonesLimit=40, UndeadWalls=90;
+    public const int BellPeriod=22, BellStep=1, BonesLimit=40;
     // Percent added to the speed of the bell when the cathedral is almost gone.
     public const int RuinHaste=80;
     public const float BonesTime=32, RaiseReach=5.5f, RingerReach=5, WideRinger=8;

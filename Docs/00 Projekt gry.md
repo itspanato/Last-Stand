@@ -32,6 +32,7 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[23 Kamienny Krąg]] | Trzecia rasa: nakładające się aury, runy, perki i pomiary siły |
 | [[24 Demony]] | Czwarta rasa: portal, spaczona ziemia, para bohaterów, perki i pomiary siły |
 | [[25 Pięć mechanik 0.6.0]] | Zaklęcie zamku, superbroń, potwór w środku, drugi perk, rozkazy bohatera i balans |
+| [[26 Nieumarli]] | Piąta rasa: dzwon katedry, kości poległych, dzwonnik, perki i pomiary siły |
 
 ## Najważniejsze ustalenia
 

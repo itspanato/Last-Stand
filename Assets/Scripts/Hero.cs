@@ -12,11 +12,11 @@ public sealed class Hero
     public bool Recruited { get; internal set; }
     internal int ready;
     public readonly UnitStats Stats=new UnitStats {
-        label="Strażnik",maxHp=160,damage=13,moveSpeed=1.95f,attackInterval=1,
+        label="Strażnik",maxHp=325,damage=28,moveSpeed=1.95f,attackInterval=.8f,splash=.8f,
         range=5.8f,detection=7,projectileSpeed=14
     };
 
-    readonly int growHp=60, growDamage=6;
+    readonly int growHp=80, growDamage=9;
     public Hero(Race race=Race.Humans,bool twin=false)
     {
         if(race==Race.Demons)
@@ -24,31 +24,31 @@ public sealed class Hero
             // Two cheaper heroes: the executioner in the first row and the witch behind him.
             paired=true;
             Stats=twin ?
-                new UnitStats { label="Nerga",maxHp=120,damage=15,moveSpeed=1.95f,attackInterval=1.1f,range=5.6f,detection=7,projectileSpeed=11 } :
-                new UnitStats { label="Azar",maxHp=210,damage=21,moveSpeed=1.95f,attackInterval=1.1f,range=1.3f,detection=6,splash=.8f };
-            growHp=twin ? 42 : 65;
-            growDamage=5;
+                new UnitStats { label="Nerga",maxHp=225,damage=23,moveSpeed=1.95f,attackInterval=1.1f,range=5.6f,detection=7,projectileSpeed=11 } :
+                new UnitStats { label="Azar",maxHp=460,damage=32,moveSpeed=1.95f,attackInterval=1.1f,range=1.3f,detection=6,splash=.8f };
+            growHp=twin ? 60 : 122;
+            growDamage=twin ? 8 : 7;
         }
         if(race==Race.Stones)
         {
             // The Heart of the Circle does not fight. It shares auras and pulses at everyone around.
-            Stats=new UnitStats { label="Serce Kręgu",maxHp=260,damage=12,moveSpeed=1.75f,attackInterval=2.4f,range=3,detection=6 };
-            growHp=75;
-            growDamage=4;
+            Stats=new UnitStats { label="Serce Kręgu",maxHp=720,damage=32,moveSpeed=1.75f,attackInterval=1.6f,range=3.4f,detection=6 };
+            growHp=178;
+            growDamage=10;
         }
         if(race==Race.Undead)
         {
             // The bell-ringer swings his bell at everyone around and wakes the bones near him.
-            Stats=new UnitStats { label="Dzwonnik",maxHp=250,damage=20,moveSpeed=1.85f,attackInterval=1.4f,range=1.5f,detection=6,splash=1.4f };
-            growHp=80;
-            growDamage=6;
+            Stats=new UnitStats { label="Dzwonnik",maxHp=500,damage=34,moveSpeed=1.85f,attackInterval=1.4f,range=1.5f,detection=6,splash=1.4f };
+            growHp=125;
+            growDamage=9;
         }
         if(race!=Race.Fungi) return;
         // King Bolete fights in the first row and strikes everyone around his target.
-        Stats=new UnitStats { label="Król Borowik",maxHp=260,damage=20,moveSpeed=1.95f,attackInterval=1.2f,
+        Stats=new UnitStats { label="Król Borowik",maxHp=720,damage=32,moveSpeed=1.95f,attackInterval=1.2f,
             range=1.3f,detection=6,splash=1.3f };
-        growHp=85;
-        growDamage=6;
+        growHp=195;
+        growDamage=8;
     }
 
     internal void Gain()
