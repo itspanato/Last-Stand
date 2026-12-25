@@ -58,7 +58,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         Race=(Race)PlayerPrefs.GetInt(RaceKey,0);
         if(System.Array.IndexOf(Races.All,Race)<0) Race=Race.Humans;
         Level=PlayerPrefs.GetInt(LevelKey,(int)Level.Medium)==(int)Level.Advanced ? Level.Advanced : Level.Medium;
-        Land=(Land)Mathf.Clamp(PlayerPrefs.GetInt(LandKey,0),0,2);
+        Land=(Land)Mathf.Clamp(PlayerPrefs.GetInt(LandKey,0),0,(int)Land.Volcano);
         turn=Random.Range(0,4);
         sim=new Battle(UnitProfile.Read());
         hud=new BattleHud();

@@ -18,7 +18,13 @@ L.PAL.update(
  Klos='b27f26 dfae44 f8dc7e',Sciern='a78444 cdac65 e7cf93',Gleba='573a28 7a5539 9d744f',Kapusta='4b8650 80b56d bbdc9a',
  Platki='d68a16 f5ba2e ffe37a',Pestki='3b2417 5d3920 7c5130',Topola='3b6a2e 5f9241 8fba5a',Sad='477d2c 76a83c a9cf58',
  Jablko='9c2a22 d5473a ff8468',Dynia='b5521b e6862c ffb658',Deska='7b2e24 a74636 cd6b52',Zywoplot='335d2d 55863c 86b058',
- Chaber='3550b0 5a7de0 97b4ff',Dachowka='84472b b4693c dc9359',Kreda='c3b79c eee5cd fffaea')
+ Chaber='3550b0 5a7de0 97b4ff',Dachowka='84472b b4693c dc9359',Kreda='c3b79c eee5cd fffaea',
+ # Stara kopalnia
+ Ochra='7a4a2c b0764a d9a873',OchraB='8a5c3c bd8a5e e4bb8c',Darn='5d6a2c 8b9a3f b9c25c',Ruda='4a4550 716a78 9d95a0',Rdza='6b3620 9c5430 c97e4a',Miedz='8f3f24 cf7238 f3a55e',
+ # Pustynia
+ Piach='c9964f ecc67e fbe3a8',Wydma='d6a45c f1cf8a fdeab6',Piaskowiec='a24f2e d07a48 eda66e',PiaskowiecB='b8683c e09a5e f6c48a',Kaktus='2f6b45 4e9a5a 86c878',KaktusB='567a3a 86a851 b9cf79',Palma='3f7a34 6bad42 a6d862',Pien='7a5230 a97a48 d1a56c',Mur='b08a58 dcbd86 f5e2b4',Tkanina='2f7f8c 4fb3b8 9be0d6',Uschle='8a6a3a b8965a dcc083',
+ # Wulkan
+ Bazalt='28242e 453f4c 69616f',BazaltB='342a2e 574a4c 7f6d6a',Popiol='4c464c 736c70 a19a98',Zar='d8380e ff7d1c ffd650',Magma='a81f0a d8400e f2701a',Skorupa='2a1c1e 48302e 6d4a40',Obsydian='1d1730 3a2f5c 8f7cd0',Osmalone='1d1719 382d2c 5a4a44',Siarka='a88a1e dcc03a fbec86')
 
 made=[]
 def start():L.fresh();made.clear()

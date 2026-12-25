@@ -145,7 +145,7 @@ public sealed class Commander
             var f=b.heroes[team+4*i]?.Body;
             if(f==null || f.recall) continue;
             float dx=f.x-b.HomeX(team), dz=f.z-b.HomeZ(team), d=dx*dx+dz*dz;
-            int line=danger>=0 ? fronts[danger].pressure>=70 && d>196 ? danger : -1 : b.beast!=null && d<400 ? 1 : -1;
+            int line=danger>=0 ? fronts[danger].pressure>=70 && d>196 ? danger : -1 : (b.beast!=null || b.MineWanted(team)) && d<400 ? 1 : -1;
             if(line<0 || !b.Order(team,line,i==1)) continue;
             ordered=(int)b.elapsed;
         }
@@ -288,6 +288,7 @@ public sealed class Commander
             // Tier II sends the first heavy infantry capable of taking a roadside camp.
             bool seekCamp=b.four && l!=1 && wallet.Level(l)==1 && b.Owned(team)<(warCamps?2:1);
             if(seekCamp) score+=warCamps?20:12;
+            if(l==1 && b.MineWanted(team)) score+=10;
             if(l==danger) score+=Math.Min(55,20+f.pressure/4);
             else score+=Math.Min(16,f.advance/12);
             Consider(Upgrade.Barracks,l,score,l==danger?"Zagrożona linia":

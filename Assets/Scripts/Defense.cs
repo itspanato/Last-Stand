@@ -62,7 +62,7 @@ public partial class Battle
         levies.Clear();
     }
 
-    public float TowerRange => Open ? 11 : 8;
+    public float TowerRange => (Open ? 11 : 8)*Sight;
     // From this second on the castle archers tire and buildings fall faster. It ends the match in time.
     public const int SiegeStart = 600;
     float Fatigue => System.Math.Max(0,(Age-SiegeStart)/90);

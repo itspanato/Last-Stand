@@ -195,11 +195,13 @@ public static partial class MapBuilder
             o.AddComponent<MeshFilter>().sharedMesh=art[name].mesh; var r=o.AddComponent<MeshRenderer>(); r.sharedMaterial=art[name].material;
             var b=new MaterialPropertyBlock(); b.SetVector("_Inst",new Vector4(team,0,0,0)); r.SetPropertyBlock(b);
         }
-        if(lands) foreach(var land in new[]{ Land.Crossroads,Land.Marsh,Land.Mountains })
+        if(lands) foreach(var land in pictured)
         {
             bool old=land==Land.Crossroads;
             var prefab=old?art.four.gameObject:AssetDatabase.LoadAssetAtPath<GameObject>(folder+"/Mapa-"+land+".prefab"); var soil=old?art.groundFour:AssetDatabase.LoadAssetAtPath<Material>(folder+"/Teren-"+land+".mat");
             var set=Set(prefab,soil,false);
+            // Lawa na drogach zmienia miejsce, więc rysuje ją gra. Na podglądzie zostaje.
+            foreach(var q in set.GetComponentsInChildren<MapProp>()) if(q.name.StartsWith("Wulkan-Lawa")) q.gameObject.SetActive(false);
             if(!old) Write("Minimapa-"+land,Shoot(90,Vector3.zero,TacticalMap.Span/2,192,192),192,192,true);
             Object.DestroyImmediate(set);
             set=Set(prefab,soil,true);

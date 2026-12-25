@@ -205,7 +205,7 @@ public partial class Battle
         for(int i=0;i<4;i++)
         {
             var c=camps[i];
-            if(c.Owner<0 || c.Contested || !magic[c.Owner].Has(Perk.Rings)) { ringWork[i]=0; continue; }
+            if(c.Owner<0 || c.Contested || Closed(i) || !magic[c.Owner].Has(Perk.Rings)) { ringWork[i]=0; continue; }
             if(++ringWork[i]<RingPeriod) continue;
             ringWork[i]=0;
             int t=c.Owner;

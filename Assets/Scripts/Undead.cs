@@ -122,7 +122,7 @@ public partial class Battle
     {
         for(int i=0;i<4;i++)
         {
-            if(camps[i].Owner!=t || camps[i].Contested || !CampRoad(i,t,out int l,out int target)) continue;
+            if(camps[i].Owner!=t || camps[i].Contested || Closed(i) || !CampRoad(i,t,out int l,out int target)) continue;
             for(int k=0;k<CryptSkeletons;k++)
                 Rise(new Bones { team=t,x=camps[i].x+.7f*(k-1),z=camps[i].z+(k==1?.6f:-.4f),lane=l,dest=target,entry=target==i?0:2 },false);
         }

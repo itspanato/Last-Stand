@@ -364,7 +364,7 @@ public sealed partial class BattleHud
     static readonly string[] Places={ "Zachodni","Północny","Wschodni","Południowy" };
     void CampsPage()
     {
-        Skin.Text(D(16,56,340,24),$"Twoje obozy: {b.Owned(0)} z 4  ·  zarobiły {b.campGold[0]} złota",14.5f,Soft,TextAnchor.MiddleLeft);
+        Skin.Text(D(16,56,340,24),$"Twoje obozy: {b.Owned(0)} z 4  ·  zarobiły {b.campGold[0]} złota"+(b.land==Land.Mine?$"  ·  kopalnia {b.mineGold[0]}":""),14.5f,Soft,TextAnchor.MiddleLeft);
         for(int i=0;i<4;i++)
         {
             var c=b.camps[i];

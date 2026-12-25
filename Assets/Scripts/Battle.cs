@@ -390,6 +390,8 @@ public partial class Battle
             BindPair();
             Powers();
             Slide();
+            Dig();
+            Boil();
             if (ticks % 30 == 0)
             {
                 Fester();
@@ -403,6 +405,7 @@ public partial class Battle
         grid?.Rebuild(units);
         foreach (var u in units) Plan(u);
         if (HighWater) foreach (var u in units) Ford(u);
+        if (LavaRoads>=0) foreach (var u in units) Skirt(u);
         if(economies!=null) HeroRewards();
         for (int i = units.Count - 1; i >= 0; i--)
         {
@@ -492,6 +495,7 @@ public partial class Battle
         bool defend = Open ? AtHome(u) : economies!=null && (u.team==0 ? -u.x : u.x)>=7;
         float best = s.detection * s.detection;
         bool guarding = false, preferred = false;
+        float range = s.projectileSpeed>0 ? s.range*Sight : s.range;
         // A defending unit may react to intruders beyond its normal sight radius.
         var candidates=Open && !defend ? grid.Candidates(u,units) : units;
         foreach (var v in candidates)
@@ -525,7 +529,7 @@ public partial class Battle
         float x = tx - u.x, z = tz - u.z;
         if(Open && (x!=0 || z!=0)) u.yaw=(float)(-Math.Atan2(z,x)*57.29578);
         float distance = (float)Math.Sqrt(x * x + z * z);
-        float reach = waypoint ? 0 : s.range + (target == null ? 1.4f : 0);
+        float reach = waypoint ? 0 : range + (target == null ? 1.4f : 0);
         u.targetId = target == null ? -1 : target.id;
         if (distance > reach)
         {

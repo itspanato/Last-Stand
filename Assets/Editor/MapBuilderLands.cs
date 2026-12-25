@@ -7,24 +7,28 @@ using UnityEngine;
 public static partial class MapBuilder
 {
     const string LandFolder="Assets/Resources/Mapy";
+    static readonly Land[] AllLands=(Land[])System.Enum.GetValues(typeof(Land));
+    static Land[] pictured=AllLands;
 
     [MenuItem("Last Stand/Mapa/Ułóż bagna i góry od nowa")]
-    public static void LandMaps()
+    public static void LandMaps() => MakeLands(Land.Marsh,Land.Mountains);
+    static void MakeLands(params Land[] lands)
     {
         Directory.CreateDirectory(LandFolder);
         AssetDatabase.Refresh();
-        foreach(var land in new[]{ Land.Marsh,Land.Mountains })
+        foreach(var land in lands)
         {
-            var map=land==Land.Marsh?MarshLand():MountainLand();
+            var map=land switch { Land.Marsh=>MarshLand(),Land.Mountains=>MountainLand(),Land.Mine=>MineLand(),Land.Desert=>DesertLand(),_=>VolcanoLand() };
             PrefabUtility.SaveAsPrefabAsset(map.gameObject,LandFolder+"/Mapa-"+land+".prefab");
             var ground=Bake(map,"Teren-"+land,LandFolder,"LastStand/CampaignGround",8);
-            CampaignKit.Dress(ground,land==Land.Marsh?"Bagno":"Gory");
+            CampaignKit.Dress(ground,land switch { Land.Marsh=>"Bagno",Land.Mountains=>"Gory",Land.Mine=>"Kopalnia",Land.Desert=>"Pustynia",_=>"Wulkan" });
             Object.DestroyImmediate(map.gameObject);
         }
         AssetDatabase.SaveAssets();
-        LandPictures();
+        pictured=lands;
+        try { LandPictures(); } finally { pictured=AllLands; }
     }
-    [MenuItem("Last Stand/Mapa/Zrób obrazki bagien i gór")]
+    [MenuItem("Last Stand/Mapa/Zrób obrazki map Last Stand")]
     public static void LandPictures() => Pictures(false,true);
 
     static void Roadwork(Pen p,float rough)

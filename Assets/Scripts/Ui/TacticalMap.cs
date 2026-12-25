@@ -44,6 +44,7 @@ public sealed class TacticalMap
             if(b.TideAtCentre) Dot(0,0,Battle.TideCentre*N/Span,wave); else foreach(var c in b.camps) Dot(c.x,c.z,Battle.TideSide*N/Span,wave);
         }
         if(b.elapsed-b.SlideTime<4) foreach(var c in b.camps) Dot(c.x,c.z,Battle.SlideRadius*N/Span,Light);
+        if(b.LavaRoads>=0) for(int i=0;i<4;i++) if(b.Closed(i)) { Dot(b.camps[i].x,b.camps[i].z,Battle.LavaRadius*N/Span,new Color32(70,28,20,255)); Dot(b.camps[i].x,b.camps[i].z,Battle.LavaRadius*N/Span-1.6f,new Color32(240,96,28,255)); }
         foreach(var f in b.units) Dot(f.x,f.z,2.6f,Ink);
         foreach(var f in b.units) Dot(f.x,f.z,1.9f,Skin.Side(f.team));
         for(int t=0;t<b.Sides;t++)
@@ -57,6 +58,7 @@ public sealed class TacticalMap
         foreach(var d in b.dooms) if(Mathf.Repeat(Time.unscaledTime*2.5f,1)<.5f) Mark(b.HomeX(d.target),b.HomeZ(d.target),11,new Color32(255,70,40,255));
         if(b.villain!=null && b.villain.hp>0) Mark(b.villain.x,b.villain.z,7,new Color32(255,70,40,255));
         if(b.four) foreach(var c in b.camps) Mark(c.TentX,c.TentZ,5,c.Contested?Hot:c.Owner<0?Light:(Color32)Skin.Side(c.Owner));
+        if(b.land==Land.Mine) Mark(0,8.2f,5.5f,b.MineShut?Ink:b.MineOwner<0?Light:(Color32)Skin.Side(b.MineOwner));
         var look=camera.transform.forward;
         var center=camera.transform.position-look*(camera.transform.position.y/look.y);
         float w=camera.orthographicSize*camera.aspect, h=camera.orthographicSize/Mathf.Abs(look.y);

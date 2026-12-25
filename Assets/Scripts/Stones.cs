@@ -21,7 +21,7 @@ public partial class Battle
     // The gate opens half as often, but lets out two waves at once.
     public int WaveTimes(int team) => economies!=null && Stony(team) ? 2 : 1;
     public int Layers(int team) => LayerLimit+economies[team].Tech(Upgrade.Depth)+(magic[team].Has(Perk.Heart) ? 1 : 0);
-    public float Reach(int team) => AuraRadius+.4f*economies[team].Tech(Upgrade.Reach);
+    public float Reach(int team) => (AuraRadius+.4f*economies[team].Tech(Upgrade.Reach))*Sight;
     public float HeartReach(int team) => magic[team].Has(Perk.Heart) ? WideHeart : HeartRadius;
     // Layers shared by the hero, spread over four auras: attack, armour, healing, pace.
     public int HeartLayers(int team) => magic[team].Has(Perk.Heart) ? 4+heroes[team].Level : 2+heroes[team].Level/2;
@@ -127,12 +127,12 @@ public partial class Battle
         bool hit=false;
         foreach(var f in units)
         {
-            if(f.team==t || f.hp<=0 || Distance2(f,x,z)>WaveRadius*WaveRadius) continue;
+            if(f.team==t || f.hp<=0 || Distance2(f,x,z)>WaveRadius*WaveRadius*Sight*Sight) continue;
             Hurt(f,damage,burstType,t,null);
             f.chilled=true;
             hit=true;
         }
-        if(hit) impacts.Add(new Impact { x=x,z=z,radius=WaveRadius,team=t,kind=3,wave=true });
+        if(hit) impacts.Add(new Impact { x=x,z=z,radius=WaveRadius*Sight,team=t,kind=3,wave=true });
     }
 
     // The hero never strikes a single target. His pulse reaches everyone in range, also in the air.

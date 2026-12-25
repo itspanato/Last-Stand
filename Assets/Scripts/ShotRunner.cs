@@ -367,19 +367,25 @@ public sealed class ShotRunner : MonoBehaviour
     }
 
     // Nowe mapy: wybór, wszystkie narożniki startu, przypływ i lawina.
+    // -mapa Mine sprawdza jedną mapę zamiast wszystkich.
+    static Land[] Chosen()
+    {
+        var args=System.Environment.GetCommandLineArgs(); int i=System.Array.IndexOf(args,"-mapa");
+        return i>=0 && System.Enum.TryParse(args[i+1],out Land one) ? new[]{ one } : new[]{ Land.Marsh,Land.Mountains,Land.Mine,Land.Desert,Land.Volcano };
+    }
     IEnumerator LandShots(Prototype g,Race race)
     {
         target=g;
         g.Leave(); yield return null; yield return null;
         yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f),198,330,78));
         yield return Shot("90-wybor",20);
-        foreach(var land in new[]{ Land.Marsh,Land.Mountains })
+        foreach(var land in Chosen())
         {
             if(!g.Hud.Lands) { g.Leave(); yield return null; yield return null; yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f),198,330,78)); }
             yield return Click(BattleHud.LandCard((int)land));
             Expect("mapa "+land,!(bool)Get(g,"menu") && g.Sim.land==land && g.Sim.Choosing);
             g.Pick(race); Expect("mapa zostaje po zmianie rasy",g.Sim.land==land);
-            var b=g.Sim; string n=land==Land.Marsh?"91-bagna":"92-gory";
+            var b=g.Sim; string n=land switch { Land.Marsh=>"91-bagna",Land.Mountains=>"92-gory",Land.Mine=>"94-kopalnia",Land.Desert=>"95-pustynia",_=>"96-wulkan" };
             b.Choose(0,Races.Pick(race,Perk.Order)); g.Base(); yield return Shot(n+"-baza",60);
             var p=new Commander(0,Opening.Army);
             bool marsh=land==Land.Marsh;
@@ -391,6 +397,32 @@ public sealed class ShotRunner : MonoBehaviour
                 Until(()=>b.TideAtCentre && b.TideLeft>0 && b.TideLeft<=4); yield return Shot(n+"-srodek",40);
                 Expect("wojsko czeka na brzegu",b.units.Any(u=>u.state=="Czeka na odpływ"));
                 g.Overview(); Until(()=>!b.TideAtCentre && b.TideLeft>0 && b.TideLeft<=5); yield return Shot(n+"-boki",60);
+            }
+            else if(land==Land.Mine)
+            {
+                Until(()=>b.MineOwner==0); g.Paused=true; g.Jump(new Vector2(0,3)); yield return Shot(n+"-nasza",60);
+                Expect("właściciel zarabia w pasku złota",b.MineIncome(0)==Battle.MinePay);
+                Until(()=>b.MineChallenger>0 && b.MineProgress>Battle.MineTicks/2); yield return Shot(n+"-przejecie",20);
+                g.Overview(); yield return null; yield return Click(Skin.At(8,104,164,40)); for(int i=0;i<60;i++) yield return null;
+                var mid=g.View.WorldToViewportPoint(Vector3.zero); Expect("znacznik kopalni prowadzi do środka",!g.Wide && mid.x>.2f && mid.x<.8f && mid.y>.2f && mid.y<.8f);
+                Until(()=>b.MineShut); yield return Shot(n+"-prastary",30);
+                g.Overview(); yield return Shot(n+"-calosc",60);
+            }
+            else if(land==Land.Desert)
+            {
+                g.Base(); yield return Shot(n+"-spokoj",60);
+                Until(()=>b.StormWait==2); g.Paused=true; g.Jump(Vector2.zero); yield return Shot(n+"-zapowiedz",60);
+                Until(()=>b.StormLeft==9); Expect("burza skraca zasięg wieży",b.TowerRange<11); yield return Shot(n+"-burza",10);
+                g.Overview(); yield return Shot(n+"-calosc",60);
+            }
+            else if(land==Land.Volcano)
+            {
+                Until(()=>b.LavaNext==0 && b.LavaWait==2); g.Paused=true; var c=b.camps[0]; g.Jump(new Vector2(c.x+4,c.z)); yield return Shot(n+"-zapowiedz",60);
+                Until(()=>b.Closed(0) && b.LavaAge>=.6f); yield return Shot(n+"-wylew",3);
+                Until(()=>b.Closed(0) && b.LavaAge>=12); yield return Shot(n+"-lawa",20);
+                Expect("nikt nie stoi w lawie",!b.units.Any(u=>!u.stats.flying && b.Molten(u.x,u.z) && Mathf.Min((u.x-c.x)*(u.x-c.x)+(u.z-c.z)*(u.z-c.z),(u.x-b.camps[2].x)*(u.x-b.camps[2].x)+(u.z-b.camps[2].z)*(u.z-b.camps[2].z))<16));
+                g.Overview(); yield return Shot(n+"-calosc",60);
+                g.Jump(new Vector2(c.x+4,c.z)); Until(()=>b.Closed(1) && b.LavaAge>=2); yield return Shot(n+"-stygnie",60);
             }
             else
             {

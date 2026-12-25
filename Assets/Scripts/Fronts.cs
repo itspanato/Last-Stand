@@ -54,6 +54,7 @@ public partial class Battle
             u.recall=false;
         }
         if(u.beast && u.team==Wild) { x=z=0; return true; }
+        if(land==Land.Volcano && !u.stats.flying && !u.viaCenter && u.entry!=1 && (u.dest-u.team&1)==1 && AtHome(u) && Shut(u.team,u.dest)) Detour(u);
         if(u.viaCenter)
         {
             x=z=0;
@@ -79,6 +80,7 @@ public partial class Battle
             {
                 u.entry=step==1 ? 2 : 0;
                 x=HomeX(next); z=HomeZ(next);
+                if(land==Land.Volcano && !u.stats.flying && Shut(t,next)) { Detour(u); x=z=0; }
             }
             u.dest=next;
             return true;

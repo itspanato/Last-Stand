@@ -40,8 +40,8 @@ public static class PrototypeBuild
         PlayerSettings.SetApplicationIdentifier(android,preview!=null?"com.laststand."+preview.ToLower():"com.laststand.game");
         PlayerSettings.productName = preview!=null?"Last Stand "+preview:"Last Stand";
         PlayerSettings.companyName = "Last Stand";
-        PlayerSettings.bundleVersion = "0.9.1";
-        PlayerSettings.Android.bundleVersionCode = 91;
+        PlayerSettings.bundleVersion = "0.10.0";
+        PlayerSettings.Android.bundleVersionCode = 100;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);

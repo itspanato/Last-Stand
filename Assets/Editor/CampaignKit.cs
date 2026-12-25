@@ -16,7 +16,8 @@ public static class CampaignKit
 
     // Leżące na ziemi nie rzucają cienia.
     static readonly HashSet<string> Flat=new HashSet<string> { "Gory-Zaspa","Gory-Szarotki","Gory-Tory","Gory-Most-Kamienny","Bagno-Lilie","Bagno-Oczko","Bagno-Oczko-Male","Bagno-Bable","Bagno-Most",
-        "Pola-Zboze","Pola-Zniwa","Pola-Slonecznik","Pola-Kapusta","Pola-Zaorane","Pola-Dynie","Pola-Winnica","Pola-Maki","Pola-Trawa","Gory-Brama-Skalna" };
+        "Pola-Zboze","Pola-Zniwa","Pola-Slonecznik","Pola-Kapusta","Pola-Zaorane","Pola-Dynie","Pola-Winnica","Pola-Maki","Pola-Trawa","Gory-Brama-Skalna",
+        "Kopalnia-Trawa","Pustynia-Trawa","Pustynia-Wydma-A","Pustynia-Wydma-B","Wulkan-Lawa","Wulkan-Szczelina-A","Wulkan-Szczelina-B","Wulkan-Paproc" };
     static float Shade(string name,Bounds b)
     {
         if(Flat.Contains(name)) return 0;
@@ -46,7 +47,9 @@ public static class CampaignKit
         var all=files.Select(f=>JsonUtility.FromJson<Data>(File.ReadAllText(f))).ToArray();
         var colors=new List<string>();
         string Key(Data d,int i) => string.Join(",",d.mats.Skip(i*9).Take(9));
-        foreach(var d in all) for(int i=0;i<d.names.Length;i++) if(d.names[i]!="Team" && !colors.Contains(Key(d,i))) colors.Add(Key(d,i));
+        // Barwy map Last Stand idą na koniec palety, żeby siatki gór, bagien i pól się nie zmieniały.
+        bool Late(int i) => Path.GetFileName(files[i]).StartsWith("Kopalnia-") || Path.GetFileName(files[i]).StartsWith("Pustynia-") || Path.GetFileName(files[i]).StartsWith("Wulkan-");
+        foreach(var d in all.Where((_,i)=>!Late(i)).Concat(all.Where((_,i)=>Late(i)))) for(int i=0;i<d.names.Length;i++) if(d.names[i]!="Team" && !colors.Contains(Key(d,i))) colors.Add(Key(d,i));
         // Kolumny 0–4 to barwy stron, tak samo jak w głównej palecie.
         var palette=new Texture2D(colors.Count+5,3,TextureFormat.RGBA32,false,false) { name="Paleta-Kampania",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp };
         for(int k=0;k<3;k++)
@@ -125,6 +128,30 @@ public static class CampaignKit
             C("_RoadDark",92,72,56); C("_RoadLight",168,140,102); m.SetFloat("_RoadCrack",.2f);
             C("_PaveDark",70,76,66); C("_PaveLight",150,156,136);
             C("_Bank",48,42,34); C("_Foam",146,168,110); C("_Pool",86,124,92); C("_Deep",34,70,70); m.SetFloat("_Flow",.25f);
+        }
+        else if(land=="Kopalnia")
+        {
+            C("_SoilDark",112,104,52); C("_SoilLight",186,162,84); C("_Speck",156,82,36,.9f); m.SetFloat("_Crack",.18f);
+            C("_PatchDark",124,104,88); C("_PatchLight",172,150,126); m.SetFloat("_PatchLevel",.36f); m.SetFloat("_PatchSoft",.05f);
+            C("_RoadDark",128,94,70); C("_RoadLight",214,174,124); m.SetFloat("_RoadCrack",.35f);
+            C("_PaveDark",100,90,88); C("_PaveLight",192,178,160);
+            C("_Bank",96,70,48); C("_Foam",214,242,228); C("_Pool",92,192,176); C("_Deep",28,110,120); m.SetFloat("_Flow",.4f);
+        }
+        else if(land=="Pustynia")
+        {
+            C("_SoilDark",212,158,90); C("_SoilLight",246,210,136); C("_Speck",186,122,66,.7f); m.SetFloat("_Crack",.1f);
+            C("_PatchDark",226,180,108); C("_PatchLight",252,226,166); m.SetFloat("_PatchLevel",.38f); m.SetFloat("_PatchSoft",.2f);
+            C("_RoadDark",166,106,66); C("_RoadLight",222,164,106); m.SetFloat("_RoadCrack",.3f);
+            C("_PaveDark",146,108,80); C("_PaveLight",232,206,164);
+            C("_Bank",112,136,58); C("_Foam",228,250,230); C("_Pool",84,206,190); C("_Deep",24,132,160); m.SetFloat("_Flow",.6f);
+        }
+        else if(land=="Wulkan")
+        {
+            C("_SoilDark",56,48,56); C("_SoilLight",108,94,96); C("_Speck",158,72,40,.7f); m.SetFloat("_Crack",.75f);
+            C("_PatchDark",44,38,46); C("_PatchLight",74,66,74); m.SetFloat("_PatchLevel",.36f); m.SetFloat("_PatchSoft",.06f);
+            C("_RoadDark",120,102,96); C("_RoadLight",184,162,144); m.SetFloat("_RoadCrack",.5f);
+            C("_PaveDark",74,66,78); C("_PaveLight",158,146,150);
+            C("_Bank",38,26,28); C("_Foam",255,206,84); C("_Pool",255,128,34); C("_Deep",206,52,18); m.SetFloat("_Flow",1);
         }
         else
         {

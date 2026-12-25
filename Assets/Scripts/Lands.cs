@@ -1,7 +1,7 @@
 using System;
 
 // Maps of Last Stand. All of them share the four corners and three lines, but every new one has a rule of its own.
-public enum Land { Crossroads, Marsh, Mountains }
+public enum Land { Crossroads, Marsh, Mountains, Mine, Desert, Volcano }
 
 public partial class Battle
 {
@@ -110,9 +110,164 @@ public partial class Battle
                 if(camp.Owner>=0) buried[camp.Owner]++;
             }
     }
+
+    // ── The old mine ────────────────────────────────────────────────────
+    // A gold mine at the crossing. The side with the most soldiers on foot takes it over and keeps it
+    // until somebody else outnumbers everyone there. While the monster is awake, nobody digs.
+    public const int MinePay=5, MineTicks=180;
+    public const float MineRadius=6;
+    public int MineOwner { get; private set; }=-1;
+    public int MineChallenger { get; private set; }=-1;
+    public int MineProgress { get; private set; }
+    public float MineTime { get; private set; }=-100;
+    public int MineLost { get; private set; }=-1;
+    public readonly int[] mineGold=new int[4], miners=new int[4];
+    public int MineIncome(int t) => land==Land.Mine && MineOwner==t && !MineShut ? MinePay : 0;
+    public bool MineShut => land==Land.Mine && beast!=null;
+    // The computer wants the mine when it can be taken.
+    public bool MineWanted(int t) => land==Land.Mine && beast==null && MineOwner!=t;
+    void Dig()
+    {
+        if(land!=Land.Mine) return;
+        if(MineOwner>=0 && hp[MineOwner]<=0) MineOwner=-1;
+        Array.Clear(miners,0,4);
+        foreach(var f in units)
+            if(f.team<4 && f.hp>0 && !f.stats.flying && Distance2(f,0,0)<=MineRadius*MineRadius) miners[f.team]++;
+        int best=-1, most=0;
+        for(int t=0;t<4;t++)
+        {
+            if(miners[t]>most) { most=miners[t]; best=t; }
+            else if(miners[t]==most) best=-1;
+        }
+        if(MineShut || best==MineOwner) best=-1;
+        if(best!=MineChallenger) { MineChallenger=best; MineProgress=0; }
+        if(best>=0 && ++MineProgress>=MineTicks)
+        {
+            MineLost=MineOwner;
+            MineOwner=best;
+            MineChallenger=-1;
+            MineProgress=0;
+            MineTime=elapsed;
+        }
+        if(MineOwner<0 || MineShut || ticks%30!=0) return;
+        economies[MineOwner].CampIncome(MinePay);
+        mineGold[MineOwner]+=MinePay;
+    }
+
+    // ── Desert: the sandstorm ───────────────────────────────────────────
+    // Whoever shoots sees less in the sand: archers, mages, castle towers and the stone circle's wave.
+    public const int StormFirst=50, StormPeriod=50, StormTime=16, StormWarning=6, StormSight=75;
+    int StormClock => ticks-30*StormFirst;
+    public bool Sandstorm => land==Land.Desert && StormClock>=0 && StormClock%(30*StormPeriod)<30*StormTime;
+    public int StormLeft => Sandstorm ? StormTime-StormClock%(30*StormPeriod)/30 : 0;
+    public int StormWait => land!=Land.Desert || Sandstorm ? 0 :
+        StormClock<0 ? (-StormClock+29)/30 : StormPeriod-StormClock%(30*StormPeriod)/30;
+    // From 0 to 1 while the sand rises and settles. Only the picture uses it.
+    public float StormLevel
+    {
+        get
+        {
+            if(!Sandstorm) return 0;
+            float t=StormClock%(30*StormPeriod)/30f;
+            return Math.Min(1,Math.Min(t,StormTime-t)/1.5f);
+        }
+    }
+    float Sight => Sandstorm ? StormSight/100f : 1;
+
+    // ── Volcano: lava ───────────────────────────────────────────────────
+    // Lava always covers two opposite side roads. When it moves, the other two open, so every side
+    // has one side road open and one closed, and the soldiers of the closed one march through the centre.
+    public const int LavaFirst=60, LavaPeriod=50, LavaWarning=8, LavaBurn=30;
+    public const float LavaRadius=5.5f;
+    // The parity of the closed roads at a given tick, -1 before the first eruption.
+    int LavaAt(int tick)
+    {
+        int c=tick-30*LavaFirst;
+        return land!=Land.Volcano || c<0 ? -1 : c/(30*LavaPeriod)%2;
+    }
+    public int LavaRoads => LavaAt(ticks);
+    public int LavaNext => LavaRoads==0 ? 1 : 0;
+    public int LavaWait
+    {
+        get
+        {
+            if(land!=Land.Volcano) return 0;
+            int c=ticks-30*LavaFirst;
+            return c<0 ? (-c+29)/30 : LavaPeriod-c%(30*LavaPeriod)/30;
+        }
+    }
+    // How many times the lava has moved since the first eruption.
+    public int LavaChanges => LavaRoads<0 ? 0 : (ticks-30*LavaFirst)/(30*LavaPeriod);
+    // Seconds since the last change, for the picture.
+    public float LavaAge => LavaRoads<0 ? 0 : (ticks-30*LavaFirst)%(30*LavaPeriod)/30f;
+    // Road number i leads through camp number i, from side i to its left neighbour.
+    public bool Closed(int i) => LavaRoads==(i&1);
+    static int Road(int a,int b) => (a+1)%4==b ? a : b;
+    // Would somebody who leaves a now meet lava on the way to the neighbour b?
+    bool Shut(int a,int b)
+    {
+        int road=Road(a,b)&1;
+        return LavaAt(ticks+30*3)==road || LavaAt(ticks+30*11)==road;
+    }
+    // Through the centre to the middle barracks of the same enemy.
+    static void Detour(Fighter u) { u.viaCenter=true; u.entry=1; }
+    bool Hot(float x,float z,float margin,out Camp at)
+    {
+        at=null;
+        if(LavaRoads<0) return false;
+        for(int i=LavaRoads;i<4;i+=2)
+        {
+            var c=camps[i];
+            if((x-c.x)*(x-c.x)+(z-c.z)*(z-c.z)>=(LavaRadius+margin)*(LavaRadius+margin)) continue;
+            at=c;
+            return true;
+        }
+        return false;
+    }
+    public bool Molten(float x,float z) => Hot(x,z,0,out _);
+    void Boil()
+    {
+        if(LavaRoads<0 || ticks%30!=0) return;
+        foreach(var f in units)
+            if(!f.stats.flying && f.hp>0 && Hot(f.x,f.z,-.5f,out _)) Smite(f,LavaBurn,Wild);
+    }
+    void Skirt(Fighter u)
+    {
+        if(u.stats.flying || u.stun>0) return;
+        if(Hot(u.x,u.z,0,out var c))
+        {
+            // Caught by the lava: out by the shortest way.
+            float x=u.x-c.x, z=u.z-c.z, n=(float)Math.Sqrt(x*x+z*z), step=u.stats.moveSpeed*Dt;
+            if(n<.01f) { x=-c.x; z=-c.z; n=(float)Math.Sqrt(x*x+z*z); }
+            u.moveX=x/n*step;
+            u.moveZ=z/n*step;
+            u.state="Ucieka przed lawą";
+            return;
+        }
+        if(u.moveX==0 && u.moveZ==0 || !Hot(u.x+u.moveX,u.z+u.moveZ,0,out c)) return;
+        // At the edge: walk around it, and choose the road through the centre.
+        float ox=u.x-c.x, oz=u.z-c.z, m=(float)Math.Sqrt(ox*ox+oz*oz), into=(u.moveX*ox+u.moveZ*oz)/m;
+        ox/=m; oz/=m;
+        if(into<0) { u.moveX-=into*ox; u.moveZ-=into*oz; }
+        float pace=u.stats.moveSpeed*Dt*.6f;
+        if(u.moveX*u.moveX+u.moveZ*u.moveZ<pace*pace)
+        {
+            // Straight at the lava: turn towards the centre of the map.
+            float side=oz*c.x-ox*c.z>0 ? 1 : -1;
+            u.moveX=-oz*side*pace;
+            u.moveZ=ox*side*pace;
+        }
+        if(u.targetId>0) return;
+        u.state="Omija lawę";
+        if(!u.viaCenter && u.entry!=1 && !u.recall) Detour(u);
+    }
     void ResetLand()
     {
-        SlideTime=-100;
+        SlideTime=MineTime=-100;
+        MineOwner=MineChallenger=MineLost=-1;
+        MineProgress=0;
         Array.Clear(buried,0,4);
+        Array.Clear(mineGold,0,4);
+        Array.Clear(miners,0,4);
     }
 }

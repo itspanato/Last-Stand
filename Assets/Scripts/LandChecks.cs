@@ -35,6 +35,9 @@ public static class LandChecks
         Defence();
         Tide();
         Avalanche();
+        Mine();
+        Desert();
+        Volcano();
     }
 
     static void Corners()
@@ -176,5 +179,137 @@ public static class LandChecks
         Need(one.hp==5000 && !b.units.Contains(two) && b.kills[0]==kills+1 && b.buried[0]==1 && b.economies[0].Earned>earned,"lawina właściciela");
         b.Reset();
         Need(b.SlideWait==Battle.SlideFirst && b.SlideTime<0,"reset lawin");
+    }
+
+    static void Mine()
+    {
+        var plain=Empty();
+        Put(plain,0,0,1); Wait(plain,()=>plain.elapsed>6);
+        Need(plain.MineOwner<0 && !plain.MineWanted(1) && plain.StormWait==0 && plain.LavaWait==0 && !plain.Closed(0),"stara mapa bez kopalni, burzy i lawy");
+
+        var b=Empty(Land.Mine);
+        void Hold(int ticks,params Fighter[] who) { for(int i=0;i<ticks;i++) { foreach(var f in who) { f.stun=99; f.hp=5000; } b.Step(Dt); } }
+        Need(b.MineOwner<0 && b.MineWanted(0),"kopalnia na początku jest niczyja");
+        // A griffin does not dig, and a tie changes nothing.
+        var wing=Put(b,1,1,2,1,Battle.Griffin); var one=Put(b,0,-2,0); var foe=Put(b,1,2,0);
+        Hold(Battle.MineTicks+5,wing,one,foe);
+        Need(b.MineOwner<0 && b.MineChallenger<0 && b.miners[0]==1 && b.miners[1]==1,"remis nie daje kopalni");
+        var two=Put(b,0,-3,1);
+        Hold(Battle.MineTicks-10,wing,one,two,foe);
+        Need(b.MineChallenger==0 && b.MineOwner<0 && b.MineProgress>0,"przejmowanie trwa");
+        Hold(20,wing,one,two,foe);
+        Need(b.MineOwner==0 && !b.MineWanted(0) && b.MineWanted(1),"większość bierze kopalnię");
+        // It pays also after the soldiers leave.
+        b.ClearUnits();
+        int gold=b.mineGold[0], earned=b.economies[0].Earned;
+        for(int i=0;i<30*5;i++) { b.ClearUnits(); b.Step(Dt); }
+        Need(b.MineOwner==0 && b.mineGold[0]==gold+5*Battle.MinePay && b.economies[0].Earned>=earned+5*(Battle.MinePay+b.economies[0].Income),"kopalnia płaci właścicielowi");
+        foe=Put(b,2,2,0);
+        Hold(Battle.MineTicks+2,foe);
+        Need(b.MineOwner==2 && b.MineTime>0,"kopalnia zmienia właściciela");
+        b.hp[2]=0;
+        b.Step(Dt);
+        Need(b.MineOwner<0,"upadły zamek traci kopalnię");
+        // The monster stops the work.
+        b.Reset(); b.ClearUnits();
+        Need(b.MineOwner<0 && b.mineGold[0]==0,"reset kopalni");
+        one=Put(b,0,-5.5f,0);
+        Hold(Battle.MineTicks+2,one);
+        Need(b.MineOwner==0,"kopalnia przed potworem");
+        for(int i=0;i<30*400 && b.beast==null;i++) { b.units.RemoveAll(u=>!u.beast); b.Step(Dt); }
+        Need(b.beast!=null && b.MineShut,"Prastary zamyka kopalnię");
+        gold=b.mineGold[0];
+        for(int i=0;i<90;i++) { b.units.RemoveAll(u=>!u.beast); b.Step(Dt); }
+        Need(b.mineGold[0]==gold && b.MineOwner==0 && !b.MineWanted(1),"przy Prastarym nikt nie kopie");
+    }
+
+    static void Desert()
+    {
+        // The same duel at the same distance, first in clear air and then in the sand.
+        var b=Empty(Land.Desert);
+        Need(b.StormWait==Battle.StormFirst && !b.Sandstorm && b.TowerRange==11,"spokojny początek na pustyni");
+        (int archer,int footman) Duel()
+        {
+            b.ClearUnits();
+            var bow=Put(b,0,-2.5f,0,1,1); var man=Put(b,1,2.5f,0); var pike=Put(b,2,2.5f,-8); var near=Put(b,3,3.4f,-8);
+            foreach(var f in new[]{ man,pike,near }) f.hp=5000;
+            bow.stats=bow.stats.Scaled(100,100); bow.stats.moveSpeed=0; man.stats=man.stats.Scaled(100,100); man.stats.moveSpeed=0;
+            for(int i=0;i<60;i++) b.Step(Dt);
+            return (man.hp,near.hp);
+        }
+        var clear=Duel();
+        Need(clear.archer<5000 && clear.footman<5000,"łucznik i piechur walczą bez burzy");
+        Wait(b,()=>b.StormWait==1);
+        Wait(b,()=>b.Sandstorm);
+        Need(b.StormLeft==Battle.StormTime && Math.Abs(b.TowerRange-11*Battle.StormSight/100f)<.01f,"wieża widzi bliżej");
+        var sand=Duel();
+        Need(b.Sandstorm && sand.archer==5000 && sand.footman<5000,"w burzy łucznik nie sięga, piechur bije dalej");
+        Wait(b,()=>!b.Sandstorm);
+        Need(b.StormWait==Battle.StormPeriod-Battle.StormTime && b.TowerRange==11,"koniec burzy");
+        Wait(b,()=>b.Sandstorm);
+        b.Reset();
+        Need(!b.Sandstorm && b.StormWait==Battle.StormFirst,"reset burzy");
+    }
+
+    // More than a step inside the lava.
+    static bool Hotter(this Battle b,Fighter f) => b.Molten(f.x,f.z) && b.camps.Any(c=>(f.x-c.x)*(f.x-c.x)+(f.z-c.z)*(f.z-c.z)<(Battle.LavaRadius-.25f)*(Battle.LavaRadius-.25f));
+
+    static void Volcano()
+    {
+        for(int turn=0;turn<4;turn++)
+        {
+            var b=Empty(Land.Volcano,turn);
+            Need(b.LavaWait==Battle.LavaFirst && b.LavaRoads<0 && b.LavaNext==0 && !b.Closed(0) && !b.Molten(b.camps[0].x,b.camps[0].z),"spokojny początek przy wulkanie");
+            Wait(b,()=>b.LavaRoads>=0);
+            for(int phase=0;phase<2;phase++)
+            {
+                Need(b.LavaRoads==phase && b.LavaNext==1-phase,"kolej lawy");
+                for(int i=0;i<4;i++) Need(b.Closed(i)==((i&1)==phase) && b.Molten(b.camps[i].x,b.camps[i].z)==b.Closed(i),"droga "+i);
+                Need(!b.Molten(0,0),"środek zawsze otwarty");
+                // Every side has exactly one side road closed. Its soldiers come to the same enemy through the centre.
+                for(int t=0;t<4;t++)
+                {
+                    b.ClearUnits();
+                    int shut=0;
+                    var men=new Fighter[3];
+                    for(int l=0;l<3;l++) men[l]=Put(b,t,b.HomeX(t)+b.WayX(t,l)*8.5f,b.HomeZ(t)+b.WayZ(t,l)*8.5f,l);
+                    b.Step(Dt);
+                    for(int l=0;l<3;l+=2)
+                    {
+                        bool closed=b.Closed(l==0 ? t : (t+3)%4);
+                        if(closed) shut++;
+                        Need(men[l].viaCenter==closed && men[l].entry==(closed ? 1 : 2-l) && men[l].dest==Battle.Destination(t,l),$"objazd strony {t}, linia {l}");
+                    }
+                    Need(shut==1 && men[1].viaCenter && men[1].entry==1,"jedna droga zamknięta");
+                }
+                b.ClearUnits();
+                if(phase==0) Wait(b,()=>b.LavaRoads==1);
+            }
+            // Caught on the road: one waits at the edge and turns, one inside runs out burnt, one flies over.
+            b.Reset(); b.ClearUnits();
+            Wait(b,()=>b.LavaRoads==0);
+            var c=b.camps[0];
+            float hx=b.HomeX(0)-c.x, hz=b.HomeZ(0)-c.z, n=(float)Math.Sqrt(hx*hx+hz*hz); hx/=n; hz/=n;
+            var late=Put(b,0,c.x+hx*(Battle.LavaRadius+.3f),c.z+hz*(Battle.LavaRadius+.3f),0);
+            var wet=Put(b,0,c.x+hx*2,c.z+hz*2,0); var wing=Put(b,0,c.x+hx*(Battle.LavaRadius+1),c.z+hz*(Battle.LavaRadius+1),0,Battle.Griffin);
+            late.hp=wet.hp=wing.hp=5000;
+            bool flew=false;
+            for(int i=0;i<30*9;i++)
+            {
+                b.units.RemoveAll(u=>u!=late && u!=wet && u!=wing);
+                b.Step(Dt);
+                flew|=wing.hp==5000 && (wing.x-c.x)*hx+(wing.z-c.z)*hz<0;
+                Need(!b.Hotter(late),"spóźniony nie wchodzi w lawę");
+            }
+            Need(late.hp==5000 && late.entry==1 && late.x*late.x+late.z*late.z<150,"spóźniony idzie przez środek");
+            Need(wet.hp<5000 && wet.hp>=5000-4*Battle.LavaBurn && !b.Molten(wet.x,wet.z) && wet.entry==1,"złapany ucieka poparzony");
+            Need(flew && !wing.viaCenter,"gryf leci nad lawą");
+            // A hero called home from behind the lava walks around it.
+            b.ClearUnits();
+            var hero=Put(b,0,c.x-hx*(Battle.LavaRadius+2),c.z-hz*(Battle.LavaRadius+2),2,2);
+            hero.recall=true; hero.hp=5000;
+            for(int i=0;i<30*24 && hero.recall;i++) { b.units.RemoveAll(u=>u!=hero); b.hp[0]=b.CastleMax(0); b.Step(Dt); if(b.LavaRoads!=0) break; Need(!b.Hotter(hero),"powrót nie przez lawę"); }
+            Need(!hero.recall,"bohater wraca wokół lawy");
+        }
     }
 }

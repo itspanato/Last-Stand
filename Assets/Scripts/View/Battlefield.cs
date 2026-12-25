@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Obraz bitwy. Mapa pochodzi z prefabu MapLayout, budynki i wojsko z GameArt. Nic tu nie zmienia zasad gry.
-public sealed class Battlefield
+public sealed partial class Battlefield
 {
     static readonly Color32[] Sides={ new Color32(48,132,240,255),new Color32(230,62,52,255),new Color32(250,166,30,255),new Color32(38,184,112,255),new Color32(240,232,214,255) };
     static readonly Color32 Gold=new Color32(255,205,72,255), Ink=new Color32(43,28,20,255), White=new Color32(255,250,236,255),
@@ -123,6 +123,7 @@ public sealed class Battlefield
             var prop=new Prop { model=model,other=p.team<0?null:model.name=="Wieza"?towers:model.name.StartsWith("Chata")?huts:null,matrix=matrix,at=p.transform.position,zone=mission?new Homelands.Zone(matrix.m03<0?0:1,0):Homelands.At(four,matrix.m03,matrix.m23,own),reach=mesh.bounds.extents.magnitude*size+mesh.bounds.center.magnitude*size,shadow=p.shadow*size,team=p.team };
             if(p.team>=0 && model.name=="Wieza") belfry[p.team]=matrix;
             if(model.name=="Gory-Glaz-Snieg") snow=model;
+            if(Moving(model,matrix)) continue;
             (model.name=="Mlyn-Smigla"?sails:props).Add(prop);
         }
     }
@@ -392,6 +393,7 @@ public sealed class Battlefield
             if(b.TideAtCentre) Pool(b,0,0,Battle.TideCentre,level,right,up,view);
             else foreach(var c in b.camps) Pool(b,c.x,c.z,Battle.TideSide,level,right,up,view);
         }
+        Wonders(b,right,up,view);
         if(b.land!=Land.Mountains) return;
         float gone=b.elapsed-b.SlideTime;
         foreach(var c in b.camps)

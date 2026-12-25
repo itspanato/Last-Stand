@@ -1,17 +1,25 @@
 using UnityEngine;
 
-// Wybór mapy przed meczem czterech stron oraz odliczanie przypływu i lawin.
+// Wybór mapy przed meczem czterech stron oraz odliczanie tego, co dzieje się na mapie.
 public sealed partial class BattleHud
 {
     public bool Lands;
-    static readonly string[] LandNames={ "Rozdroże","Zalane bagna","Przełęcz lawin" };
+    static readonly string[] LandNames={ "Rozdroże","Zalane bagna","Przełęcz lawin","Stara kopalnia","Pustynia","Wulkan" };
     static readonly string[] LandRules={
         "Klasyczna mapa: drogi, obozy i Prastary w środku.",
-        "Przypływ na zmianę zalewa boczne drogi i środek. Piesi czekają na brzegu, lotnicy lecą dalej.",
-        "Co 45 s na każdy obóz spada lawina i rani wojsko na drodze. Żołnierze właściciela obozu są bezpieczni." };
-    static readonly Texture2D[] views=new Texture2D[3];
+        "Przypływ na zmianę zalewa boczne drogi i środek. Lotnicy lecą dalej.",
+        "Co 45 s lawina rani wojsko przy obozach. Właściciel obozu jest bezpieczny.",
+        "W środku stoi kopalnia złota. Zarabia dla tego, kto ma tam najwięcej wojska.",
+        "Burza piaskowa skraca zasięg wież, łuczników i magów.",
+        "Lawa zamyka dwie boczne drogi i otwiera dwie inne. Ostrzega 8 s wcześniej." };
+    static readonly Texture2D[] views=new Texture2D[LandNames.Length];
 
-    public static Rect LandCard(int i) { float w=Mathf.Min(300,(Skin.W-56)/3), h=Mathf.Min(Skin.H-82,w/2+154); return Skin.At(Skin.W/2+(i-1.5f)*(w+8)+4,66+(Skin.H-82-h)/2,w,h); }
+    // Dwa rzędy po trzy karty.
+    public static Rect LandCard(int i)
+    {
+        float w=Mathf.Min(330,(Skin.W-40)/3), h=(Skin.H-76)/2;
+        return Skin.At(Skin.W/2+(i%3-1.5f)*(w+8)+4,62+i/3*(h+6),w,h);
+    }
     public static Rect LandBack => Skin.At(12,10,112,46);
 
     void LandScreen()
@@ -19,20 +27,20 @@ public sealed partial class BattleHud
         Dim(.55f);
         Skin.Bold(Skin.At(W/2-200,8,400,48),"Wybierz mapę",27,Skin.Gold);
         if(Skin.Button(LandBack,"Menu",Skin.Sand)) { Lands=false; return; }
-        for(int i=0;i<3;i++)
+        for(int i=0;i<LandNames.Length;i++)
         {
             var r=LandCard(i);
             bool hit=Skin.Tap(r,out bool down);
             if(down) r=Skin.Grow(r,-3);
-            float w=r.width/Skin.U, tall=(w-24)/2;
+            float w=r.width/Skin.U, tall=r.height/Skin.U-82;
             Skin.Sheet(r);
             if((int)game.Land==i) Skin.Frame(r,Skin.Gold,4,16);
-            var frame=Skin.In(r,12,12,w-24,tall);
+            var frame=Skin.In(r,9,9,w-18,tall);
             if(!views[i]) views[i]=Resources.Load<Texture2D>("Mapy/Podglad-"+(Land)i);
             if(views[i] && Event.current.type==EventType.Repaint) GUI.DrawTexture(frame,views[i],ScaleMode.ScaleAndCrop,false,0,Color.white,0,10*Skin.U);
             Skin.Frame(frame,Skin.Ink,2,10);
-            Skin.Text(Skin.In(r,12,tall+18,w-24,30),LandNames[i],21,Skin.Ink,TextAnchor.MiddleCenter,true);
-            Skin.Text(Skin.In(r,16,tall+52,w-32,r.height/Skin.U-tall-60),LandRules[i],16,Soft,TextAnchor.UpperCenter,true);
+            Skin.Text(Skin.In(r,10,tall+10,w-20,26),LandNames[i],19,Skin.Ink,TextAnchor.MiddleCenter,true);
+            Skin.Text(Skin.In(r,12,tall+36,w-24,42),LandRules[i],14,Soft,TextAnchor.UpperCenter,true);
             if(!hit) continue;
             game.Play(null,true,(Land)i);
             return;
@@ -42,26 +50,70 @@ public sealed partial class BattleHud
     // Ile do zmiany na mapie i gdzie. Dotknięcie pokazuje to miejsce.
     void LandChip(Rect r)
     {
-        bool marsh=b.land==Land.Marsh;
-        int left=b.TideLeft, wait=marsh ? b.TideWait : b.SlideWait;
-        bool now=marsh ? left>0 : b.elapsed-b.SlideTime<2, soon=wait>0 && wait<=(marsh ? Battle.TideWarning : Battle.SlideWarning);
-        if(Skin.Tap(r,out bool down)) { if(marsh && b.TideAtCentre) game.Jump(Vector2.zero); else if(!game.Wide) game.Overview(); }
-        Color wave=marsh ? new Color32(74,190,200,255) : new Color32(220,238,252,255);
+        string title, where;
+        Color wave;
+        float part;
+        bool now, soon=false, centre=false;
+        switch(b.land)
+        {
+            case Land.Marsh:
+                wave=new Color32(74,190,200,255);
+                now=b.TideLeft>0; centre=b.TideAtCentre; soon=!now && b.TideWait<=Battle.TideWarning;
+                title=now ? $"Odpływ za {b.TideLeft} s" : $"Przypływ za {b.TideWait} s";
+                where=centre ? now?"Środek pod wodą":"Zaleje środek" : now?"Boczne drogi pod wodą":"Zaleje boczne drogi";
+                part=now ? b.TideLeft/(float)Battle.TideTime : 1-b.TideWait/(float)(Battle.TidePeriod-Battle.TideTime);
+                break;
+            case Land.Mine:
+                centre=true; now=b.MineChallenger>=0;
+                wave=now ? Skin.Side(b.MineChallenger) : b.MineOwner>=0 ? Skin.Side(b.MineOwner) : Skin.Gold;
+                title=b.MineShut ? "Kopalnia stoi" : b.MineOwner==0 ? $"Kopalnia: +{Battle.MinePay}/s" : b.MineOwner>0 ? "Kopalnia: "+Teams[b.MineOwner].ToLower() : "Kopalnia wolna";
+                where=b.MineShut ? "Prastary przepędził górników" : now ? b.MineChallenger==0 ? "Przejmujesz ją!" : "Przejmują: "+Teams[b.MineChallenger].ToLower() : b.MineOwner==0 ? "Broń jej w środku mapy" : "Wyślij wojsko środkiem";
+                part=now ? b.MineProgress/(float)Battle.MineTicks : b.MineOwner>=0 && !b.MineShut ? 1 : 0;
+                break;
+            case Land.Desert:
+                wave=new Color32(244,196,112,255);
+                now=b.Sandstorm; soon=!now && b.StormWait<=Battle.StormWarning;
+                title=now ? $"Burza jeszcze {b.StormLeft} s" : $"Burza za {b.StormWait} s";
+                where=now ? $"Zasięg strzałów {Battle.StormSight}%" : "Skróci zasięg strzałów";
+                part=now ? b.StormLeft/(float)Battle.StormTime : 1-b.StormWait/(float)(Battle.StormPeriod-Battle.StormTime);
+                break;
+            case Land.Volcano:
+                wave=new Color32(255,140,52,255);
+                now=false; soon=b.LavaWait<=Battle.LavaWarning;
+                title=$"Lawa za {b.LavaWait} s";
+                where="Zamknie: "+LavaSides(b.LavaNext);
+                part=1-b.LavaWait/(float)Battle.LavaPeriod;
+                break;
+            default:
+                wave=new Color32(220,238,252,255);
+                now=b.elapsed-b.SlideTime<2; soon=b.SlideWait<=Battle.SlideWarning;
+                title=now?"Lawina!":$"Lawina za {b.SlideWait} s";
+                where="Na wszystkie obozy";
+                part=1-b.SlideWait/(float)Battle.SlidePeriod;
+                break;
+        }
+        if(Skin.Tap(r,out bool down)) { if(centre) game.Jump(Vector2.zero); else if(!game.Wide) game.Overview(); }
         Skin.Fill(r,down?Skin.Wood:Skin.Dark,12);
         Skin.Frame(r,now || soon && Mathf.Repeat(Time.unscaledTime*3,1)<.5f ? wave : Skin.Ink,1.6f,12);
-        string title=!marsh ? now?"Lawina!":$"Lawina za {wait} s" : left>0 ? $"Odpływ za {left} s" : $"Przypływ za {wait} s";
-        string where=!marsh ? "Na wszystkie obozy" : b.TideAtCentre ? left>0?"Środek pod wodą":"Zaleje środek" : left>0?"Boczne drogi pod wodą":"Zaleje boczne drogi";
         Skin.Text(Skin.In(r,10,1,146,19),title,14,Skin.White,TextAnchor.MiddleLeft);
-        Skin.Text(Skin.In(r,10,18,146,14),where,11,wave,TextAnchor.MiddleLeft);
-        float part=marsh ? left>0 ? left/(float)Battle.TideTime : 1-wait/(float)(Battle.TidePeriod-Battle.TideTime) : 1-wait/(float)Battle.SlidePeriod;
-        Skin.Bar(Skin.In(r,10,32,144,5),part,wave);
+        Skin.Text(Skin.In(r,10,18,150,14),where,11,Color.Lerp(wave,Color.white,.2f),TextAnchor.MiddleLeft);
+        Skin.Bar(Skin.In(r,10,32,144,5),Mathf.Clamp01(part),wave);
     }
+    // Parzyste drogi biegną z lewej i prawej strony mapy, nieparzyste na górze i na dole.
+    static string LavaSides(int roads) => roads==0 ? "lewą i prawą" : "górną i dolną";
 
     // Zapowiedź tuż przed zmianą. Atak na zamek i superbroń są ważniejsze.
     bool LandNews(float mid)
     {
         if(b.TideWait>0 && b.TideWait<=Battle.TideWarning) { Toast(mid,(b.TideAtCentre?"Woda zaleje środek za ":"Woda zaleje boczne drogi za ")+b.TideWait+" s",new Color32(110,220,226,255)); return true; }
         if(b.SlideWait>0 && b.SlideWait<=Battle.SlideWarning) { Toast(mid,$"Lawina przy obozach za {b.SlideWait} s!",Skin.White); return true; }
+        if(b.StormWait>0 && b.StormWait<=Battle.StormWarning) { Toast(mid,$"Burza piaskowa za {b.StormWait} s: krótszy zasięg strzałów",new Color32(250,206,124,255)); return true; }
+        if(b.LavaWait>0 && b.LavaWait<=Battle.LavaWarning) { Toast(mid,$"Za {b.LavaWait} s lawa zamknie drogę {LavaSides(b.LavaNext)}!",new Color32(255,150,70,255)); return true; }
+        if(b.land==Land.Mine && b.elapsed-b.MineTime<3 && (b.MineOwner==0 || b.MineLost==0))
+        {
+            Toast(mid,b.MineOwner==0 ? $"Kopalnia jest twoja: +{Battle.MinePay} złota co sekundę" : Teams[b.MineOwner]+" przejęli kopalnię",b.MineOwner==0 ? Skin.Gold : Skin.Side(b.MineOwner));
+            return true;
+        }
         return false;
     }
 }

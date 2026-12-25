@@ -9,7 +9,7 @@ namespace UnityEngine { public sealed class SerializeReference : Attribute { } }
 
 public partial class Battle
 {
-    public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills, wards, fired, prizes; public Perk[] seconds; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; public long[] heroDealt, allDealt; public int[] heroAlive=new int[8], heroCame=new int[8], heroLevel=new int[8], heroHalf=new int[8]; }
+    public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader, mineSwaps, mineShut; public int[] mineGold, earned=new int[4]; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills, wards, fired, prizes; public Perk[] seconds; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; public long[] heroDealt, allDealt; public int[] heroAlive=new int[8], heroCame=new int[8], heroLevel=new int[8], heroHalf=new int[8]; }
     public static Level Rivals=Level.Advanced;
     public static int Mine;
     public static Land Map;
@@ -25,7 +25,10 @@ public partial class Battle
         {
             b.AutoCast(0);
             player.Decide(b);
+            int digger=b.MineOwner;
             b.Step(1);
+            if(b.MineOwner!=digger) r.mineSwaps++;
+            if(b.MineShut) r.mineShut++;
             for(int h=0;h<8;h++) if(b.heroes[h]!=null)
             {
                 // Sekundy na polu, wejścia i poziom bohatera.
@@ -38,6 +41,7 @@ public partial class Battle
         }
         for(int t=0;t<4;t++) if(b.hp[t]>0 && b.Ended) r.winner=t;
         for(int t=0;t<4;t++) if(b.portals[t]!=null) { r.summoned[t]=b.portals[t].Summoned; r.escaped[t]=b.portals[t].Escaped; }
+        r.mineGold=b.mineGold; for(int t=0;t<4;t++) r.earned[t]=b.economies[t].Earned;
         r.heroDealt=b.heroDealt; r.allDealt=b.allDealt;
         r.time=b.elapsed; r.peak=b.PeakUnits; r.wards=b.wards; r.fired=b.fired; r.prizes=b.prizes; r.sprouted=(int[])b.sprouted.Clone(); r.kills=(int[])b.kills.Clone();
         return r;
@@ -52,8 +56,8 @@ static class Program
         // Czwarty argument wyłącza zasady (zaklęcie, broń, potwór, perk, linia), "skrót" ukrywa perki.
         string extra=a.Length>3?a[3]:"";
         Battle.Without=extra;
-        // Mapa: "bagna" albo "góry", bez słowa kluczowego rozdroże. Narożnik startu zmienia się co cztery mecze.
-        Battle.Map=extra.Contains("bagna")?Land.Marsh:extra.Contains("góry")?Land.Mountains:Land.Crossroads;
+        // Mapa: "bagna", "góry", "kopalnia", "pustynia" albo "wulkan", bez słowa kluczowego rozdroże. Narożnik startu zmienia się co cztery mecze.
+        Battle.Map=extra.Contains("bagna")?Land.Marsh:extra.Contains("góry")?Land.Mountains:extra.Contains("kopalnia")?Land.Mine:extra.Contains("pustynia")?Land.Desert:extra.Contains("wulkan")?Land.Volcano:Land.Crossroads;
         // Poziomy: "średni" osłabia trzech rywali, Kolejne argumenty: przerwa rywala i przerwa gracza w sekundach. Gracz to pierwsze z czterech miejsc.
         if(extra.Contains("średni")) Battle.Rivals=Level.Medium;
         if(a.Length>4) Commander.Pause=int.Parse(a[4]);
@@ -86,6 +90,13 @@ static class Program
         Console.WriteLine($"{Battle.Map} {mode}: {n} meczów | mediana {times[n/2]:0.0} min | 10–90%: {times[n/10]:0.0}–{times[n*9/10]:0.0} | ≥20 min {P(times.Count(x=>x>=20)/(double)n)} | bez rozstrzygnięcia {all.Count(r=>r.winner<0)} | pierwszy odpada {all.Select(r=>r.fall.Where(f=>f>0).DefaultIfEmpty(r.time).Min()/60).OrderBy(x=>x).ElementAt(n/2):0.0} min | szczyt {all.Max(r=>r.peak)}");
         Console.WriteLine($"lider z 10. min wygrywa {P(all.Count(r=>r.winner==r.leader)/(double)n)} | miejsca: "+string.Join(" ",Enumerable.Range(0,4).Select(t=>P(all.Count(r=>r.winner==t)/(double)n))));
         foreach(var r in all.Where(r=>r.winner<0)) Console.WriteLine("bez zwycięzcy: "+string.Join(" ",r.perks)+$" czas {r.time:0} upadki {string.Join(" ",r.fall.Select(f=>f.ToString("0")))}");
+        if(Battle.Map==Land.Mine)
+        {
+            // Czy kopalnia przechodzi z rąk do rąk i ile daje w całym meczu.
+            double all_=all.Sum(r=>(double)r.mineGold.Sum());
+            Console.WriteLine($"kopalnia: zmian właściciela {all.Average(r=>r.mineSwaps):0.0}, zamknięta przez potwora {P(all.Average(r=>r.mineShut/r.time))} czasu, {P(all_/all.Sum(r=>(double)r.earned.Sum()))} złota w meczu, zwycięzca wydobył {P(all.Where(r=>r.winner>=0).Sum(r=>(double)r.mineGold[r.winner])/all_)}");
+            foreach(Race race in Enum.GetValues(typeof(Race))) Console.WriteLine($"  {race}: {P(all.Sum(r=>Enumerable.Range(0,4).Where(t=>Races.Of(r.perks[t])==race).Sum(t=>(double)r.mineGold[t]))/all_)} wydobycia");
+        }
         // Strona wygrywa mecz w 25% przy idealnej równowadze.
         void Row(string name,Func<Battle.Result,int,bool> of)
         {

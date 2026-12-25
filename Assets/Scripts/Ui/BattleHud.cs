@@ -167,7 +167,7 @@ public sealed partial class BattleHud
         Skin.Icon(Skin.In(r,2,2,42,42),"Zloto");
         Skin.Text(Skin.In(r,46,2,72,42),e.Gold.ToString(),25,Skin.Gold,TextAnchor.MiddleLeft);
         int help=b.Relief(0);
-        Skin.Text(Skin.In(r,108,help>0?4:3,50,help>0?24:42),$"+{e.Income+b.CampPay(0)*b.Owned(0)+help}/s",15,Skin.Mint,TextAnchor.MiddleRight);
+        Skin.Text(Skin.In(r,108,help>0?4:3,50,help>0?24:42),$"+{e.Income+b.CampPay(0)*b.Owned(0)+b.MineIncome(0)+help}/s",15,Skin.Mint,TextAnchor.MiddleRight);
         if(help>0) Skin.Text(Skin.In(r,100,25,58,16),"pomoc "+help,10.5f,Skin.Gold,TextAnchor.MiddleRight);
         if(b.four)
         {
