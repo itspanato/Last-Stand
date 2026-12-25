@@ -38,7 +38,7 @@ public partial class Battle
     // The bell-ringer gets up once after every summon. With his perk he can do it again after a while.
     public const int RiseShare=45, RiseAgain=40;
     public const float RiseTime=2;
-    public const int ColossusBones=7, KnellDamage=22, KnellStep=6, CryptSkeletons=2, DoomBones=4, WardenShare=70;
+    public const int ColossusBones=7, KnellDamage=22, KnellStep=6, CryptSkeletons=3, DoomBones=4, WardenShare=70;
     public const float KnellRadius=2.4f, KnellStun=.8f;
 
     public readonly List<Bones> bones=new List<Bones>();
@@ -124,7 +124,7 @@ public partial class Battle
         {
             if(camps[i].Owner!=t || camps[i].Contested || !CampRoad(i,t,out int l,out int target)) continue;
             for(int k=0;k<CryptSkeletons;k++)
-                Rise(new Bones { team=t,x=camps[i].x+(k==0?-.5f:.5f),z=camps[i].z+(k==0?-.5f:.5f),lane=l,dest=target,entry=target==i?0:2 },false);
+                Rise(new Bones { team=t,x=camps[i].x+.7f*(k-1),z=camps[i].z+(k==1?.6f:-.4f),lane=l,dest=target,entry=target==i?0:2 },false);
         }
     }
 

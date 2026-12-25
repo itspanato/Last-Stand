@@ -63,7 +63,7 @@ Tylko pięć linii, za to dłuższych.
 | Dzwon Pogrzebowy | Uderzenie dzwonu rani i ogłusza wrogów stojących przy kościach |
 | Lisze | Zamiast nekromantów. Podnoszą dwa ciała naraz |
 | Wieczna Straż | 2 strażników zamiast 4 ghuli. Poległy strażnik wstaje jako strażnik, ale tylko raz |
-| Stare Krypty | Obóz daje 4 złota i przy każdym biciu dzwonu wypuszcza 2 kościotrupy |
+| Stare Krypty | Obóz daje 4 złota i przy każdym biciu dzwonu wypuszcza 3 kościotrupy |
 | Dzwonnik Katedry | Bohater podnosi kości w promieniu 8 co 5 s i wstaje z martwych co 40 s. Rośnie do poziomu 11 |
 
 ## Zaklęcie i superbroń
@@ -71,3 +71,16 @@ Tylko pięć linii, za to dłuższych.
 - **Pochód dusz:** duchy krążą wokół katedry i ranią wrogów. Kto w nim padnie, od razu wstaje po stronie nieumarłych.
 - **Spadający dzwon:** obrońcy, którzy pod nim zginą, wstają jako żołnierze atakującego. Obok wychodzi 4 kościotrupy.
 
+## Pomiary wersji 0.7.0
+
+Komputer grał sam ze sobą, w każdym meczu cztery różne rasy z pięciu. Oczekiwana średnia to 25%.
+
+| Seria | Ludzie | Lud Grzybni | Kamienny Krąg | Demony | Nieumarli |
+| --- | --- | --- | --- | --- | --- |
+| 240 meczów, strojenie | 29% | 24% | 26% | 22% | 24% |
+| 150 meczów, liczby końcowe | 25% | 27% | 19% | 22% | 33% |
+
+- Druga seria różni się od pierwszej tylko mocniejszym perkiem Stare Krypty (3 kościotrupy zamiast 2). Niepewność jednej wartości to około 4 punkty.
+- Połowa meczów kończy się przed 14,7 min, żaden nie trwał 20 minut.
+- **Do obserwacji:** nieumarli odpadają pierwsi w około 32% meczów, częściej niż inni. Najsłabszy perk to Stare Krypty (około 15%).
+- Siła kościotrupa jest bardzo czuła: jeden punkt ataku i 4 HP potrafią zmienić wygrane z 38% na 19%.

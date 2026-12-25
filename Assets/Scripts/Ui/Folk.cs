@@ -152,7 +152,7 @@ public sealed class Folk
         effects=new[]{
             $"Gdy dzwon zastanie {Battle.ColossusBones} kości na jednej linii, wstaje z nich jeden olbrzym. Nekromancja do poziomu IX.",
             "Uderzenie dzwonu rani i ogłusza wrogów, którzy stoją przy kościach. Dzwon do poziomu VI.",
-            "Lisze zamiast nekromantów podnoszą dwa ciała naraz, bez czekania na dzwon. Nekromancja do IX.",
+            "Lisze zamiast nekromantów podnoszą dwa ciała naraz. Nekromancja do poziomu IX.",
             "2 strażników zamiast 4 ghuli. Poległy strażnik wstaje jako strażnik, nie jako kościotrup. Kości do IX.",
             $"Obóz daje 4 złota, a przy każdym biciu dzwonu wychodzą z niego {Battle.CryptSkeletons} kościotrupy. Posiłki do V.",
             $"Dzwonnik podnosi kości szerzej i co {Battle.WideRingerPeriod} s, a z martwych wstaje co {Battle.RiseAgain} s. Bohater do poziomu 11." },
