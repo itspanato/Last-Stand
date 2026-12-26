@@ -22,8 +22,8 @@ public sealed class BattleEar
 
     public BattleEar(Sound sound) => this.sound=sound;
 
-    static readonly string[] Names={ "ludzie","grzyby","kamienie","demony","nieumarli","bogoroby" };
-    static string Of(Race r) => Names[(int)r];
+    static readonly string[] Names={ "ludzie","grzyby","kamienie","demony","nieumarli","bogoroby","roj","siec","lowcy","bezcielesni","paladyni","ksiezyc" };
+    public static string Of(Race r) => Names[(int)r];
 
     public void Listen()
     {

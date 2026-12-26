@@ -46,13 +46,13 @@ public partial class Fighter
 // The Headhunters: elves who hunt for sport. Trophies carried home buy better bows, blades and cloaks for everyone.
 public partial class Battle
 {
-    public const int TrophyChance=34, TrophyStep=7, TrophyLimit=30, TradeLimit=5, BowStep=9, BladeStep=11, CloakStep=8;
+    public const int TrophyStart=8, TrophyChance=28, TrophyStep=7, TrophyLimit=30, TradeLimit=5, BowStep=7, BladeStep=8, CloakStep=7;
     public const float TrophyTime=45, PickReach=3.2f, HornReach=7;
     public const int MarkTime=35, MarkRest=45, MarkRestGreat=25, MarkPrize=6, MarkShame=6;
     public const int KeeperPrice=12, KeeperRest=80, KeeperRestOak=40, WoundedShare=40, BladesShare=60;
     public const int RavenHealth=60, RavenRest=25, RavenLoad=9, HunterSiege=80, RideDamage=110;
     public const float RavenSpeed=7, KeeperReach=11;
-    static readonly int[] tradeCost={ 8,14,22,32,44 };
+    static readonly int[] tradeCost={ 8,16,30,50,80 };
 
     public readonly List<Trophy> trophies=new List<Trophy>();
     public readonly Lodge[] lodges=new Lodge[4];
@@ -60,7 +60,7 @@ public partial class Battle
     void ResetHunters()
     {
         trophies.Clear();
-        for(int t=0;t<4;t++) lodges[t]=t<Sides && Is(t,Race.Hunters) && economies!=null ? new Lodge() : null;
+        for(int t=0;t<4;t++) lodges[t]=t<Sides && Is(t,Race.Hunters) && economies!=null ? new Lodge { Points=TrophyStart } : null;
     }
     void ForgetHunters()
     {

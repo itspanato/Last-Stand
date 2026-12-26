@@ -5,7 +5,8 @@ def load(p):
     r=subprocess.run(["ffmpeg","-v","error","-i",p,"-f","f32le","-ac","2","-ar","44100","-"],capture_output=True,check=True).stdout
     return np.frombuffer(r,"<f4").reshape(-1,2).astype(float)
 N="C C# D Eb E F F# G G# A Bb B".split()
-meta={"ludzie":(96,4),"grzyby":(108,4),"kamienie":(88,5),"demony":(128,4),"nieumarli":(108,3),"bogoroby":(114,4)}
+meta={"ludzie":(96,4),"grzyby":(108,4),"kamienie":(88,5),"demony":(128,4),"nieumarli":(108,3),"bogoroby":(114,4),
+      "roj":(122,3.5),"siec":(116,4),"lowcy":(126,3),"bezcielesni":(84,4),"paladyni":(92,4),"ksiezyc":(88,3)}
 for n,(bpm,m) in meta.items():
     c,f=[load(f"out/music/muzyka-{n}-{k}.ogg") for k in("spokoj","walka")]
     print(n,"próbki",len(c),len(f),"razem LUFS %.1f szczyt %.2f"%(loudness(c+f),np.abs(c+f).max()))

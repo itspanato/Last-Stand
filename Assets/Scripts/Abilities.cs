@@ -170,7 +170,7 @@ public partial class Battle
             else
             {
                 f.hp=Math.Min(f.stats.maxHp,f.hp+40);
-                if(Has(team,Perk.Tide)) Drink(f,MoonCost);
+                if(Has(team,Perk.Tide)) Drink(f,TideMana);
                 f.healFlash=1;
             }
         }

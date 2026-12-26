@@ -52,7 +52,7 @@ public static class CampaignChecks
                         if(u.team==0) { used[u.lane]=true; if(u.x>5) far=true; }
                     }
                 }
-                Need(far && Array.TrueForAll(used,q=>q),"wojsko dochodzi do wroga każdą drogą");
+                Need(far && Array.TrueForAll(used,q=>q),$"wojsko dochodzi do wroga każdą drogą: {race} {k} far {far} {string.Join(",",used)} {b.elapsed} hp {b.hp[0]} {b.hp[1]} wrog {b.races[1]}");
                 return b;
             }
             var one=Play(); var two=Play();

@@ -404,7 +404,247 @@ def makers(battle):
     return s.finish(-19 if not battle else -17, 1.9, .5, 5000)
 
 
-SONGS = {"ludzie": humans, "grzyby": fungi, "kamienie": stones, "demony": demons, "nieumarli": undead, "bogoroby": makers}
+# ── Rój: nierówny krok na siedem, kościane pukanie i pomruk ─────────────
+def swarm(battle):
+    A = "Em Em F Em Am F Em Em".split()
+    B = "Am Bb F Em Am Bb F Em".split()
+    a = line("E4:1 F4:.5 G4:1 F4:1 | E4:1.5 B3:2 | F4:1 A4:.5 C5:1 A4:1 | G4:1.5 E4:2 | A4:1 B4:.5 C5:1 B4:1 | A4:1.5 F4:2 | G4:1 F4:.5 E4:1 D4:1 | E4:2.5 r:1")
+    b = line("C5:1.5 A4:1 E4:1 | D5:1 C5:.5 Bb4:2 | A4:1 C5:.5 F5:2 | E5:2.5 r:1 | C5:1 B4:.5 A4:1 E4:1 | Bb4:1.5 D5:1 F5:1 | E5:1 C5:.5 A4:1 F4:1 | E4:2.5 r:1")
+    s = Song("roj", 122, 3.5, 48)
+    for k, (harm, tune) in enumerate([(A, a), (A, a), (B, b), (A, a), (B, b), (A, a)]):
+        for i, ch in enumerate(harm):
+            at = 3.5 * (8 * k + i)
+            root = bass(ch, 40)
+            t4 = tones(ch, 52, 4)
+            if not battle:
+                s.play("low", at, root, 1.5, .4, 0, .25); s.play("low", at + 2.5, root, 1, .26, 0, .25)
+                for j, q in enumerate((0, 1, 2, 3, 1, 2, 3)):
+                    s.play("marimba", at + j / 2, t4[q], .5, .17 if j in (0, 3, 5) else .1, -.3 if j % 2 else .3, .35)
+                for j in (0, 1.5, 2.5):
+                    s.hit("wood", at + j, .1, 520 + 160 * j, 0, .4)
+                for j in range(7):
+                    s.hit("shake", at + j / 2, .03, .03, 7500, -.5 if j % 2 else .5)
+                if i % 4 == 0:
+                    s.play("growl", at, root - 0, 3.2, .06, 0, .5)
+            else:
+                for j, v, f in ((0, .85, 52), (1.5, .6, 60), (2.5, .6, 60), (3, .3, 76)):
+                    s.hit("taiko", at + j, v, f, .5, 0, .2)
+                for j in range(7):
+                    hard = j in (0, 3, 5)
+                    s.play("growl", at + j / 2, root, .4, .2 if hard else .1, 0, .15)
+                    s.play("short", at + j / 2, t4[(0, 2, 1, 3, 2, 1, 2)[j]] + 12, .5, .16 if hard else .09, .35, .3)
+                    s.hit("wood", at + j / 2, .09, 900 if hard else 1500, 0, -.4 if j % 2 else .4)
+                s.hit("snare", at + 1.5, .16, .16); s.hit("snare", at + 2.5, .13, .14)
+                if i % 4 == 0:
+                    s.hit("cymbal", at, .13, far=.6)
+        s.tune("bone" if not battle else "horn", 8 * k, tune, .16 if not battle else .17, .1, .5, 12 if not battle else 0)
+        if battle or k > 2:
+            s.tune("kalimba" if not battle else "strings", 8 * k, tune, .12 if not battle else .11, -.25, .4, 12)
+    return s.finish(-19 if not battle else -17, 1.5, .5, 4200)
+
+
+# ── Sieć: zimny puls maszyn, szklane sygnały i kroki tłoków ─────────────
+def net(battle):
+    A = "Cm Cm Ab Bb Cm Gm Ab Bb".split()
+    B = "Fm Cm Db Ab Fm Cm Db Bb".split()
+    a = line("G4:3 Eb4:1 | C5:2 G4:2 | Ab4:3 C5:1 | D5:4 | Eb5:3 D5:1 | Bb4:2 G4:2 | Ab4:1 Bb4:1 C5:2 | Bb4:3 r:1")
+    b = line("F5:2 C5:2 | Eb5:3 G4:1 | F5:1 Db5:1 Ab4:2 | C5:4 | Ab5:2 F5:2 | G5:2 Eb5:2 | F5:1 Eb5:1 Db5:2 | D5:3 r:1")
+    s = Song("siec", 116, 4, 48)
+    for k, (harm, tune) in enumerate([(A, a), (A, a), (B, b), (A, a), (B, b), (A, a)]):
+        for i, ch in enumerate(harm):
+            at = 4 * (8 * k + i)
+            root = bass(ch, 36)
+            t4 = tones(ch, 60, 4)
+            for j in range(8):
+                s.play("glass", at + j / 2, t4[(0, 2, 1, 3, 0, 2, 3, 1)[j]] + 12, .5, .075 if j % 4 else .11, .6 if j % 2 else -.6, .45)
+            if not battle:
+                for j in (0, 1.5, 2.5):
+                    s.play("low", at + j, root + 12, 1, .32 if j == 0 else .2, 0, .2)
+                s.hit("anvil", at + 1, .035, 2600, .1, .4, .5); s.hit("anvil", at + 3, .035, 2100, .1, -.4, .5)
+                for q in t4[:3]:
+                    s.play("organ", at, q, 3.8, .028, .1, .7)
+            else:
+                for j in range(4):
+                    s.hit("taiko", at + j, .75 if j % 2 == 0 else .4, 48 if j % 2 == 0 else 58, .4, 0, .15)
+                for j in range(8):
+                    s.play("growl", at + j / 2, root + (12 if j in (3, 6) else 0), .4, .2 if j % 2 == 0 else .13, 0, .15)
+                s.hit("anvil", at + 1, .12, 1200, .25, .3, .4); s.hit("anvil", at + 3, .12, 950, .25, -.3, .4)
+                s.hit("snare", at + 1, .16, .14); s.hit("snare", at + 3, .16, .14)
+                for q in t4[:3]:
+                    s.play("stab", at, q - 12, .7, .08, .1, .4)
+                if i % 4 == 0:
+                    s.hit("cymbal", at, .13, far=.6)
+        s.tune("pad" if not battle else "brass", 8 * k, tune, .19 if not battle else .15, 0, .6, 0 if not battle else -12)
+        if battle or k > 1:
+            s.tune("reed" if not battle else "strings", 8 * k, tune, .05 if not battle else .13, .3, .5, 0)
+    return s.finish(-19 if not battle else -17, 2., .55, 4600)
+
+
+# ── Łowcy Głów: tropienie na trzy, kościany flet i bębny z puszczy ──────
+def hunters(battle):
+    A = "Bm Bm A Bm G A F#m Bm".split()
+    B = "D A Em Bm G D F#m F#m".split()
+    a = line("F#5:1 E5:.5 D5:1 B4:.5 | D5:1.5 B4:1.5 | C#5:1 E5:.5 A5:1 E5:.5 | D5:3 | B4:1 D5:.5 G5:1 F#5:.5 | E5:1.5 C#5:1.5 | A4:1 C#5:.5 F#5:1 E5:.5 | D5:2 r:1")
+    b = line("F#5:1.5 A5:1.5 | E5:2 C#5:1 | G5:1 F#5:.5 E5:1.5 | D5:1.5 B4:1.5 | B5:1 A5:.5 G5:1.5 | F#5:1 E5:.5 D5:1.5 | C#5:1 D5:.5 E5:1 F#5:.5 | C#5:2 r:1")
+    s = Song("lowcy", 126, 3, 64)
+    for k, (harm, tune) in enumerate([(A, a), (A, a), (B, b), (A, a), (B, b), (B, b), (A, a), (A, a)]):
+        for i, ch in enumerate(harm):
+            at = 3 * (8 * k + i)
+            root = bass(ch, 38)
+            t4 = tones(ch, 57, 4)
+            if not battle:
+                s.hit("drum", at, .4, 64, .5); s.hit("drum", at + 1.5, .22, 82, .3, .3); s.hit("drum", at + 2.5, .16, 82, .3, -.3)
+                s.play("low", at, root, 2.5, .36, 0, .3)
+                for j, q in enumerate((0, 2, 1, 3, 2, 1)):
+                    s.play("lute", at + j / 2, t4[q], .5, .17 if j % 3 == 0 else .11, -.35, .4)
+                if i % 2:
+                    s.hit("wood", at + 1, .08, 1200, 0, .5, .6); s.hit("wood", at + 1.25, .06, 1450, 0, .5, .6)
+                if k and i % 4 == 0:
+                    s.play("drone", at, root + 12, 12, .06, 0, .6)
+            else:
+                for j, v, f in ((0, .9, 50), (.5, .3, 74), (1, .35, 74), (1.5, .7, 56), (2, .3, 74), (2.5, .45, 66)):
+                    s.hit("taiko", at + j, v, f, .5, .2 if f == 74 else 0, .25)
+                for j in range(6):
+                    s.play("shortlow", at + j / 2, root + (12 if j == 4 else 0), .5, .3 if j % 3 == 0 else .16, -.2, .2)
+                    s.play("short", at + j / 2, t4[(0, 1, 2, 3, 2, 1)[j]] + 12, .5, .15 if j % 3 == 0 else .1, .35, .3)
+                if i % 4 == 3:
+                    s.play("hey", at + 1.5, root + 24, .5, .1, 0, .5)
+                if i % 8 == 0:
+                    s.hit("cymbal", at, .15, far=.6)
+        s.tune("bone" if not battle else "horn", 8 * k, tune, .19 if not battle else .16, .1, .55, 0 if not battle else -12)
+        if k in (3, 5, 7) or battle:
+            s.tune("solo" if not battle else "strings", 8 * k, tune, .1, -.3, .5, 0)
+    return s.finish(-19 if not battle else -17, 2.2, .55, 4400)
+
+
+# ── Bezcieleśni: rozjechane akordy, chór bez słów i serce ───────────────
+def bodiless(battle):
+    A = "Em Bb Em C F#m C Bb Bb".split()
+    B = "Cm F#m Cm Ab Em Bb F#m B".split()
+    a = line("B4:3 Bb4:1 | F4:4 | G4:2 B4:2 | C5:3 E5:1 | C#5:2 A4:2 | G4:4 | F4:2 D5:2 | Bb4:4")
+    b = line("Eb5:3 D5:1 | C#5:4 | G4:2 C5:2 | Eb5:3 C5:1 | B4:2 E5:2 | D5:2 F5:2 | F#5:2 C#5:2 | D#5:4")
+    s = Song("bezcielesni", 84, 4, 32)
+    for k, (harm, tune) in enumerate([(A, a), (B, b), (A, a), (B, b)]):
+        for i, ch in enumerate(harm):
+            at = 4 * (8 * k + i)
+            root = bass(ch, 36)
+            t4 = tones(ch, 55, 4)
+            if not battle:
+                s.hit("drum", at, .42, 44, .7); s.hit("drum", at + .5, .24, 44, .6)
+                s.play("drone", at, root, 4, .16, 0, .6)
+                for n, q in enumerate(t4[:3]):
+                    s.play("uh", at + .1 * n, q, 4, .085, (-.5, 0, .5)[n], .85)
+                for j, q in ((1.5, 3), (2.25, 1), (3.5, 2)):
+                    s.play("glass", at + j, t4[q] + 12, 1, .1, .6 if j > 2 else -.6, .8)
+                if i % 4 == 2:
+                    s.play("bell", at + 2, root + 24, 4, .08, .3, .9)
+            else:
+                for j, v, f in ((0, .9, 42), (.5, .5, 42), (2, .7, 48), (2.75, .35, 60), (3.5, .45, 54)):
+                    s.hit("taiko", at + j, v, f, .7, 0, .3)
+                for j in range(8):
+                    s.play("shortlow", at + j / 2, root + (0, 0, 6, 0, 0, 7, 0, 6)[j], .5, .3 if j % 4 == 0 else .18, 0, .25)
+                    s.play("short", at + j / 2, t4[(0, 2, 1, 3, 1, 2, 0, 3)[j]] + 12, .5, .13, -.4 if j % 2 else .4, .4)
+                for q in t4[:3]:
+                    s.play("oh", at, q, 4, .08, 0, .6); s.play("organ", at, q - 12, 3.8, .045, 0, .5)
+                s.hit("snare", at + 2, .14, .2)
+                if i % 4 == 0:
+                    s.hit("cymbal", at, .14, far=.7)
+        s.tune("ah" if battle else "solo", 8 * k, tune, .17 if battle else .13, .1, .7, 0)
+        if battle:
+            s.tune("horn", 8 * k, tune, .13, -.2, .5, -12)
+        elif k > 1:
+            s.tune("bone", 8 * k, tune, .08, -.3, .8, 12)
+    return s.finish(-19 if not battle else -17, 3.6, .7, 3600)
+
+
+# ── Paladyni Świtu: hymn o wschodzie, organy, chór i dzwony ─────────────
+def paladins(battle):
+    A = "G D Em C G C D D".split()
+    B = "Em Bm C G Am Em C D".split()
+    a = line("D5:2 B4:1 D5:1 | A4:3 D5:1 | G5:2 F#5:1 E5:1 | E5:3 D5:1 | D5:1 G5:1 B5:2 | A5:2 G5:1 E5:1 | F#5:2 G5:1 E5:1 | D5:4")
+    b = line("G5:2 E5:1 B4:1 | F#5:3 D5:1 | E5:1 G5:1 C5:2 | B4:4 | C5:1 E5:1 A5:2 | G5:2 F#5:1 E5:1 | E5:1 D5:1 C5:1 E5:1 | F#5:4")
+    s = Song("paladyni", 92, 4, 32)
+    for k, (harm, tune) in enumerate([(A, a), (B, b), (A, a), (A, a)]):
+        for i, ch in enumerate(harm):
+            at = 4 * (8 * k + i)
+            root = bass(ch, 38)
+            t4 = tones(ch, 55, 4)
+            if not battle:
+                for q in t4[:3]:
+                    s.play("organ", at, q, 3.9, .05, 0, .65)
+                s.play("low", at, root, 4, .36, 0, .3); s.play("low", at + 2, root + 7, 2, .2, 0, .3)
+                for j, q in enumerate((0, 1, 2, 3, 2, 3, 2, 1)):
+                    s.play("harp", at + j / 2, t4[q] + 12, .5, .12, .4, .5)
+                if i % 4 == 0:
+                    s.play("bell", at, root + 24, 4, .12, -.2, .8)
+                if k in (1, 3):
+                    for q in t4[:3]:
+                        s.play("oh", at, q, 4, .05, .1, .8)
+            else:
+                for j, v, f in ((0, .85, 52), (1, .35, 66), (2, .7, 52), (3, .4, 66), (3.5, .3, 72)):
+                    s.hit("taiko", at + j, v, f, .7, 0, .3)
+                for j, v in ((0, .2), (1, .14), (1.5, .1), (2, .2), (3, .16), (3.25, .08), (3.5, .12), (3.75, .1)):
+                    s.hit("snare", at + j, v, .15)
+                for j in range(8):
+                    s.play("shortlow", at + j / 2, root, .5, .28 if j % 4 == 0 else .16, -.2, .25)
+                    s.play("short", at + j / 2, t4[(0, 1, 2, 3, 0, 1, 2, 3)[j]] + 12, .5, .13, .35, .35)
+                for q in t4[:3]:
+                    s.play("ah", at, q, 3.9, .075, 0, .6)
+                if i % 4 == 0:
+                    s.play("bell", at, root + 24, 4, .2, 0, .6); s.hit("cymbal", at, .15, far=.6)
+        if battle:
+            s.tune("brass", 8 * k, tune, .17, .1, .45, -12); s.tune("horn", 8 * k, tune, .13, -.2, .5, -12)
+            s.tune("strings", 8 * k, tune, .1, .3, .5, 0)
+        else:
+            s.tune("ah" if k % 2 == 0 else "horn", 8 * k, tune, .15, 0, .65, 0 if k % 2 == 0 else -12)
+            if k > 1:
+                s.tune("glass", 8 * k, tune, .1, .3, .6, 12)
+    return s.finish(-19 if not battle else -17, 3., .6, 5200)
+
+
+# ── Księżycowe Elfy: nokturn na harfę, flet i szkło ──────────────────────
+def moon(battle):
+    A = "E B C#m A E G#m A B".split()
+    B = "C#m G#m A E F#m C#m A B".split()
+    a = line("B4:1 E5:.5 G#5:1.5 | F#5:2 D#5:1 | E5:1 G#5:.5 B5:1.5 | A5:2 E5:1 | G#5:1 F#5:.5 E5:1.5 | D#5:2 B4:1 | C#5:1 E5:.5 A5:1.5 | F#5:3")
+    b = line("G#5:1.5 E5:1.5 | D#5:1 F#5:.5 B5:1.5 | C#6:1.5 A5:1.5 | B5:2 G#5:1 | A5:1 F#5:.5 C#5:1.5 | E5:1.5 G#5:1.5 | A5:1 G#5:.5 E5:1.5 | F#5:2 D#5:1")
+    s = Song("ksiezyc", 88, 3, 48)
+    for k, (harm, tune) in enumerate([(A, a), (A, a), (B, b), (A, a), (B, b), (A, a)]):
+        for i, ch in enumerate(harm):
+            at = 3 * (8 * k + i)
+            root = bass(ch, 40)
+            t4 = tones(ch, 56, 5)
+            for j, q in enumerate((0, 2, 3, 4, 3, 2)):
+                s.play("harp", at + j / 2, t4[q], .5, (.17 if j == 0 else .12) * (1 if not battle else .8), -.35, .5)
+            if not battle:
+                s.play("low", at, root, 3, .32, 0, .35)
+                for q in t4[1:4]:
+                    s.play("pad", at, q, 3, .045, .2, .7)
+                if i % 2:
+                    s.play("glass", at + 2, t4[4] + 12, 1, .08, .6, .8)
+            else:
+                for j, v, f in ((0, .75, 54), (1.5, .45, 62), (2, .3, 74), (2.5, .35, 70)):
+                    s.hit("taiko", at + j, v, f, .5, 0, .3)
+                for j in range(6):
+                    s.play("shortlow", at + j / 2, root, .5, .27 if j % 3 == 0 else .15, -.2, .25)
+                    s.play("short", at + j / 2, t4[(1, 2, 3, 4, 3, 2)[j]] + 12, .5, .15 if j % 3 == 0 else .1, .35, .35)
+                s.hit("snare", at + 1, .1, .13); s.hit("snare", at + 2.5, .12, .13)
+                for q in t4[:3]:
+                    s.play("oh", at, q, 3, .06, 0, .6)
+                if i % 8 == 0:
+                    s.hit("cymbal", at, .14, far=.7)
+        if not battle:
+            s.tune("flute" if k % 2 == 0 else "glass", 8 * k, tune, .16 if k % 2 == 0 else .2, .1, .6)
+            if k in (3, 4):
+                s.tune("uh", 8 * k, tune, .08, -.2, .8)
+        else:
+            s.tune("strings", 8 * k, tune, .15, .1, .5); s.tune("horn", 8 * k, tune, .12, -.2, .5, -12)
+            s.tune("glass", 8 * k, tune, .1, .3, .55, 12)
+    return s.finish(-19 if not battle else -17, 3.2, .65, 5200)
+
+
+SONGS = {"ludzie": humans, "grzyby": fungi, "kamienie": stones, "demony": demons, "nieumarli": undead, "bogoroby": makers,
+         "roj": swarm, "siec": net, "lowcy": hunters, "bezcielesni": bodiless, "paladyni": paladins, "ksiezyc": moon}
 
 
 def render(job):

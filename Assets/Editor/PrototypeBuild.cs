@@ -27,6 +27,11 @@ public static class PrototypeBuild
     // Ta sama wersja próbna na Windows. Własna nazwa daje jej własne zapisy, z dala od zwykłej gry.
     [MenuItem("Last Stand/Build Windows Bogorobów jako osobną grę")]
     public static void BuildMakersWindows() => Shots.Windows("Bogoroby",Path.GetFullPath("../Builds/Bogoroby/Windows/LastStand-Bogoroby.exe"),new[]{Trial},BuildOptions.None);
+    // Wersja próbna z dwunastoma rasami.
+    [MenuItem("Last Stand/Build APK dwunastu ras jako osobną grę")]
+    public static void BuildTwelve() => BuildApart("Rasy");
+    [MenuItem("Last Stand/Build Windows dwunastu ras jako osobną grę")]
+    public static void BuildTwelveWindows() => Shots.Windows("Rasy",Path.GetFullPath("../Builds/Rasy/Windows/LastStand-Rasy.exe"),new[]{Trial},BuildOptions.None);
     // Definicja, z którą wszystkie rasy są od razu dostępne.
     const string Trial="LASTSTAND_PROBA";
     // Osobna nazwa i identyfikator: taka gra instaluje się obok zwykłej i jej nie nadpisuje.
@@ -98,7 +103,7 @@ public static class PrototypeBuild
         Directory.CreateDirectory(folder);
         string packageName="LastStand-"+PlayerSettings.bundleVersion+(preview!=null?"-"+preview.ToLower():"")+".apk";
         var options = new BuildPlayerOptions { scenes=new[]{path},locationPathName=Path.GetFullPath(Path.Combine(folder,packageName)),target=BuildTarget.Android,targetGroup=BuildTargetGroup.Android,
-            extraScriptingDefines=preview=="Bogoroby"?new[]{Trial}:new string[0] };
+            extraScriptingDefines=(preview=="Bogoroby" || preview=="Rasy")?new[]{Trial}:new string[0] };
         var report = BuildPipeline.BuildPlayer(options);
         if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
     }

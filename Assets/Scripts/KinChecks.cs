@@ -114,6 +114,8 @@ public static partial class BattleChecks
     static void CheckHunters()
     {
         var b=Field(Race.Hunters,5);
+        Require(b,b.lodges[0].Points==Battle.TrophyStart && b.CanTrade(0,Trade.Bows),"Pierwsza wymiana od razu");
+        b.lodges[0].Points=0;
         float x=b.HomeX(0), z=b.HomeZ(0);
         b.Step(Dt);
         var keeper=b.lodges[0].Keeper;
@@ -139,19 +141,19 @@ public static partial class BattleChecks
         b.lodges[0].Points=Battle.KeeperPrice;
         Require(b,b.Wake(0) && b.lodges[0].Points==0 && b.lodges[0].Keeper!=null,"Wskrzeszenie za punkty");
         // Zwierzyna: nagroda albo wstyd.
-        b=Field(Race.Hunters,5);
+        b=Field(Race.Hunters,5); b.lodges[0].Points=0;
         var prey=Put(b,1,0,0); prey.stun=99;
         Require(b,b.MarkPrey(0,prey) && !b.CanMark(0,prey),"Wyznaczenie zwierzyny");
         prey.attacker=0; prey.incoming=9999; b.Step(Dt);
         Require(b,b.lodges[0].Points==b.MarkValue(0,prey) && b.lodges[0].Hunted==1 && b.MarkWait(0)>0,"Nagroda za zwierzynę");
-        b=Field(Race.Hunters,5);
+        b=Field(Race.Hunters,5); b.lodges[0].Points=0;
         prey=Put(b,1,0,0); prey.stun=999; b.MarkPrey(0,prey); hunter=Kind(b,0,1,1,x,z);
         for(int i=0;i<30*(Battle.MarkTime+1) && b.lodges[0].Escaped==0;i++) { prey.stun=9; hunter.stun=9; b.units.RemoveAll(u=>u!=prey && u!=hunter); b.Step(Dt); }
         Require(b,b.lodges[0].Escaped==1 && hunter.numb>0,"Ucieczka zwierzyny osłabia łowców");
         // Kat dobija rannych, a kruk sam zbiera trofea.
         int Blow(int hp) { var d=Field(Race.Hunters,2); var kat=Kind(d,0,2,2,0,0); var v=Put(d,1,1,0); v.stats=v.stats.Copy(); v.stats.maxHp=1000; v.hp=hp; v.stun=9; int was=v.hp; d.Step(Dt); return was-v.hp; }
         Require(b,Blow(300)>Blow(900)*3/2-1,"Kat dobija rannych");
-        b=Field(Race.Hunters,1);
+        b=Field(Race.Hunters,1); b.lodges[0].Points=0;
         b.trophies.Add(new Trophy { team=0,x=x+10,z=z,worth=3 });
         for(int i=0;i<30*8 && b.lodges[0].Points==0;i++) { b.units.RemoveAll(u=>u.team!=0 || !u.keeper); b.Step(Dt); }
         Require(b,b.lodges[0].Points==3 && b.lodges[0].Raven.Alive,"Kruk przynosi trofeum");
@@ -297,7 +299,7 @@ public static partial class BattleChecks
         // Przypływ.
         b=Field(Race.Moon,5);
         archer=Kind(b,0,1,1,b.HomeX(0),b.HomeZ(0)); archer.moonMax=30; archer.stun=9;
-        Require(b,b.Cast(0,0,Spell.Heal) && archer.moon==10,"Przypływ oddaje manę");
+        Require(b,b.Cast(0,0,Spell.Heal) && archer.moon==Battle.TideMana,"Przypływ oddaje manę");
         // Nalia oddaje manę trzem, a Irian przeszywa czterech od razu.
         b=Field(Race.Moon,2,900); b.Summon(0,1);
         var hero=b.heroes[0].Body; hero.x=0; hero.z=0; foe=Put(b,1,3,0,900000);

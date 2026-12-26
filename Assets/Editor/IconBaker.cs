@@ -97,6 +97,8 @@ public static class IconBaker
             for(int y=0;y<n;y++) for(int x=0;x<n;x++) if(px[y*n+x].a>8) { x0=Mathf.Min(x0,x); x1=Mathf.Max(x1,x); y0=Mathf.Min(y0,y); y1=Mathf.Max(y1,y); }
             Object.DestroyImmediate(shot);
             if(x1<0) throw new System.Exception("Pusta ikona "+name);
+            // Model w ruchu wystaje poza siatkę spoczynkową: szerszy kadr i pomiar od nowa.
+            if((x0==0 || y0==0 || x1==n-1 || y1==n-1) && size<12) { size*=1.5f; pass=-1; continue; }
             float unit=2*size/n;
             center+=cam.transform.right*(((x0+x1+1)*.5f-n*.5f)*unit)+cam.transform.up*(((y0+y1+1)*.5f-n*.5f)*unit);
             size=Mathf.Max(x1-x0+1,y1-y0+1)*unit*.5f*(N>400?1.35f:1.06f);

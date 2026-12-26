@@ -22,7 +22,7 @@ public partial class Fighter
 // The Net: a mind of wires took over people. They heal, their machines do not, but up to three machines can become one.
 public partial class Battle
 {
-    public const int MergeLimit=3, MergeRest=20, MergeRestWelding=10, MergeRepair=40, LinkStep=8, ColossusSiege=60, FuseShare=60, FuseLimit=2, HumanHeal=2, LinkFury=12;
+    public const int MergeLimit=3, MergeRest=20, MergeRestWelding=10, MergeRepair=40, LinkStep=8, ColossusSiege=60, FuseShare=80, FuseLimit=2, HumanHeal=2, LinkFury=12;
     public const float MergeRadius=3.6f, FuseRadius=4.5f, LinkRadius=4;
     public readonly Welder[] welders=new Welder[4];
     void ResetNet()

@@ -251,7 +251,7 @@ public sealed partial class Battlefield
         return new[]{ .8f,.92f,1.04f,1.18f }[step]*(1+(step==0?.05f:step==1?.025f:0)*Mathf.Sin(clock*17+f.id*2.1f));
     }
     // Ujemna liczba gasi świecenie elfa. Oczy, runy i broń ciemnieją płynnie, a nie skokiem.
-    float Glow(Fighter f,View v,float frame)
+    float Shine(Fighter f,View v,float frame)
     {
         if(f.race!=Race.Moon) return 0;
         float want=f.moonMax==0?1:f.Glow;

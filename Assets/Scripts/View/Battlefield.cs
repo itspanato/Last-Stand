@@ -616,7 +616,7 @@ public sealed partial class Battlefield
             // Dzwonnik wstaje z martwych: najpierw klęczy, potem się prostuje.
             float kneel=f.rising>0?Mathf.Clamp01(f.rising/Battle.RiseTime*1.6f):0;
             if(f.parts!=null) Marching(b,f,pos,v.yaw,pose,Mathf.Clamp01(f.hit*.12f),right,up);
-            else stage.Draw(m,Matrix4x4.TRS(pos,Quaternion.Euler(0,v.yaw,0)*Quaternion.Euler(-22*kneel,0,0),new Vector3(body,body*(1-.3f*kneel),body)),f.wild?4:f.team,Mathf.Clamp(pose,0,m.frames-1),Mathf.Clamp01(f.hit*(f.beast?.12f:.5f)+.55f*f.glare),Glow(f,v,frame));
+            else stage.Draw(m,Matrix4x4.TRS(pos,Quaternion.Euler(0,v.yaw,0)*Quaternion.Euler(-22*kneel,0,0),new Vector3(body,body*(1-.3f*kneel),body)),f.wild?4:f.team,Mathf.Clamp(pose,0,m.frames-1),Mathf.Clamp01(f.hit*(f.beast?.12f:.5f)+.55f*f.glare),Shine(f,v,frame));
             if(f.parts==null) stage.Shadow(pos.x,pos.z,f.beast?1.65f:flying?.75f:hero?.62f:f.Knight?.7f:f.colossus?.8f:big?.5f:f.sprout?.28f:.38f);
             pos.y=0;
 

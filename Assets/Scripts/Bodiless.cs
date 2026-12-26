@@ -191,7 +191,7 @@ public partial class Battle
     public int DrainWait(int t) => Math.Max(0,(abysses[t].drainReady-ticks+29)/30);
     int Bestias(int t) { int n=0; foreach(var u in units) if(u.team==t && u.Is(Race.Bodiless,7)) n++; foreach(var u in newborn) if(u.team==t && u.Is(Race.Bodiless,7)) n++; return n; }
     public int BestiaMost(int t) => BestiaLimit+(Has(t,Perk.BeastHerd) ? 3 : 0);
-    public int DreamPrice(int t,Nightmare dream) => dreamCost[(int)dream]*(Has(t,Perk.LongDream) ? 65 : 100)/100;
+    public int DreamPrice(int t,Nightmare dream) => dreamCost[(int)dream]*(Has(t,Perk.LongDream) ? 65 : dream==Nightmare.Beast && Has(t,Perk.BeastHerd) ? 70 : 100)/100;
     public int DreamWait(int t,Nightmare dream) => Math.Max(0,(abysses[t].ready[(int)dream]-ticks+29)/30);
     IEnumerable<Fighter> OnRoad(int t,int l)
     {

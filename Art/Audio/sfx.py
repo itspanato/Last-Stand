@@ -386,6 +386,127 @@ def god_rises(s):
     return tail(lay(4.2, (0, creak, .3), (.9, drum(40, 1.3, 2.4, 1.3, seed=s), 1.5), (1.7, drum(38, 1.4, 2.4, 1.3, seed=s + 1), 1.6), *[(.9 + .16 * i, bell(midi_hz(n), 2.8, .85, s + i), .3) for i, n in enumerate(["D3", "A3", "D4", "F#4", "A4"])], (.9, choir(midi_hz("D3"), 2.2, "a", 6, .3, 1., s), .4), (.9, choir(midi_hz("A3"), 2.2, "a", 6, .3, 1., s + 1), .3)), 2.4, .5)
 
 
+# ── Rój: ślina, chityna i kwaśny deszcz ───────────────────────────────────
+def cast_swarm(s):
+    f = 300 + 90 * rng(s).random()
+    wet = [(.02 + .03 * i, glide(.05, lambda u, i=i: (f + 130 * i) * (1.5 - .8 * u)) * np.hanning(secs(.05)), .4) for i in range(3)]
+    return lay(.34, (0, sweep(noise(.2, s), lambda u: 2600 - 1700 * u, .5) * np.hanning(secs(.2)), .9), *wet)
+
+
+def hit_swarm(s):
+    sizzle = high(noise(.36, s), 3200) * decay(secs(.36), .32, .01)
+    return lay(.45, (0, wood(420 + 160 * rng(s).random(), .05, s), .7), (.012, wood(690, .04, s + 1), .4), (.02, sizzle, .3), (0, drum(140, .1, 1.7, .3, seed=s), .5))
+
+
+def ward_swarm(s):
+    # Kwaśny deszcz: bzyczenie roju, ciężkie krople i syk.
+    g = rng(s)
+    n = secs(3.)
+    u = np.arange(n) / n
+    buzz = sum(np.tanh(3 * np.sin(TAU * np.cumsum(q * (1 + .06 * np.sin(TAU * w * u))) / SR)) for q, w in ((151, 11), (163, 7), (211, 13))) * np.hanning(n)
+    drops = [(.3 + 2.2 * g.random(), glide(.07, lambda u, q=350 + 600 * g.random(): q * (1.6 - .9 * u)) * np.hanning(secs(.07)), .4) for i in range(40)]
+    return tail(lay(3.2, (0, band(buzz, 700, 900), .16), (.2, high(noise(2.7, s), 2800) * np.hanning(secs(2.7)), .22), *drops, (0, drum(60, .6, 1.9, .6, seed=s), .9)), .9, .3)
+
+
+# ── Sieć: impulsy, przekaźniki i trafo ────────────────────────────────────
+def cast_net(s):
+    f = 900 + 300 * rng(s).random()
+    zap = np.sign(np.sin(TAU * np.cumsum(np.linspace(f * 2.4, f * .5, secs(.13))) / SR)) * decay(secs(.13), .12, .002)
+    return tail(lay(.3, (0, low(zap, 5200), .4), (0, wood(1500, .03, s), .5)), .3, .15)
+
+
+def hit_net(s):
+    n = secs(.22)
+    fizz = np.sign(np.sin(TAU * 120 * np.arange(n) / SR)) * noise(.22, s)[:n] * decay(n, .2, .002)
+    return tail(lay(.35, (0, high(fizz, 1200), .6), (0, metal(1100, .15, s, 8, 2.3), .4), (0, drum(130, .1, 1.6, .4, seed=s), .6)), .3, .15)
+
+
+def ward_net(s):
+    # Impuls: ładowanie, uderzenie i gasnący przydźwięk.
+    n = secs(.7)
+    u = np.arange(n) / n
+    rise = np.tanh(3 * np.sin(TAU * np.cumsum(90 + 1500 * u ** 3) / SR)) * u ** 1.5
+    hum = np.tanh(4 * np.sin(TAU * 100 * np.arange(secs(1.6)) / SR)) * decay(secs(1.6), 1.4, .004)
+    crack = np.tanh(5 * sweep(noise(.6, s), lambda v: 6500 * (1 - v) ** 3 + 300, 1.2) * decay(secs(.6), .35, .001))
+    beeps = [(1. + .13 * i, bar(1900 + 240 * (i * 3 % 5), .1, "glass", s + i), .22) for i in range(7)]
+    return tail(lay(2.7, (0, low(rise, 4200), .32), (.68, drum(42, 1.1, 2.5, 1.3, seed=s), 1.5), (.68, crack, .9), (.7, band(hum, 500, 900), .35), *beeps), 1.2, .35)
+
+
+# ── Łowcy Głów: kość, cięciwa, puszcza o zmierzchu ────────────────────────
+def cast_hunt(s):
+    f = 330 + 60 * rng(s).random()
+    return tail(lay(.5, (0, flute(f, .3, .03, .12, .5, 20, s, glide=-2.), .5), (.0, wood(760, .06, s), .5)), .8, .4)
+
+
+def hit_hunt(s):
+    return tail(lay(.4, (0, wood(900 + 300 * rng(s).random(), .06, s), .8), (.015, wood(1350, .05, s + 1), .5), (0, stone(500, .08, s, .3), .5), (0, drum(120, .12, 1.7, .4, seed=s), .5)), .5, .25)
+
+
+def ward_hunt(s):
+    # Gniew kniei: trzeszczące korzenie, łopot kruków i odległy róg.
+    g = rng(s)
+    creak = np.tanh(3 * glide(1.7, lambda u: 70 + 50 * u + 18 * np.sin(TAU * 9 * u) + 8 * np.sin(TAU * 23 * u))) * np.hanning(secs(1.7))
+    cracks = [(1.8 * g.random(), wood(260 + 700 * g.random(), .07, s + i), .45) for i in range(26)]
+    wings_ = [(.5 + .09 * i, sweep(noise(.09, s + i), lambda u: 500 + 700 * u, .8) * np.hanning(secs(.09)), .4) for i in range(9)]
+    return tail(lay(3., (0, creak, .3), *cracks, *wings_, (.15, brass(midi_hz("E3"), 1.5, .6, .2, .5, s), .5), (.6, flute(midi_hz("B4"), 1.4, .1, .4, .4, 24, s, glide=-1.), .3), (0, drum(48, 1., 2., .8, seed=s), 1.1)), 1.8, .45)
+
+
+# ── Bezcieleśni: szepty i odwrócone dźwięki ───────────────────────────────
+def cast_void(s):
+    x = sweep(noise(.42, s), lambda u: 1700 + 900 * np.sin(TAU * 3 * u + s), .25) * np.linspace(0, 1, secs(.42)) ** 2
+    return tail(lay(.55, (0, x, .9), (.36, glide(.12, lambda u: 260 - 120 * u) * decay(secs(.12), .12, .002), .5)), 1., .5)
+
+
+def hit_void(s):
+    v = glide(.4, lambda u: 210 + 330 * u ** 2) * decay(secs(.4), .35, .004)
+    return tail(lay(.5, (0, v, .5), (0, sweep(noise(.3, s), lambda u: 600 + 1500 * u, .3) * decay(secs(.3), .3, .004), .7), (0, drum(80, .2, 2.1, .4, seed=s), .8)), .9, .45)
+
+
+def ward_void(s):
+    # Szept Otchłani: głosy narastają od tyłu, a akord rozjeżdża się w dół.
+    g = rng(s)
+    parts = []
+    for i in range(16):
+        w = sweep(noise(.3, s + i), lambda u, q=900 + 2200 * g.random(): q * (1 + .4 * np.sin(TAU * 2 * u + i)), .22) * np.hanning(secs(.3)) ** .8
+        parts.append((2.4 * g.random(), w, .45))
+    slide_ = [(0, glide(3., lambda u, q=q: midi_hz(q) * (1 - .12 * u)) * np.hanning(secs(3.)), .13) for q in ("C3", "F#3", "B3", "E4")]
+    return tail(lay(3.4, *parts, *slide_, (.1, choir(midi_hz("C3"), 2.6, "u", 6, .9, 1.2, s, .15), .5), (.2, choir(midi_hz("F#3"), 2.4, "u", 6, .9, 1.1, s + 1, .15), .35), (0, drum(36, 1.5, 2.6, .8, seed=s), 1.2)), 2.8, .55)
+
+
+# ── Paladyni Świtu: dzwony, chór i światło ────────────────────────────────
+def cast_dawn(s):
+    f = midi_hz("A5") * (1 + .04 * rng(s).random())
+    return tail(lay(.6, (0, bar(f, .4, "glass", s), .4), (.03, bar(f * 1.5, .35, "glass", s + 1), .3), (0, sweep(noise(.25, s), lambda u: 2000 + 3500 * u, .5) * np.hanning(secs(.25)), .4)), .8, .4)
+
+
+def hit_dawn(s):
+    return tail(lay(.5, (0, metal(2100 + 300 * rng(s).random(), .3, s, 9, 1.9), .4), (0, drum(120, .14, 1.7, .5, seed=s), .8), (.01, bar(midi_hz("D6"), .4, "glass", s), .3)), .6, .3)
+
+
+def ward_dawn(s):
+    # Jutrznia: dzwon świtu i jasny chór.
+    chords = [(.1 + .12 * i, choir(midi_hz(n), 2.2, "a", 6, .35, .9, s + i), .34) for i, n in enumerate(["D4", "F#4", "A4", "D5"])]
+    sparkle = [(.3 + .11 * i, bar(midi_hz(n), 1., "glass", s + i), .16) for i, n in enumerate(["D6", "F#6", "A6", "D7", "A6", "F#6", "A6", "D7"])]
+    return tail(lay(3.3, (0, bell(midi_hz("D4"), 3.2, 1., s), .5), (.0, bell(midi_hz("A4"), 2.6, 1., s + 1), .25), *chords, *sparkle, (0, drum(55, .8, 1.8, .6, seed=s), .8)), 2.2, .5)
+
+
+# ── Księżycowe Elfy: harfa, szkło i srebro ────────────────────────────────
+def cast_moon(s):
+    f = midi_hz("E5") * (1 + .05 * rng(s).random())
+    return tail(lay(.7, *[(.028 * i, pluck(f * r, .5, .8, .6, .3, s + i, .25), .4) for i, r in enumerate((1, 1.25, 1.5))], (0, glide(.3, lambda u: f * (2 + u)) * np.hanning(secs(.3)), .1)), 1., .5)
+
+
+def hit_moon(s):
+    return tail(lay(.55, (0, bar(midi_hz("B5") * (1 + .05 * rng(s).random()), .5, "glass", s), .45), (.02, bar(midi_hz("F#6"), .4, "glass", s + 1), .3), (0, stone(1500, .06, s, .1), .4), (0, drum(140, .1, 1.6, .3, seed=s), .5)), .9, .4)
+
+
+def ward_moon(s):
+    # Pełnia nad wieżą: glissando harfy, szklane harmonie i cichy chór.
+    harp = [(.06 * i, pluck(midi_hz(n), 1.8, .8, 2., .3, s + i, .25), .4) for i, n in enumerate(["E3", "B3", "E4", "F#4", "G#4", "B4", "E5", "F#5", "G#5", "B5", "E6"])]
+    glassy = [(.7 + .3 * i, bar(midi_hz(n), 1.8, "glass", s + i), .24) for i, n in enumerate(["B5", "E6", "D#6", "G#5", "B5"])]
+    return tail(lay(3.5, *harp, *glassy, (.3, choir(midi_hz("E4"), 2.4, "u", 6, .6, 1.1, s, .06), .36), (.3, choir(midi_hz("B4"), 2.4, "u", 6, .6, 1.1, s + 1, .06), .26)), 2.8, .55)
+
+
 # nazwa: (funkcja, liczba wariantów, głośność LUFS)
 RECIPES = {
     "klik": (click, 1, -24), "panel": (panel, 1, -26), "zakup": (buy, 1, -21), "brak": (deny, 1, -23), "perk": (perk, 1, -19), "zloto": (coin, 1, -20),
@@ -402,6 +523,12 @@ RECIPES = {
     "zwyciestwo": (victory, 1, -15), "porazka": (defeat, 1, -17),
     "czar-bogoroby": (cast_rivet, 2, -26), "traf-bogoroby": (hit_rivet, 2, -25), "zaklecie-bogoroby": (ward_makers, 1, -16),
     "czesc": (part_done, 1, -21), "prototyp-pada": (idol_down, 1, -17), "bog": (god_rises, 1, -15),
+    "czar-roj": (cast_swarm, 2, -25), "traf-roj": (hit_swarm, 2, -24), "zaklecie-roj": (ward_swarm, 1, -17),
+    "czar-siec": (cast_net, 2, -26), "traf-siec": (hit_net, 2, -25), "zaklecie-siec": (ward_net, 1, -16),
+    "czar-lowcy": (cast_hunt, 2, -25), "traf-lowcy": (hit_hunt, 2, -24), "zaklecie-lowcy": (ward_hunt, 1, -16),
+    "czar-bezcielesni": (cast_void, 2, -26), "traf-bezcielesni": (hit_void, 2, -24), "zaklecie-bezcielesni": (ward_void, 1, -16),
+    "czar-paladyni": (cast_dawn, 2, -25), "traf-paladyni": (hit_dawn, 2, -24), "zaklecie-paladyni": (ward_dawn, 1, -16),
+    "czar-ksiezyc": (cast_moon, 2, -25), "traf-ksiezyc": (hit_moon, 2, -25), "zaklecie-ksiezyc": (ward_moon, 1, -16),
 }
 
 

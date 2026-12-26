@@ -22,10 +22,10 @@ public sealed class Hive
 public partial class Battle
 {
     static readonly int[] breedPrice={ 18,20,44,42,56 };
-    public const int BreedStep=20, PlentyStep=12, GeneAttack=10, GeneHealth=10, GeneHaste=8;
-    public const float BreedCalm=8, PlentyCalm=5, SlimeStart=10, SlimeLimit=20, SlimePace=.22f;
-    public const int SlimeHeal=2, SlimeHaste=14, InstinctShare=60, DoomBrood=4;
-    static readonly int[] geneKills={ 20,55,110,180,270 };
+    public const int BreedStep=20, PlentyStep=10, PlentyPrice=85, GeneAttack=10, GeneHealth=10, GeneHaste=8;
+    public const float BreedCalm=8, PlentyCalm=5, SlimeStart=13, SlimeLimit=20, SlimePace=.22f;
+    public const int SlimeHeal=2, SlimeHaste=14, InstinctShare=50, InstinctFirst=1, DoomBrood=4;
+    static readonly int[] geneKills={ 25,90,200,380,650 };
 
     public readonly Hive[] hives=new Hive[4];
     public bool Swarming(int t) => Is(t,Race.Swarm);
@@ -39,7 +39,7 @@ public partial class Battle
     }
 
     // ── Buying monsters ─────────────────────────────────────────────────
-    public int BreedPrice(int t,int kind) => breedPrice[kind]*(100+(Has(t,Perk.Plenty) ? PlentyStep : BreedStep)*hives[t].surge[kind])/100;
+    public int BreedPrice(int t,int kind) => breedPrice[kind]*(Has(t,Perk.Plenty) ? PlentyPrice : 100)*(100+(Has(t,Perk.Plenty) ? PlentyStep : BreedStep)*hives[t].surge[kind])/10000;
     public bool CanBreed(int t,int kind,int l)
     {
         if(economies==null || Ended || t<0 || t>=Sides || hives[t]==null || hp[t]<=0 || kind<0 || kind>Griffin || l<0 || l>=Lanes) return false;
@@ -84,7 +84,7 @@ public partial class Battle
     public int GeneGoal(int t)
     {
         int n=hives[t].Taken;
-        return n>=geneKills.Length ? 0 : geneKills[n]*(Has(t,Perk.Instinct) ? InstinctShare : 100)/100;
+        return n>=geneKills.Length ? 0 : n==0 && Has(t,Perk.Instinct) ? InstinctFirst : geneKills[n]*(Has(t,Perk.Instinct) ? InstinctShare : 100)/100;
     }
     public bool CanMutate(int t) => t>=0 && t<Sides && hives[t]!=null && !Ended && hp[t]>0 && GeneGoal(t)>0 && hives[t].Kills>=GeneGoal(t);
     public bool Mutate(int t,Gene gene)
@@ -127,7 +127,7 @@ public partial class Battle
     {
         int tech=economies[t].Tech(Upgrade.Slime);
         bool living=Has(t,Perk.LivingSlime);
-        float pace=SlimePace*(1+.25f*tech)*(living ? 1.5f : 1), x=HomeX(t), z=HomeZ(t);
+        float pace=SlimePace*(1+.25f*tech)*(living ? 2 : 1), x=HomeX(t), z=HomeZ(t);
         for(int l=0;l<Lanes;l++)
         {
             // Own soldiers near the edge push the slime forward, enemies on it push it back.

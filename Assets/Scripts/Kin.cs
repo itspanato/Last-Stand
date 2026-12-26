@@ -91,7 +91,7 @@ public static class Kin
         // The Headhunters: few and fragile, but quick and far-reaching.
         new[]{ S("Tropiciel",118,16,2.6f,.85f,1), S("Łucznik",70,15,1.95f,1.15f,7,14), S("Kat",290,32,1.85f,1.35f,1.2f),
             S("Zaklinacz",60,29,1.85f,2.2f,5.4f,7,1.5f), S("Nocny Łowca",205,31,2.8f,1.25f,1.4f,0,0,true), S("Pan Łowów",420,31,2.2f,1,5.6f,14,.5f),
-            S("Cichy strzelec",78,26,1.95f,1.7f,8.2f,18), S("Wilczy jeździec",165,20,3.1f,.9f,1.1f), S("Strażnik kniei",1000,38,2.2f,1.3f,1.7f,0,1.4f,false,2) },
+            S("Cichy strzelec",74,23,1.95f,1.7f,7.8f,18), S("Wilczy jeździec",165,20,3.1f,.9f,1.1f), S("Strażnik kniei",900,36,2.2f,1.3f,1.7f,0,1.4f,false,2) },
         // The Bodiless in full body. The stage of manifestation scales health and attack.
         new[]{ S("Łaknący",112,15,2,.9f,1), S("Szepczący",72,13,1.85f,1.15f,5.8f,11), S("Bezkształtny",330,27,1.6f,1.5f,1.3f),
             S("Śniący",60,29,1.8f,2.2f,5,7,1.6f), S("Płaszcznik",215,29,2.5f,1.35f,1.6f,0,0,true), S("Prastary z Pustki",900,38,0,1.6f,8,12,1.2f),
@@ -103,12 +103,15 @@ public static class Kin
         new[]{ S("Strażnik Księżyca",118,14,2,.9f,1.1f), S("Łuczniczka",66,10,1.95f,1.1f,6.2f,14), S("Rycerz Półksiężyca",300,26,1.7f,1.45f,1.7f),
             S("Tkaczka Gwiazd",58,28,1.8f,2.1f,5.4f,9,.8f), S("Srebrna Sowa",215,28,2.6f,1.3f,1.4f,0,0,true), S("Nalia",380,17,1.9f,1.1f,5.4f,12) },
     };
+    // Health and attack of the soldiers in percent, found by playing thousands of matches against all other races.
+    // Heroes, castles and barracks keep their own numbers.
+    static readonly int[] strength={ 100,87,85,91,117,108 };
     // Called once by UnitStats.Defaults. Unused places keep an empty profile, so numbers never move.
     public static UnitStats[] Extend(UnitStats[] old)
     {
         var all=new List<UnitStats>(old);
-        foreach(var race in bodies)
-            for(int i=0;i<Block;i++) all.Add(i<race.Length ? race[i].Copy() : new UnitStats { label="–",maxHp=1,attackInterval=1,range=1,detection=1 });
+        for(int r=0;r<bodies.Length;r++)
+            for(int i=0;i<Block;i++) all.Add(i<bodies[r].Length ? i==HeroForm ? bodies[r][i].Copy() : bodies[r][i].Scaled(strength[r],strength[r]) : new UnitStats { label="–",maxHp=1,attackInterval=1,range=1,detection=1 });
         return all.ToArray();
     }
     public static readonly int[] growHp={ 150,105,100,215,155,95 }, growDamage={ 8,8,9,9,8,6 };
@@ -166,7 +169,7 @@ public partial class Battle
     int NewFootmen(int t)
     {
         int more=Kin.ArtOf(races[t],0,economies[t].Skill(0))==Kin.Art.More ? 1 : 0;
-        return (races[t]==Race.Hunters ? 2 : races[t]==Race.Bodiless ? 4 : 3)+more+(magic[t].Has(Perk.LongRank) ? 1 : 0);
+        return (races[t]==Race.Hunters ? 2 : races[t]==Race.Bodiless || races[t]==Race.Swarm ? 4 : 3)+more+(magic[t].Has(Perk.LongRank) ? 1 : 0);
     }
     int Archers(int t) => races[t]==Race.Swarm ? 1 : 2;
 

@@ -20,7 +20,7 @@ static class Program
         Parallel.For(0,jobs.Length,new ParallelOptions { MaxDegreeOfParallelism=Math.Max(1,Environment.ProcessorCount-4) },i=>
         {
             var (m,k)=jobs[i]; var mission=Campaign.Missions[m];
-            var r=race[i]=only>=0 ? (Race)only : Races.All[k%5];
+            var r=race[i]=only>=0 ? (Race)only : Races.All[k%Races.All.Length];
             // Bez podanego poziomu gracz ma tyle ulepszeń, na ile zwykle go stać po drodze.
             var s=new Campaign.Save { clock=60*clock };
             if(level>=0) s.levels=Campaign.Upgrades.Select(u=>Math.Min(level,u.costs.Length)).ToArray();
@@ -35,9 +35,9 @@ static class Program
                 }
             }
             var b=Campaign.Start(UnitStats.Defaults(),r,s,mission,Level.Medium);
-            int slot=new[]{ 1,2,3,4,6 }[k/5%5];
+            int slot=new[]{ 1,2,3,4,6 }[k/12%5];
             if(!b.Choose(0,Races.Pick(r,(Perk)slot))) throw new Exception("perk");
-            var me=new Commander(0,(Opening)(k/25%3),Level.Medium);
+            var me=new Commander(0,(Opening)(k/60%3),Level.Medium);
             for(int t=0;t<1800 && !b.Ended;t++) { b.Hands(0); me.Decide(b); b.Step(1); Campaign.Pass(r,s,mission,b,1); }
             won[i]=b.Ended && b.hp[0]>0; time[i]=b.elapsed; boss[i]=b.VillainTime>0 ? b.elapsed-b.VillainTime : 0;
         });

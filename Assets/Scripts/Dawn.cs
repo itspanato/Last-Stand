@@ -23,8 +23,8 @@ public partial class Fighter
 // The Paladins of Dawn live from the Flare, and the Moon Elves from mana that every soldier carries.
 public partial class Battle
 {
-    public const int FlareChance=25, FlareOath=50, FlareHeal=8, FlareStep=3, MiraHeal=24, SeverinVow=3, LongRankHealth=82, PrayerReach=3, MiraReach=6;
-    public const int MoonMana=30, WellStep=10, MoonCost=10, AstralDamage=10, VortexDamage=18, MirrorDamage=26, NewMoonArmor=2, NaliaMana=10, MoonClock=12, BeamTargets=4;
+    public const int FlareChance=25, FlareOath=50, FlareHeal=8, FlareStep=3, MiraHeal=24, SeverinVow=3, LongRankHealth=90, PrayerReach=3, MiraReach=6;
+    public const int MoonMana=30, WellStep=10, MoonCost=10, AstralDamage=10, VortexDamage=18, MirrorDamage=20, FullMoonMana=15, TideMana=20, NewMoonArmor=2, NaliaMana=10, MoonClock=12, BeamTargets=4;
     public const float VortexRadius=1.7f, MirrorRadius=1.8f, NaliaReach=6, StarReach=4, ChainReach=3.2f, BeamLength=9, BeamWidth=.8f, EclipseTime=8;
 
     // ── Paladins ────────────────────────────────────────────────────────
@@ -65,7 +65,7 @@ public partial class Battle
     }
 
     // ── Moon Elves ──────────────────────────────────────────────────────
-    public int MoonMost(int t) => MoonMana+WellStep*economies[t].Tech(Upgrade.Well)+(Has(t,Perk.FullMoon) ? WellStep : 0);
+    public int MoonMost(int t) => MoonMana+WellStep*economies[t].Tech(Upgrade.Well)+(Has(t,Perk.FullMoon) ? FullMoonMana : 0);
     void Fill(Fighter u)
     {
         if(u.kind==Hero.Kind) { u.beam=ticks+(u.patron ? 0 : 30*MoonClock); return; }
