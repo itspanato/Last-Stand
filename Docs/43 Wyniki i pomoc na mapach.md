@@ -25,7 +25,7 @@ Pojedynki, swobodne testy, samouczek i kampania się nie liczą. W zapisie nie m
 
 1. Zbierz plik: w grze Wyniki, „Kopiuj dane”, albo z symulatora.
 2. `dotnet run -c Release --project Tools/Wyniki -- plik.jsonl` pokaże tabelę i wypisze gotową linię dla rasy, która tego potrzebuje. Można podać kilka plików, `wersja=` i `poziom=`.
-3. Wklej linię do listy w `MapAids.cs`. `gold=50` to połowa złota więcej, `gold=100` dwa razy więcej i to jest największa pomoc.
+3. Wklej linię do listy w `MapAids.cs`. `gold=25` to o jedną czwartą złota więcej, `gold=100` dwa razy więcej i to jest największa pomoc. Zaczynaj od 25.
 4. Sprawdź w symulatorze i zbieraj dalej.
 
 Program tylko podpowiada, a pomoc zawsze wpisuje człowiek. Dostaje ją każdy, kto gra tą rasą na tej mapie, także komputer. Gracz widzi ją przy wyborze rasy i w tabeli wyników.
@@ -37,7 +37,26 @@ Symulator:
 
 ## Wyniki symulacji
 
-@@WYNIKI@@
+Komputer przeciw komputerowi, poziom zaawansowany, 400 meczów na mapę, ziarno 2612, lista pomocy pusta. Równy wynik to 25%, błąd ok. ±5 punktów.
+
+| Mapa | Ludzie | Grzyby | Kamienie | Demony | Nieumarli |
+|---|---|---|---|---|---|
+| Rozdroże | 17% | 26% | 26% | 25% | 32% |
+| Zalane bagna | 22% | 23% | 27% | 24% | 29% |
+| Przełęcz lawin | 20% | 23% | 25% | 27% | 30% |
+| Stara kopalnia | 28% | 21% | 30% | 21% | 26% |
+| Pustynia | 24% | 24% | 26% | 24% | 26% |
+| Wulkan | 26% | 25% | 29% | 20% | 26% |
+
+Nikt nie wypada tragicznie, więc **lista pomocy jest na razie pusta**. Najsłabsi są ludzie na Rozdrożu, dlatego na nich sprawdziłem siłę pomocy (po 400 meczów, to samo ziarno):
+
+| Złoto na start | Ludzie na Rozdrożu |
+|---|---|
+| zwykłe 150 | 17% |
+| +50% (75) | 28% |
+| +100% (150) | 35% |
+
+Złoto działa mocno: dwa razy więcej robi z najsłabszej rasy najsilniejszą. Dlatego `Tools/Wyniki` podpowiada kroki po 25%.
 
 ## Pliki
 

@@ -35,6 +35,8 @@ static class Program
         Report("Mecze samych komputerów",chosen.Where(m=>!Human(m)).ToList());
         return 0;
     }
+    // Próby pokazały, że 50% złota to już ok. 10 punktów procentowych wygranych, więc krok jest mniejszy.
+    const int Step=25;
     static string P(double x) => (100*x).ToString("0")+"%";
     static void Report(string title,List<Scores.Match> matches)
     {
@@ -65,7 +67,7 @@ static class Program
             var x=t.Of(land,r);
             int now=MapAids.Of(land,r)?.gold ?? 0;
             Console.WriteLine($"Pomoc: {r} na {land}, {P(x.Rate)} wygranych (prawdziwa szansa {P(x.Low)}–{P(x.High)}, średnia mapy {P(t.Map(land).Rate)}). "+
-                (now>=MapAids.MaxGold ? "Ma już największą pomoc, trzeba zmienić rasę albo mapę." : $"Teraz +{now}% złota na start, spróbuj +{Math.Min(MapAids.MaxGold,now+50)}%: new MapAid {{ land=Land.{land},race=Race.{r},gold={Math.Min(MapAids.MaxGold,now+50)} }},"));
+                (now>=MapAids.MaxGold ? "Ma już największą pomoc, trzeba zmienić rasę albo mapę." : $"Teraz +{now}% złota na start, spróbuj +{Math.Min(MapAids.MaxGold,now+Step)}%: new MapAid {{ land=Land.{land},race=Race.{r},gold={Math.Min(MapAids.MaxGold,now+Step)} }},"));
         }
         if(calm) Console.WriteLine("Żadna rasa nie wypada tragicznie na mapie, na której ma dość gier.");
     }
