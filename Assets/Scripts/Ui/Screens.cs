@@ -30,7 +30,7 @@ public sealed partial class BattleHud
         if(Skin.Key(Skin.At(x,198,330,78),Skin.Green,out var face,20)) { Lands=true; return; }
         Skin.Icon(Skin.In(face,8,3,64,64),Folk.Of(g.Race).Castle(3)+"-0");
         Skin.Bold(Skin.In(face,78,5,240,38),"Graj",32,Skin.White);
-        Skin.Text(Skin.In(face,78,43,240,22),"4 strony, 6 map, 5 ras",15,Skin.Ink);
+        Skin.Text(Skin.In(face,78,43,240,22),$"4 strony, 6 map, {Races.Count} ras",15,Skin.Ink);
         GloryButton();
         if(Shop) return;
         TourButton();
@@ -67,13 +67,14 @@ public sealed partial class BattleHud
             bool on=b.races[0]==race, mine=Vault.Owns(race);
             // Zablokowana rasa prowadzi do sklepu.
             if(Skin.Key(tab,on?Skin.Green:mine?Skin.Sand:Skin.Grey,out var face) && !on) { if(mine) game.Pick(race); else OpenShop(); return; }
-            Skin.Icon(Skin.In(face,1,6,29,29),mine?Folk.Of(race).heroFace+"-0":"Klodka");
-            Skin.Text(Skin.In(face,31,0,58,42),Folk.Of(race).name,11.5f,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft,true);
+            // Dwanaście ras: na karcie mieści się twarz, a nazwę wybranej widać pod spodem.
+            Skin.Icon(Skin.In(face,2,1,39,39),Folk.Of(race).heroFace+"-0",1,!mine);
+            if(!mine) Skin.Icon(Skin.In(face,24,22,19,19),"Klodka");
         }
         if(!again && T.mission!=null) Skin.Bold(Skin.At(x+170,4,520,46),T.mission.name,22,Skin.White);
         var folk=Mine;
         if(!again && game.Teaching) Skin.Bold(Skin.At(x+160,4,546,46),"Perk to premia na całą bitwę",22,Skin.White);
-        Skin.Bold(Skin.At(x,53,836,22),!again && game.Teaching?"Na początek polecam kartę w złotej ramce, ale możesz wybrać inną.":again?"Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.":folk.motto+AidNote(),15,Skin.White);
+        Skin.Bold(Skin.At(x,53,836,22),!again && game.Teaching?"Na początek polecam kartę w złotej ramce, ale możesz wybrać inną.":again?"Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.":folk.name+": "+folk.motto+AidNote(),15,Skin.White);
         if(again) { if(Skin.Button(Skin.At(x+696,6,140,46),"Później",Skin.Sand)) { EndSecond(); return; } }
         else if(Skin.Button(Skin.At(x+716,8,120,44),T.mission!=null?"Mapa":"Menu",Skin.Sand)) { game.Menu(); return; }
         for(int i=0;i<6;i++)

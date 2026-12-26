@@ -23,6 +23,18 @@ PAL=dict(
  Gothic='3f465a 737d94 aab3c4',GothicB='333a4c 5d677d 8e98ac',Roof='232c3b 3d4a60 5f6f88',Bone='a5946f e6dabb fffaea',Ghost='3fa596 a5f3dc f2fffb',Rot='4f5f48 87996f b8c99a',Shroud='2a2436 473f5a 6b6184',Grave='3d443c 4f574c 626b5d',GraveB='31382f 414a3f 525c4f',
  # Bogoroby
  Lath='8f5b30 cc9455 f0c88c',Copper='7d3a22 c46a38 f3a56a',Paper='cdb889 f3e6c0 fffbe9',Dust='a87a45 c4965c d8ae76',DustB='96693a b0834c c49a62',Verdi='2c6f63 4fae98 9be3cd',
+ # Rój
+ Chitin='3b1626 7a2b41 b8536a',ChitinB='26101f 4a1f38 7a3a58',Meat='8a3f3a c8705c f2ab8c',Amber='c25a12 ffa42e ffe28a',Slime='4a1d4f 7d3a80 b56cb4',Fang='a8926a ead9ae fffbe6',
+ # Sieć
+ Cable='15181c 2c3238 56616b',Iron='4a4644 7d7772 b3aca4',Rust='5e2a16 9c4c26 cf8049',Screen='12804a 3dffa0 e2fff0',Pale='94706a d3aea2 f0d3c6',Lead='33383d 545c63 828d96',
+ # Łowcy Głów
+ DarkBark='1c1524 3a2c46 5f4b70',DarkBarkB='150f1c 2a2034 473757',Dusk='5317a8 a44dff ecd0ff',Shade='281a44 4a3273 7655a6',Pelt='2f2830 554a55 877983',Ivory='8f8064 d9cba6 fff8e0',
+ # Bezcieleśni
+ Void='0d0920 1f1740 3a2e6e',VoidB='171030 34285f 5b4a96',Rift='a81460 ff4f9e ffd2e6',Soul='5a9fc0 bdeaff ffffff',Tentacle='1c3044 38587a 6b92b4',Gaze='c07a10 ffd23c fff7c0',
+ # Paladyni Świtu
+ Marble='bdb4a4 f3ede0 ffffff',MarbleB='9c917f d3c8b4 eee6d6',GlassR='a01f36 ef4a58 ffa9a0',GlassB='1c55ad 459af0 b4deff',GlassG='1d8a5a 48cf8a bdf6cf',Sun='f09018 ffd040 fff6b8',
+ # Księżycowe Elfy. Blask gaśnie w grze razem z maną.
+ Moonstone='a4aec4 e2e8f3 ffffff',MoonstoneB='7f8aa6 bcc6da e2eaf6',Silver='5b6c88 9fb2cc e6f1ff',Navy='131d45 24376f 4a65ac',NavyB='0f1736 1c2b59 385090',Blask='1668e8 38b4ff a6ecff',ElfSkin='6d6fa8 a5a6d6 d9daf6',Night='1a2a5e 2f4d95 5a86cf',
  # Lud Grzybni
  # Kamienny Krąg
  Basalt='2f3b52 56688a 8fa3c0',Slate='4a566c 5f6e86 77879e',Rune='1fb5c9 6ff2f2 e6ffff',

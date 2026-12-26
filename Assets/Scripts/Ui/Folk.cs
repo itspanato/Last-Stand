@@ -1,5 +1,5 @@
 // Wszystko, czym rasy różnią się na ekranie: nazwy, twarze i opisy. Zasady są w Battle i Fungi.
-public sealed class Folk
+public sealed partial class Folk
 {
     public string name, motto, hero, heroFace, finished, heroTip, ability, second, secondFace, secondTip;
     // Najmocniejsza faza każdego perka.
@@ -19,8 +19,15 @@ public sealed class Folk
         "Okruch","Miotacz","Glaz","Runiarz","Kometa","Serce-Kregu","Magnetyt","Dolmen","Rezonator","Gasiciel",
         "Chochlik","Podpalacz","Rogacz","Czarnoksieznik","Gargulec","Azar","Nerga","Przywolywacz","Demon-Portalu","Prastary",
         "Ghul","Kosciany-Lucznik","Plugawiec","Nekromanta","Zjawa","Dzwonnik","Wieczny-Straznik","Lisz","Kosciotrup","Kosciany-Olbrzym",
-        "Pomagier","Nitownik","Kociol","Kaznodzieja","Aniol","Matka-Nit","Fanatyk","Prototyp" };
-    public static Folk Of(Race race) => race==Race.Makers ? Makers : race==Race.Undead ? Undead : race==Race.Demons ? Demons : race==Race.Stones ? Stones : race==Race.Fungi ? Fungi : Humans;
+        "Pomagier","Nitownik","Kociol","Kaznodzieja","Aniol","Matka-Nit","Fanatyk","Prototyp",
+        // Nowsze rasy mają po dwanaście miejsc, puste zostają na później.
+        "Szczekacz","Plujka","Taranik","Kwasnica","Szaranczak","Matka-Roju","Skoczek","Kolczak","Rozpruwacz",null,null,null,
+        "Podlaczony","Nadajnik","Tlocznik","Miotacz-Sieci","Oko","Nadzorca","Blaszak","Automat","Kolos-Sieci",null,null,null,
+        "Tropiciel","Lucznik-Kniei","Kat","Zaklinacz","Nocny-Lowca","Pan-Lowow","Cichy-Strzelec","Wilczy-Jezdziec","Straznik-Kniei",null,null,null,
+        "Laknacy","Szepczacy","Bezksztaltny","Sniacy","Plaszcznik","Prastary-Z-Pustki","Marionetkarz","Bestia",null,null,null,null,
+        "Giermek","Oszczepniczka","Mlotnik","Kantorka","Witrazowy-Lew","Seweryn",null,null,null,null,null,"SiostraMira",
+        "Straznik-Ksiezyca","Luczniczka","Rycerz-Polksiezyca","Tkaczka","Srebrna-Sowa","Nalia",null,null,null,null,null,"Irian" };
+    public static Folk Of(Race race) => race==Race.Moon ? Moon : race==Race.Paladins ? Paladins : race==Race.Bodiless ? Bodiless : race==Race.Hunters ? Hunters : race==Race.Net ? Net : race==Race.Swarm ? Swarm : race==Race.Makers ? Makers : race==Race.Undead ? Undead : race==Race.Demons ? Demons : race==Race.Stones ? Stones : race==Race.Fungi ? Fungi : Humans;
     public static Folk Of(Battle b,int team) => Of(b.races[team]);
     public static string PerkName(Perk perk) => perk==Perk.None ? "—" : Of(Races.Of(perk)).perks[(int)Races.Slot(perk)-1];
 
@@ -32,6 +39,7 @@ public sealed class Folk
     // Perk zamienia jeden rodzaj wojska: 0 oznacza zwykły skład, dalej kolejne zamiany.
     int Change(Perk perk,int kind)
     {
+        if(Kin.New(Races.Of(perk))) { int form=Kin.Form(Races.Of(perk),kind,p=>p==perk); return form==kind ? 0 : form-Kin.HeroForm; }
         // Perki demonów zmieniają sposób gry. Jednostkę podmienia tylko Przywoływacz.
         if(Races.Of(perk)==Race.Demons) return perk==Perk.Summoner && kind==3 ? 1 : 0;
         if(Races.Of(perk)==Race.Undead) return perk==Perk.Wardens && kind==0 ? 1 : perk==Perk.Liches && kind==3 ? 2 : 0;
@@ -48,6 +56,8 @@ public sealed class Folk
     public (string icon,string name,string effect) Tech(Upgrade item,Magic perk)
     {
         bool fungi=this==Fungi;
+        var own=KinTech(item,perk);
+        if(own.name!=null) return own;
         if(this==Demons) switch(item)
         {
             case Upgrade.Melee: return ("Wrecz","Furia","+2–4 ataku, bez magów");

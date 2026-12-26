@@ -51,13 +51,14 @@ public sealed partial class BattleHud
     void LedgerTable()
     {
         var t=Log.Table;
-        int rows=Races.Count, columns=LandNames.Length+1;
+        SheetTurner(SheetKey);
+        int rows=PerSheet, columns=LandNames.Length+1;
         float side=128, w=(W-32-side)/columns, top=62, head=44, h=(H-top-head-64)/rows;
         for(int c=0;c<columns;c++)
             Skin.Bold(Skin.At(16+side+c*w,top,w-4,head),c==0?"Wszystkie":LandNames[c-1],13.5f,Skin.White,TextAnchor.MiddleCenter);
-        for(int r=0;r<rows;r++)
+        for(int r=0;r<rows && r+sheet*PerSheet<Races.Count;r++)
         {
-            var race=(Race)r;
+            var race=(Race)(r+sheet*PerSheet);
             float y=top+head+r*h, icon=Mathf.Min(36,h-8);
             var name=Skin.At(16,y,side-4,h-4);
             Skin.Card(name,Skin.Paper);

@@ -25,8 +25,8 @@ public sealed partial class BattleHud
     // ── Zakładka sklepu ─────────────────────────────────────────────────
     public static Rect HeroRace(int i)
     {
-        float w=(Skin.W-48-(Races.Count-1)*8)/Races.Count;
-        return Skin.At(24+i*(w+8),62,w,44);
+        float w=(Skin.W-48-(Races.Count-1)*4)/Races.Count;
+        return Skin.At(24+i*(w+4),62,w,44);
     }
     // n to liczba kart w rzędzie, razem z zapowiedzią.
     public static Rect HeroCard(int i,int n)
@@ -51,8 +51,9 @@ public sealed partial class BattleHud
             var tab=HeroRace(i);
             bool on=race==heroRace;
             if(Skin.Key(tab,on?Skin.Green:Vault.Owns(race)?Skin.Sand:Skin.Grey,out var face)) { heroRace=race; noteUntil=0; }
-            Skin.Icon(Skin.In(face,4,3,34,34),Vault.Owns(race)?Folk.Of(race).heroFace+"-0":"Klodka");
-            Skin.Text(Skin.In(face,42,0,tab.width/Skin.U-50,40),Folk.Of(race).name,15,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft);
+            float side=tab.width/Skin.U-4;
+            Skin.Icon(Skin.In(face,side/2-14,-1,28,28),Vault.Owns(race)?Folk.Of(race).heroFace+"-0":"Klodka");
+            Skin.Text(Skin.In(face,1,25,side-2,15),Folk.Of(race).name,11,on?Skin.White:Skin.Ink);
         }
         var list=Champions.Of(heroRace);
         int n=Row(heroRace);

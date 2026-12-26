@@ -23,15 +23,26 @@ public sealed partial class BattleHud
         Skin.Text(Skin.In(face,60,33,130,18),"Chwała  ·  sklep",13.5f,Skin.White,TextAnchor.MiddleLeft);
         if(Unlockable(Vault)>=0) Badge(face,196);
     }
-    void OpenShop(bool list=false) { Shop=true; heroes=list; heroRace=b.Choosing ? b.races[0] : game.Race; offer=null; deal=null; noteUntil=0; }
+    void OpenShop(bool list=false) { Shop=true; heroes=list; heroRace=b.Choosing ? b.races[0] : game.Race; sheet=SheetOf((int)heroRace); offer=null; deal=null; noteUntil=0; }
     public void CloseShop() { if(Ads.Open) Ads.Cancel(); else if(offer!=null || deal!=null) { offer=null; deal=null; } else Shop=false; }
 
     public static Rect ShopBack => Skin.At(10,8,118,46);
     public static Rect ShopTab(int i) => Skin.At(140+i*158,8,150,46);
+    // Ras jest za dużo na jeden rząd, więc karty mieszczą się po sześć na stronie.
+    public const int PerSheet=6;
+    static int sheet;
+    static bool OnSheet(int i) => i/PerSheet==sheet;
+    public static int SheetOf(int i) => i/PerSheet;
+    public static Rect SheetKey => Skin.At(456,8,Mathf.Min(120,Skin.W-172-466),46);
+    void SheetTurner(Rect r)
+    {
+        int all=(Races.Count+PerSheet-1)/PerSheet;
+        if(all>1 && Skin.Button(r,$"Dalej {sheet+1}/{all}",Skin.Blue,17)) { sheet=(sheet+1)%all; noteUntil=0; }
+    }
     public static Rect ShopCard(int i)
     {
-        float w=(Skin.W-48-(Races.Count-1)*10)/Races.Count;
-        return Skin.At(24+i*(w+10),70,w,Skin.H-126);
+        float w=(Skin.W-48-(PerSheet-1)*10)/PerSheet;
+        return Skin.At(24+i%PerSheet*(w+10),70,w,Skin.H-126);
     }
     public static Rect ShopBuy(int i) { var r=ShopCard(i); return Skin.In(r,12,r.height/Skin.U-62,r.width/Skin.U-24,50); }
     static Rect OfferBox => Skin.At(Skin.W/2-190,Skin.H/2-125,380,250);
@@ -49,7 +60,7 @@ public sealed partial class BattleHud
         Skin.Pill(purse,14);
         Skin.Icon(Skin.In(purse,5,3,40,40),"Chwala");
         Skin.Text(Skin.In(purse,50,0,106,46),Sum(Vault.Amount),21,Skin.Gold,TextAnchor.MiddleLeft);
-        if(heroes) HeroOffers(); else for(int i=0;i<Races.Count;i++) RaceOffer(i);
+        if(heroes) HeroOffers(); else { SheetTurner(SheetKey); for(int i=0;i<Races.Count;i++) if(OnSheet(i)) RaceOffer(i); }
         // Komunikat pokazuje się w miejscu tych dwóch linii.
         if(Time.unscaledTime>=noteUntil) Earning();
         Skin.Cover=default;
@@ -83,7 +94,8 @@ public sealed partial class BattleHud
             Skin.Text(ShopBuy(i),"Odblokowana",16,new Color32(62,128,34,255));
             return;
         }
-        Skin.Text(Skin.In(r,10,h-126,w-20,32),"Za darmo w kampanii: "+Campaign.Condition(race).ToLower(),11.5f,Soft,TextAnchor.LowerCenter,true);
+        Skin.Text(Skin.In(r,10,h-126,w-20,32),Kin.New(race) ? Campaign.Condition(race) : "Za darmo w kampanii: "+Campaign.Condition(race).ToLower(),11.5f,Soft,TextAnchor.LowerCenter,true);
+        if(!Glory.Sold(race)) { Skin.Text(ShopBuy(i),"Nagroda z kampanii",14.5f,Plum); return; }
         Skin.Bar(Skin.In(r,14,h-88,w-28,18),Vault.Amount/(float)price,Skin.Violet);
         Skin.Text(Skin.In(r,14,h-89,w-28,18),Sum(Mathf.Min(Vault.Amount,price))+" / "+Sum(price),12,Skin.White);
         bool can=Glory.CanBuy(Vault.save,race);

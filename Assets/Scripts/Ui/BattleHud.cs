@@ -56,7 +56,7 @@ public sealed partial class BattleHud
     float W, H;
 
     // Szuflada z prawej: 0 zamknięta … 1 otwarta.
-    enum Page { None, Army, Units, Gate, Defence, Hero, Camps, Rival, Weapon, Forge }
+    enum Page { None, Army, Units, Gate, Defence, Hero, Camps, Rival, Weapon, Forge, Own }
     Page page, shown;
     float slide;
     int unit=-1, rival=1;
@@ -194,6 +194,7 @@ public sealed partial class BattleHud
         if(b.portals[0]!=null) { PortalChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.bells[0]!=null) { BellChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.forges[0]!=null) { ForgeChip(Skin.At(8,side,164,43)); side+=47; }
+        if(OwnPage) { OwnChip(Skin.At(8,side,164,43)); side+=47; }
         if(b.CanChooseSecond(0))
         {
             r=Skin.At(8,side,164,50);
@@ -332,7 +333,7 @@ public sealed partial class BattleHud
         var gate=b.portals[0];
         if(gate!=null && gate.Breaking) { Toast(mid,$"Demon zrywa pęta! Wyjdzie za {Mathf.Max(1,gate.Wait)} s",Skin.Red); return; }
         if(gate!=null && b.elapsed-gate.EscapeTime<4) { Toast(mid,$"Niespętany demon atakuje twoją bazę! Wypali się po {Battle.WildLife} s",Skin.Red); return; }
-        if(MakerNews(mid)) return;
+        if(MakerNews(mid) || KinNews(mid)) return;
         Doom doom=null;
         foreach(var d in b.dooms) if((d.target==0 || d.time>Battle.WeaponFlight-4) && (doom==null || d.target==0 && (doom.target!=0 || d.time<doom.time))) doom=d;
         if(doom!=null && doom.target==0 && (doom.time>Battle.WeaponFlight-4 || doom.time<4))

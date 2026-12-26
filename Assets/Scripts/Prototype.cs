@@ -344,6 +344,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     {
         // Najpierw żołnierz dokładnie pod palcem, potem budynek, na końcu żołnierz w pobliżu.
         if(hud.Sending && hud.SendAlong(Ground(p))) return;
+        if(hud.Aiming && hud.AimAt(Ground(p))) return;
         float reach=Screen.height*.05f;
         Fighter nearest=null;
         foreach(var f in sim.units)

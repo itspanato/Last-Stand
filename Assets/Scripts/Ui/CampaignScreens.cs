@@ -38,8 +38,8 @@ public sealed partial class BattleHud
     // ── Wybór rasy ──────────────────────────────────────────────────────
     public static Rect TourRace(int i)
     {
-        float w=(Skin.W-48-(Races.Count-1)*10)/Races.Count;
-        return Skin.At(24+i*(w+10),84,w,Skin.H-108);
+        float w=(Skin.W-48-(PerSheet-1)*10)/PerSheet;
+        return Skin.At(24+i%PerSheet*(w+10),84,w,Skin.H-108);
     }
     void TourRaces()
     {
@@ -47,8 +47,10 @@ public sealed partial class BattleHud
         if(BackKey("Menu")) { game.CloseTour(); return; }
         Skin.Bold(Skin.At(140,6,W-280,38),"Kampania",32,Skin.Gold);
         Skin.Bold(Skin.At(140,46,W-280,24),"Każda rasa ma własną drogę, zegar i ulepszenia",15,Skin.White);
+        SheetTurner(Skin.At(W-130,8,120,46));
         for(int i=0;i<Races.Count;i++)
         {
+            if(!OnSheet(i)) continue;
             var race=(Race)i;
             var s=T.book.Of(race);
             var r=TourRace(i);

@@ -14,7 +14,7 @@ public sealed partial class BattleHud
         Skin.Zone(box);
         Skin.Sheet(box);
         bool tabs=shown<=Page.Hero;
-        string title=shown==Page.Forge?"Prototyp boga":shown==Page.Weapon?Mine.weapon:shown==Page.Camps?"Obozy i środek":shown==Page.Rival?Teams[rival]:shown==Page.Army?"Ulepszenia armii":shown==Page.Units?"Jednostki":shown==Page.Defence?"Obrona":shown==Page.Hero?"Bohater":"Koszary";
+        string title=shown==Page.Own?OwnTitle:shown==Page.Forge?"Prototyp boga":shown==Page.Weapon?Mine.weapon:shown==Page.Camps?"Obozy i środek":shown==Page.Rival?Teams[rival]:shown==Page.Army?"Ulepszenia armii":shown==Page.Units?"Jednostki":shown==Page.Defence?"Obrona":shown==Page.Hero?"Bohater":"Koszary";
         Skin.Text(D(16,9,190,42),title,22,Skin.Ink,TextAnchor.MiddleLeft);
         var purse=D(206,13,104,34);
         Skin.Fill(purse,Skin.Ink,12);
@@ -38,6 +38,7 @@ public sealed partial class BattleHud
             case Page.Rival: RivalPage(); break;
             case Page.Weapon: WeaponPage(); break;
             case Page.Forge: ForgePage(); break;
+            case Page.Own: OwnPageBody(); break;
         }
     }
     void Tab(int i,Page p,string name,string icon)
@@ -234,6 +235,12 @@ public sealed partial class BattleHud
         y+=h;
         Help(y,h-4,Aid.Castle,OwnCastle,"Napraw zamek",$"HP {b.hp[0]} / {b.CastleMax(0)}  ·  +{b.RepairPower}");
         Help(y+h,h-4,Aid.Barracks,OwnBarracks(b.lane),"Napraw koszary",$"HP {b.gateHp[b.Active]} / {b.BarracksMax(0)}  ·  +{b.RepairPower}");
+        if(b.hives[0]!=null)
+        {
+            // Rój nie ma posiłków, za to kupuje potwory.
+            if(Free(y+2*h,h-4,Face(b,0),"Kup potwory","Zamiast posiłków. Ruszą od razu wybraną drogą.","Otwórz",true)) Open(Page.Own);
+            return;
+        }
         string boost=b.CampBonus(0)>0?$"{b.GuardCount(0)} żołnierzy  ·  +{10*b.CampBonus(0)}% siły":$"{b.GuardCount(0)} żołnierzy pod zamkiem";
         Help(y+2*h,h-4,Aid.Guards,"Posilki","Wezwij posiłki",boost);
         var e=b.economies[0];
@@ -387,7 +394,7 @@ public sealed partial class BattleHud
         if(b.beast!=null) Skin.Bar(Skin.In(lair,170,11,170,13),b.beast.hp/(float)b.beast.stats.maxHp,Skin.Red);
         string bonus=Has(Perk.Menhirs)?"Kolejne obozy dają armii po warstwie: życie, atak, pancerz, tempo.":b.CampZeal>0?$"Każdy obóz daje całej armii +{b.CampZeal}% ataku.":Has(Perk.Crypts)?$"Stare Krypty: z każdego obozu wychodzą {Battle.CryptSkeletons} kościotrupy przy każdym biciu dzwonu.":Has(Perk.Rings)?$"Czarcie Kręgi: obóz co {Battle.RingPeriod} s wypuszcza {Battle.RingSprouts} grzybki.":Has(Perk.Camps)?
             (b.CampBonus(0)==0?"Zdobądź obóz, żeby wzmocnić posiłki.":$"Posiłki: +{10*b.CampBonus(0)}% siły, co {b.GuardPeriod(0):0.0} s.".Replace('.',',')):$"Od {Battle.ZealStart/60}. minuty każdy obóz wzmacnia atak armii.";
-        Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(b.races[0]==Race.Makers?"kroczący kocioł, prototyp":b.races[0]==Race.Undead?"plugawiec, kościany olbrzym":b.races[0]==Race.Demons?"rogacz, demon z portalu":Stony?(Has(Perk.Dolmens)?"dolmen":"głaz"):!Fungal?"ciężka piechota":Has(Perk.Stumps)?"pniak":"huba")+" albo bohater po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
+        Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(b.races[0]==Race.Swarm?"taranik, rozpruwacz":b.races[0]==Race.Net?"tłocznik, Kolos":b.races[0]==Race.Hunters?"kat":b.races[0]==Race.Bodiless?"bezkształtny, bestia":b.races[0]==Race.Paladins?"Brat Młotnik":b.races[0]==Race.Moon?"Rycerz Półksiężyca":b.races[0]==Race.Makers?"kroczący kocioł, prototyp":b.races[0]==Race.Undead?"plugawiec, kościany olbrzym":b.races[0]==Race.Demons?"rogacz, demon z portalu":Stony?(Has(Perk.Dolmens)?"dolmen":"głaz"):!Fungal?"ciężka piechota":Has(Perk.Stumps)?"pniak":"huba")+" "+(b.Bodiless(0)?"":"albo bohater ")+"po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
     }
 
     void RivalPage()
