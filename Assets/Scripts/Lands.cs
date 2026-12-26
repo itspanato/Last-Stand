@@ -20,12 +20,12 @@ public partial class Battle
     // some races, so a small correction brings the chances back together. Heroes and castles stay the same.
     public static readonly int[][] Climate={
         null, null, null,
-        new[]{ 103,100,97,101,95,100 },
-        new[]{ 103,100,96,100,99,100 },
-        new[]{ 99,101,106,101,96,100 },
+        new[]{ 103,100,97,101,95,100,100,100,100,100,100,100 },
+        new[]{ 103,100,96,100,99,100,100,100,100,100,100,100 },
+        new[]{ 99,101,106,101,96,100,100,100,100,100,100,100 },
     };
     // Damage in percent, only where health alone was not enough.
-    public static readonly int[][] Vigour={ null, null, null, null, null, new[]{ 100,100,110,100,93,100 } };
+    public static readonly int[][] Vigour={ null, null, null, null, null, new[]{ 100,100,110,100,93,100,100,100,100,100,100,100 } };
     public static int Health(Land land,Race race) => Climate[(int)land]?[(int)race] ?? 100;
     public static int Attack(Land land,Race race) => Vigour[(int)land]?[(int)race] ?? 100;
     void Acclimate()

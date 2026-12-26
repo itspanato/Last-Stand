@@ -44,7 +44,7 @@ public partial class Battle
     {
         int all=WardDamage+WardWalls*economies[t].Walls;
         // Fire covers only one road, stone strikes at once and stuns.
-        int share=races[t]==Race.Demons ? 140 : races[t]==Race.Stones ? 90 : races[t]==Race.Humans ? 140 : races[t]==Race.Makers ? 70 : 100;
+        int share=races[t]==Race.Demons ? 140 : races[t]==Race.Stones ? 90 : races[t]==Race.Humans ? 140 : races[t]==Race.Makers ? 70 : races[t]==Race.Paladins || races[t]==Race.Moon ? 85 : races[t]==Race.Net ? 90 : 100;
         return (int)(all*share/100*Math.Max(.5f,1-Fatigue/2));
     }
 
@@ -125,14 +125,31 @@ public partial class Battle
                     if(!Hostile(f,s.team) || !Covers(s,f.x,f.z)) continue;
                     Smite(f,damage,s.team);
                     if(s.race==Race.Stones) f.daze=WardStun;
+                    if(s.race==Race.Swarm || s.race==Race.Hunters) f.chilled=true;
+                    if(s.race==Race.Net && s.left==5 && !f.beast) f.daze=Math.Max(f.daze,1.5f);
+                    if(s.race==Race.Bodiless) f.numb=Math.Max(f.numb,3);
                     if(s.race==Race.Fungi) { f.chilled=true; f.numb=Math.Max(f.numb,2); }
                 }
+                if(s.race==Race.Paladins || s.race==Race.Moon) Bless(s);
                 if(s.race==Race.Stones) impacts.Add(new Impact { x=s.x,z=s.z,radius=WardRadius,team=s.team,kind=3,wave=true });
             }
             if(s.life>0 || s.left>0) continue;
             storms.RemoveAt(i);
             // Whoever fell in the procession of souls joins it at once.
             if(s.race==Race.Undead) RaiseNear(s.team,s.x,s.z,WardRadius);
+        }
+    }
+
+    // The Lauds heal the defenders, and the Full Moon over the tower gives all their mana back.
+    public const int LaudsHeal=16;
+    void Bless(Storm s)
+    {
+        foreach(var f in units)
+        {
+            if(f.team!=s.team || f.hp<=0 || !Covers(s,f.x,f.z)) continue;
+            if(s.race==Race.Moon) { Drink(f,f.moonMax); continue; }
+            if(f.hp>=f.stats.maxHp) continue;
+            f.mending+=LaudsHeal;
         }
     }
 
@@ -214,6 +231,8 @@ public partial class Battle
             if(!Hostile(f,t) || Distance2(f,x,z)>WeaponRadius*WeaponRadius) continue;
             Smite(f,WeaponDamage,t);
             if(race==Race.Stones) f.daze=3;
+            if(race==Race.Net && !f.beast) f.daze=2;
+            if(race==Race.Moon) f.dull=EclipseTime;
         }
         for(int l=0;l<Lanes;l++)
         {
@@ -223,6 +242,9 @@ public partial class Battle
         HitCastle(t,enemy,CastleMax(enemy)*WeaponPower/100);
         if(hp[enemy]<=0) return;
         if(race==Race.Undead) Knock(t,enemy);
+        if(race==Race.Swarm) Infest(t,enemy);
+        if(race==Race.Hunters) Ride(t,enemy);
+        if(race==Race.Bodiless) { abysses[t].Vision=VisionTime; abysses[t].Fallen=0; }
         // Part of the attackers stays at the enemy castle.
         int line=four ? (enemy-t+3)%4 : 0;
         if(race==Race.Fungi)

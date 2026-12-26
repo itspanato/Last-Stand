@@ -11,7 +11,7 @@ public partial class Battle
     readonly List<int> burst=new List<int>();
 
     int Base(int t,int full) => arena==null ? Plain(t,full) : Plain(t,full)*arena.sides[t].walls/100;
-    int Plain(int t,int full) => Infernal(t) ? full==CastleBase ? DemonCastle : DemonBarracks : Fungal(t) ? full*LivingWalls/100 : full;
+    int Plain(int t,int full) => Infernal(t) ? full==CastleBase ? DemonCastle : DemonBarracks : Bodiless(t) ? full*BodilessWalls/100 : Fungal(t) ? full*LivingWalls/100 : full;
 
     void ResetGrowth()
     {

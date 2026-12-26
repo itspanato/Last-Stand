@@ -1,22 +1,23 @@
 using System;
 using System.Collections.Generic;
 
-public enum Race { Humans, Fungi, Stones, Demons, Undead, Makers }
+public enum Race { Humans, Fungi, Stones, Demons, Undead, Makers, Swarm, Net, Hunters, Bodiless, Paladins, Moon }
 
 // Every race has six perks in the same order, so upgrades and limits share one set of rules.
 public static class Races
 {
-    public const int Count=6, PerksEach=6;
+    public const int Count=12, PerksEach=6;
     // Playable races in the order of the selection screen.
-    public static readonly Race[] All={ Race.Humans, Race.Fungi, Race.Stones, Race.Demons, Race.Undead, Race.Makers };
+    public static readonly Race[] All={ Race.Humans, Race.Fungi, Race.Stones, Race.Demons, Race.Undead, Race.Makers,
+        Race.Swarm, Race.Net, Race.Hunters, Race.Bodiless, Race.Paladins, Race.Moon };
     public static Race Of(Perk perk) => perk==Perk.None ? Race.Humans : (Race)(((int)perk-1)/PerksEach);
     // The human perk with the same place in the progression.
     public static Perk Slot(Perk perk) => perk==Perk.None ? perk : (Perk)(((int)perk-1)%PerksEach+1);
     public static Perk Pick(Race race,Perk slot) => slot+PerksEach*(int)race;
-    // Perks that live from roadside camps and from extra reinforcements. Creeping Taint and the Spoils only share their place.
-    public static bool WarCamps(Perk perk) => Slot(perk)==Perk.Camps && perk!=Perk.Creep && perk!=Perk.Spoils;
-    // Perks of the hero. The Guinea Pig only shares their place.
-    public static bool Heroic(Perk perk) => Slot(perk)==Perk.Banner && perk!=Perk.Guinea;
+    // Perks that live from roadside camps and from extra reinforcements. Creeping Taint and all newer perks only share their place.
+    public static bool WarCamps(Perk perk) => Slot(perk)==Perk.Camps && perk!=Perk.Creep && perk<Perk.Spoils;
+    // Perks of the hero. The Guinea Pig and all newer perks only share their place.
+    public static bool Heroic(Perk perk) => Slot(perk)==Perk.Banner && perk<Perk.Guinea;
 }
 
 // A fallen mushroom leaves a spore. It grows into a sprout unless an enemy tramples it first.
@@ -152,7 +153,7 @@ public partial class Battle
         foreach(var u in units)
         {
             if(u.numb>0) u.numb--;
-            if(u.race!=Race.Humans && u.hp>0 && u.hp<u.stats.maxHp) u.hp=Math.Min(u.stats.maxHp,u.hp+u.regrow+u.mend+(u.race==Race.Fungi && OnMycelium(u.team,u.x,u.z) ? MyceliumPower(u.team) : 0));
+            if(u.race!=Race.Humans && !Kin.New(u.race) && u.hp>0 && u.hp<u.stats.maxHp) u.hp=Math.Min(u.stats.maxHp,u.hp+u.regrow+u.mend+(u.race==Race.Fungi && OnMycelium(u.team,u.x,u.z) ? MyceliumPower(u.team) : 0));
             if(u.venomTime<=0) continue;
             u.venomTime--;
             if(u.incoming<u.hp) u.attacker=u.venomTeam;

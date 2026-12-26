@@ -5,7 +5,13 @@ public enum Perk { None, Order, Crossbows, Priests, Halberds, Camps, Banner, Stu
     Dolmens, Resonators, Dimmers, Lodestones, Menhirs, Heart,
     Gates, Harvest, Summoner, Pact, Creep, Twins,
     Colossi, Knell, Liches, Wardens, Crypts, Ringer,
-    Trinity, Stolen, Twitch, Fanatics, Spoils, Guinea }
+    Trinity, Stolen, Twitch, Fanatics, Spoils, Guinea,
+    Leapers, Spikes, Rippers, Plenty, LivingSlime, Instinct,
+    Tinmen, Automata, Progress, SpareCore, SharedLink, Welding,
+    Raven, SilentBows, WolfTrack, OldOak, Blades, GreatHunt,
+    Puppeteers, DeepUrns, HungryVoid, LongDream, ThinVeil, BeastHerd,
+    CommonPrayer, DawnTrial, LastOath, LongRank, SunSpear, GateBreakers,
+    FullMoon, SilverMirrors, TwinStars, NewMoon, Tide, FallingStars }
 public enum Spell { Rally, Heal }
 
 public sealed class Magic
@@ -35,7 +41,7 @@ public partial class Battle
 
     public bool Choose(int team,Perk perk)
     {
-        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Guinea || Races.Of(perk)!=races[team] ||
+        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.FallingStars || Races.Of(perk)!=races[team] ||
            !Available(perk) || magic[team].Choice!=Perk.None) return false;
         magic[team].Choice=economies[team].perk=perk;
         var slot=Races.Slot(perk);
@@ -77,7 +83,7 @@ public partial class Battle
         Age>=SecondPerkTime && magic[team].Choice!=Perk.None && magic[team].Second==Perk.None;
     public bool ChooseSecond(int team,Perk perk)
     {
-        if(!CanChooseSecond(team) || perk<=Perk.None || perk>Perk.Guinea || Races.Of(perk)!=races[team] ||
+        if(!CanChooseSecond(team) || perk<=Perk.None || perk>Perk.FallingStars || Races.Of(perk)!=races[team] ||
            perk==magic[team].Choice || !Available(perk)) return false;
         magic[team].Second=economies[team].extra=perk;
         Embrace(team,perk);
@@ -133,7 +139,7 @@ public partial class Battle
 
     static bool Eligible(Fighter f,int team,int line,Spell spell) =>
         f.team==team && f.lane==line && f.hp>0 &&
-        (spell==Spell.Heal ? f.hp<f.stats.maxHp : f.buff<=0);
+        (spell==Spell.Heal ? f.hp<f.stats.maxHp || f.Has(Perk.Tide) && f.moon<f.moonMax : f.buff<=0);
 
     public int Targets(int team,int line,Spell spell)
     {
@@ -164,6 +170,7 @@ public partial class Battle
             else
             {
                 f.hp=Math.Min(f.stats.maxHp,f.hp+40);
+                if(Has(team,Perk.Tide)) Drink(f,MoonCost);
                 f.healFlash=1;
             }
         }
@@ -177,7 +184,7 @@ public partial class Battle
         for(int t=0;t<Sides;t++)
             if(hp[t]>0) magic[t].Mana=Math.Min(100,magic[t].Mana+magic[t].Regen);
         foreach(var f in units)
-            if(f.kind==3) f.mana=Math.Min(30,f.mana+3);
+            if(f.kind==3 && f.race!=Race.Moon) f.mana=Math.Min(30,f.mana+3);
     }
 
     // Evaluate the benefit on each front independently of gold purchases.

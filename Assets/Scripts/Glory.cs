@@ -74,7 +74,9 @@ public static class Glory
     }
 
     // ── Sklep ───────────────────────────────────────────────────────────
-    public static bool CanBuy(Save s,Race race) => !s.Has(race) && s.glory>=Price(race);
+    // Bezcielesnych nie da się kupić: to nagroda za ukończenie kampanii.
+    public static bool Sold(Race race) => race!=Race.Bodiless;
+    public static bool CanBuy(Save s,Race race) => Sold(race) && !s.Has(race) && s.glory>=Price(race);
     public static bool Buy(Save s,Race race)
     {
         if(!CanBuy(s,race)) return false;

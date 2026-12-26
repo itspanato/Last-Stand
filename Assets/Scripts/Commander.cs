@@ -32,13 +32,21 @@ public sealed class Commander
     bool supported;
     static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków", "Ulepszenie posiłków",
         "Szybkie zarodniki", "Silne grzybki", "Grzybnia", "Odrastanie",
-        "Runa Gniewu", "Runa Opoki", "Runa Pędu", "Runa Życia", "Runa Głębi", "Runa Zasięgu", "Portal", "Nekromancja", "Dzwon", "Prototyp" };
+        "Runa Gniewu", "Runa Opoki", "Runa Pędu", "Runa Życia", "Runa Głębi", "Runa Zasięgu", "Portal", "Nekromancja", "Dzwon", "Prototyp",
+        "Ewolucja roju", "Śluz", "Spawy kolosów", "Tropienie", "Manifestacja", "Głębia dusz", "Rozbłysk", "Studnia Księżyca", "Medytacja" };
     static readonly string[] Troops = { "Piechota", "Strzelcy", "Ciężka jazda", "Magia", "Gryfy" };
     static readonly string[] FungiTroops = { "Opieńki", "Kurki", "Huby", "Muchomory", "Kanie" };
     static readonly string[] StoneTroops = { "Okruchy", "Miotacze", "Głazy", "Runiarze", "Komety" };
     static readonly string[] DemonTroops = { "Chochliki", "Podpalacze", "Rogacze", "Czarnoksiężnicy", "Gargulce" };
     static readonly string[] UndeadTroops = { "Ghule", "Kościani łucznicy", "Plugawce", "Nekromanci", "Zjawy" };
     static readonly string[] MakerTroops = { "Pomagierzy", "Nitownicy", "Kroczące Kotły", "Kaznodzieje", "Blaszane Anioły" };
+    static readonly string[][] NewTroops = {
+        new[]{ "Szczękacze", "Plujki", "Taraniki", "Kwaśnice", "Szarańczaki" },
+        new[]{ "Podłączeni", "Nadajniki", "Tłoczniki", "Miotacze", "Oczy" },
+        new[]{ "Tropiciele", "Łucznicy", "Kaci", "Zaklinacze", "Nocni Łowcy" },
+        new[]{ "Łaknący", "Szepczący", "Bezkształtni", "Śniący", "Płaszczniki" },
+        new[]{ "Giermkowie", "Oszczepniczki", "Bracia Młotnicy", "Kantorki", "Witrażowe Lwy" },
+        new[]{ "Strażnicy Księżyca", "Łuczniczki", "Rycerze Półksiężyca", "Tkaczki Gwiazd", "Srebrne Sowy" } };
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
 
@@ -240,6 +248,7 @@ public sealed class Commander
         if(b.forges[team]!=null) Build(b,danger);
         Reserve=0;
         Focus=danger;
+        if(Kin.New(b.races[team])) Conduct(b,danger);
         if(b.hp[team]*6<=b.CastleMax(team)*5 && AidOrder(b,Aid.Castle,0,"Uszkodzony zamek")) return;
         if(danger>=0)
         {
@@ -247,7 +256,7 @@ public sealed class Commander
             if(hp>0 && hp*3<=b.BarracksMax(team)*2 && AidOrder(b,Aid.Barracks,danger,"Ostrzał koszar")) return;
             if(fronts[danger].close && fronts[danger].pressure>=45 &&
                AidOrder(b,Aid.Guards,danger,hp==0?"Otwarta droga do zamku":"Przewaga wroga")) return;
-            if(b.Cooldown(team,Aid.Guards)<=3) Reserve=b.Price(team,Aid.Guards);
+            if(b.hives[team]==null && b.Cooldown(team,Aid.Guards)<=3) Reserve=b.Price(team,Aid.Guards);
         }
 
         int damaged=-1;
@@ -318,6 +327,15 @@ public sealed class Commander
             Study(Upgrade.Bell,76,"Dzwon bije częściej");
         }
         if(b.races[team]==Race.Makers) Study(Upgrade.Idol,79,"Silniejszy prototyp");
+        Study(Upgrade.Evolve,81,"Ewolucja całego roju");
+        Study(Upgrade.Slime,58,"Szybszy śluz");
+        Study(Upgrade.Link,mages>=2?79:55,"Mocniejsze kolosy");
+        Study(Upgrade.Tracks,74,"Więcej trofeów");
+        Study(Upgrade.Manifest,103,"Pełniejsze ciało");
+        Study(Upgrade.Souls,b.heroes[team].Recruited?70:40,"Silniejszy Prastary");
+        Study(Upgrade.Glare,81,"Mocniejszy Rozbłysk");
+        Study(Upgrade.Well,86,"Więcej many w wojsku");
+        Study(Upgrade.Rest,83,"Mana wraca w walce");
         Study(Upgrade.Ranged,76,"Atak strzelców i wieży");
         if(mages>=3) Study(Upgrade.Magic,72,"Atak magów");
         // Runes of the stone circle. Other races do not have them, so their cost is zero.
@@ -376,7 +394,7 @@ public sealed class Commander
                 if(!wallet.CanTrain(k,pick) || (k>1 && mages<k)) continue;
                 Cost=wallet.SkillPrice;
                 Focus=-1;
-                Goal="Umiejętność · "+(b.races[team]==Race.Makers?MakerTroops:b.races[team]==Race.Undead?UndeadTroops:b.races[team]==Race.Demons?DemonTroops:b.races[team]==Race.Stones?StoneTroops:b.races[team]==Race.Fungi?FungiTroops:Troops)[k];
+                Goal="Umiejętność · "+(Kin.New(b.races[team])?NewTroops[(int)b.races[team]-(int)Race.Swarm]:b.races[team]==Race.Makers?MakerTroops:b.races[team]==Race.Undead?UndeadTroops:b.races[team]==Race.Demons?DemonTroops:b.races[team]==Race.Stones?StoneTroops:b.races[team]==Race.Fungi?FungiTroops:Troops)[k];
                 Reason="Mocniejsza jednostka";
                 if(wallet.Gold>=Cost+Reserve && b.Train(team,k,pick)) Record(b);
                 return;
@@ -399,5 +417,84 @@ public sealed class Commander
         Cost=0;
         Goal="Obserwacja";
         Reason=danger<0?"Brak pilnych potrzeb":"Oczekiwanie na obronę";
+    }
+
+    // ── The newer races ─────────────────────────────────────────────────
+    // Decisions that cost no turn: each race uses its own tools besides ordinary purchases.
+    int spree;
+    void Conduct(Battle b,int danger)
+    {
+        int push=Weakest(b);
+        if(b.hives[team]!=null) Hatch(b,danger,push);
+        if(b.welders[team]!=null) Weld(b,danger);
+        if(b.lodges[team]!=null) Hunt(b,danger);
+        if(b.abysses[team]!=null) Haunt(b,danger,push);
+    }
+    // A share of the income goes for monsters. A threatened road takes whatever it needs.
+    public const int BroodShare=38;
+    void Hatch(Battle b,int danger,int push)
+    {
+        var hive=b.hives[team];
+        var wallet=b.economies[team];
+        if(b.CanMutate(team)) b.Mutate(team,(Gene)((hive.Taken+team)%3));
+        bool alarm=danger>=0 && fronts[danger].close && fronts[danger].pressure>=40;
+        if(!alarm && hive.Spent*100>=(wallet.Earned+60)*BroodShare) return;
+        int line=alarm ? danger : danger>=0 && fronts[danger].pressure>=60 ? danger : push;
+        for(int n=0;n<(alarm?3:2);n++)
+        {
+            // Everything in turn, but nothing whose price has risen too far.
+            int best=-1;
+            float value=float.MaxValue;
+            for(int k=0;k<5;k++)
+            {
+                if(!b.CanBreed(team,k,line)) continue;
+                float v=hive.surge[k]+((spree+k)%5)*.25f+(k==1?.5f:0);
+                if(v<value) { value=v; best=k; }
+            }
+            if(best<0 || value>5) return;
+            b.Breed(team,best,line);
+            spree++;
+        }
+    }
+    void Weld(Battle b,int danger)
+    {
+        if(b.MergeWait(team)>0) return;
+        if(!b.BestMerge(team,danger,out float x,out float z) && !b.BestMerge(team,-1,out x,out z)) return;
+        var group=b.Mergers(team,x,z);
+        int left=0, most=0;
+        foreach(var f in group) { left+=f.hp; most+=f.stats.maxHp; }
+        if(group.Count>=Battle.MergeLimit || left*3<most*2 || danger>=0 && fronts[danger].pressure>=60) b.Merge(team,x,z);
+    }
+    void Hunt(Battle b,int danger)
+    {
+        var lodge=b.lodges[team];
+        if(danger>=0 && fronts[danger].close && fronts[danger].pressure>=60 && b.CanWake(team)) b.Wake(team);
+        // Bows first, then in turn. The cheapest goes next.
+        int trade=0;
+        for(int i=1;i<3;i++) if(lodge.trades[i]<lodge.trades[trade]) trade=i;
+        b.Exchange(team,(Trade)trade);
+        if(lodge.Mark!=null || b.MarkWait(team)>0) return;
+        Fighter prey=null;
+        float best=0;
+        foreach(var v in b.units)
+        {
+            if(v.team==team || v.team>3 || v.hp<=0 || v.Worthless || v.keeper) continue;
+            int near=0;
+            foreach(var u in b.units) if(u.team==team && !u.keeper && (u.x-v.x)*(u.x-v.x)+(u.z-v.z)*(u.z-v.z)<=36) near++;
+            if(near<4) continue;
+            float score=near*(v.kind==Hero.Kind?3:v.kind>1?2:1)*(1.4f-(float)v.hp/v.stats.maxHp);
+            if(score>best) { best=score; prey=v; }
+        }
+        if(prey!=null) b.MarkPrey(team,prey);
+    }
+    void Haunt(Battle b,int danger,int push)
+    {
+        if(danger>=0 && b.DreamTargets(team,danger)>=6)
+        {
+            if(b.DreamOf(team,Nightmare.Dominion,danger)) return;
+            if(fronts[danger].close && b.DreamOf(team,Nightmare.Terror,danger)) return;
+        }
+        if(b.abysses[team].Souls>=b.DreamPrice(team,Nightmare.Beast)+14 || danger>=0 && fronts[danger].pressure>=60)
+            b.DreamOf(team,Nightmare.Beast,danger>=0?danger:push);
     }
 }

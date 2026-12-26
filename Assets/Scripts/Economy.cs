@@ -1,6 +1,7 @@
 public enum Opening { Market, Army, Research }
 public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guards, Spores, Sprouts, Mycelium, Regrowth,
-    Rage, Ward, Haste, Life, Depth, Reach, Portal, Raise, Bell, Idol }
+    Rage, Ward, Haste, Life, Depth, Reach, Portal, Raise, Bell, Idol,
+    Evolve, Slime, Link, Tracks, Manifest, Souls, Glare, Well, Rest }
 
 public sealed class Economy
 {
@@ -74,6 +75,7 @@ public sealed class Economy
     // also raises healing.
     public int Bonus(int model)
     {
+        if(model>=Fighter.NewModels) return Kin.Bonus(model,this);
         switch(model)
         {
             case 1: return 2*Tech(Upgrade.Ranged);

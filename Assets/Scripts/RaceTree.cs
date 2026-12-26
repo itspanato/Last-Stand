@@ -64,9 +64,43 @@ public sealed class RaceTree
             Line(Upgrade.Armor,6,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
         branches=new[]{ Upgrade.Idol, Upgrade.Idol, Upgrade.Idol, Upgrade.Melee, Upgrade.Walls, Upgrade.Idol }, skillCost=600
     };
+    // The Swarm: few levels, so it is complete early and fades later. No reinforcements at all.
+    static readonly RaceTree swarm=new RaceTree {
+        techs=new[]{ Line(Upgrade.Melee,5,110,190,300,440,600,760,920), Line(Upgrade.Evolve,4,160,300,480,700,920,1150), Line(Upgrade.Slime,4,80,130,190,260,330,400),
+            Line(Upgrade.Armor,4,big), Line(Upgrade.Walls,5,big) },
+        branches=new[]{ Upgrade.Melee, Upgrade.Melee, Upgrade.Evolve, Upgrade.Walls, Upgrade.Slime, Upgrade.Evolve }, skillCost=450
+    };
+    // The Net: everyday weapons and one line for the colossi.
+    static readonly RaceTree net=new RaceTree {
+        techs=new[]{ Line(Upgrade.Melee,6,big), Line(Upgrade.Ranged,6,big), Line(Upgrade.Link,5,120,200,300,425,575,700,850),
+            Line(Upgrade.Armor,6,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
+        branches=new[]{ Upgrade.Melee, Upgrade.Ranged, Upgrade.Link, Upgrade.Link, Upgrade.Armor, Upgrade.Link }, skillCost=650
+    };
+    static readonly RaceTree hunters=new RaceTree {
+        techs=new[]{ Line(Upgrade.Melee,6,big), Line(Upgrade.Ranged,6,big), Line(Upgrade.Magic,6,big), Line(Upgrade.Tracks,4,90,150,220,300,380,460),
+            Line(Upgrade.Armor,4,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
+        branches=new[]{ Upgrade.Tracks, Upgrade.Ranged, Upgrade.Melee, Upgrade.Walls, Upgrade.Melee, Upgrade.Tracks }, skillCost=600
+    };
+    // The Bodiless: three dear steps to a full body, and long walls that wait for them.
+    static readonly RaceTree bodiless=new RaceTree {
+        techs=new[]{ Line(Upgrade.Manifest,3,260,560,950), Line(Upgrade.Melee,6,big), Line(Upgrade.Magic,6,big), Line(Upgrade.Souls,4,100,170,250,350,450,550),
+            Line(Upgrade.Walls,7,100,175,275,400,550,700,850,1000,1150), Line(Upgrade.Guards,3,guards) },
+        branches=new[]{ Upgrade.Magic, Upgrade.Souls, Upgrade.Souls, Upgrade.Souls, Upgrade.Walls, Upgrade.Melee }, skillCost=600
+    };
+    static readonly RaceTree paladins=new RaceTree {
+        techs=new[]{ Line(Upgrade.Melee,6,big), Line(Upgrade.Ranged,6,big), Line(Upgrade.Magic,6,big), Line(Upgrade.Glare,5,100,175,260,360,470,580,700),
+            Line(Upgrade.Armor,6,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
+        branches=new[]{ Upgrade.Glare, Upgrade.Melee, Upgrade.Glare, Upgrade.Melee, Upgrade.Ranged, Upgrade.Melee }, skillCost=650
+    };
+    // The well and the meditation have two levels each, exactly as in the description of the race.
+    static readonly RaceTree moon=new RaceTree {
+        techs=new[]{ Line(Upgrade.Melee,6,big), Line(Upgrade.Ranged,6,big), Line(Upgrade.Magic,6,big), Line(Upgrade.Well,2,220,420), Line(Upgrade.Rest,2,200,400),
+            Line(Upgrade.Armor,6,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
+        branches=new[]{ Upgrade.Magic, Upgrade.Melee, Upgrade.Ranged, Upgrade.Armor, Upgrade.Magic, Upgrade.Ranged }, skillCost=650
+    };
     // In the order of Race.
-    static readonly RaceTree[] trees={ classic, fungi, stones, demons, undead, makers };
-    public const int Upgrades=(int)Upgrade.Idol+1;
+    static readonly RaceTree[] trees={ classic, fungi, stones, demons, undead, makers, swarm, net, hunters, bodiless, paladins, moon };
+    public const int Upgrades=(int)Upgrade.Rest+1;
     public static RaceTree Of(Race race) => trees[(int)race];
 
     readonly int[] places=new int[Upgrades];

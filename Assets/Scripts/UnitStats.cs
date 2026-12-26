@@ -32,7 +32,7 @@ public class UnitStats
 {
     public UnitStats Copy() => (UnitStats)MemberwiseClone();
     // Learned abilities that numbers alone cannot express.
-    public enum Trait { None, Shield, Ram, Frost, Twin, Slime, Thorns, Leech, Numb, Shade, Repair, Rivets, Steam, Sermon, Crash }
+    public enum Trait { None, Shield, Ram, Frost, Twin, Slime, Thorns, Leech, Numb, Shade, Repair, Rivets, Steam, Sermon, Crash, Pierce }
     [NonSerialized] public Trait trait;
     public string label;
     public int maxHp, damage, armor;
@@ -71,6 +71,11 @@ public class UnitStats
     {
         var s = (UnitStats)MemberwiseClone();
         bool first = choice==1;
+        if(Kin.New(race))
+        {
+            Kin.Teach(s,Kin.ArtOf(race,kind,choice));
+            return s;
+        }
         if(race==Race.Fungi)
         {
             switch(kind)
@@ -159,7 +164,7 @@ public class UnitStats
         return s;
     }
 
-    public static UnitStats[] Defaults() => new[]
+    public static UnitStats[] Defaults() => Kin.Extend(new[]
     {
         new UnitStats { label="Piechur", maxHp=150, damage=15, moveSpeed=2, attackInterval=.85f, range=1, detection=5 },
         new UnitStats { label="Łucznik", maxHp=75, damage=12, moveSpeed=1.9f, attackInterval=1.1f, range=6, detection=7, projectileSpeed=12 },
@@ -221,5 +226,5 @@ public class UnitStats
         new UnitStats { label="Blaszany Anioł", maxHp=205, damage=26, moveSpeed=2.4f, attackInterval=1.5f, range=2.2f, detection=6, projectileSpeed=8, splash=1, flying=true },
         new UnitStats { label="Fanatyk", maxHp=165, damage=17, moveSpeed=2, attackInterval=1, range=1, detection=5 },
         new UnitStats { label="Prototyp", maxHp=Battle.IdolHealth, damage=Battle.IdolDamage, moveSpeed=1.5f, attackInterval=1.5f, range=1.7f, detection=6, splash=1.2f }
-    };
+    });
 }

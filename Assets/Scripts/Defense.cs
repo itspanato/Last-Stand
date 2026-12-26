@@ -202,6 +202,8 @@ public partial class Battle
     public bool CanAid(int t, Aid aid,int l=0)
     {
         if(economies==null || Ended || hp[t]<=0 || Cooldown(t,aid,l)>0) return false;
+        // The Swarm buys every monster on its own instead.
+        if(aid==Aid.Guards && Swarming(t)) return false;
         if(aid==Aid.Castle) return hp[t]<CastleMax(t);
         if(aid==Aid.Barracks) return gateHp[Slot(t,l)]>0 && gateHp[Slot(t,l)]<BarracksMax(t);
         int free=TeamLimit;

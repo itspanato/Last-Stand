@@ -1,5 +1,5 @@
 // Mecze komputera z komputerem, do ostatniego zamku. Zasady pochodzą wprost z Assets/Scripts.
-//   dotnet run -c Release -- [liczba meczów] [mieszane|cztery|piec|nowa|bogoroby|nieumarli|ludzie|grzyby|kamienie|demony|2v2|para, np. demony-kamienie] [ziarno]
+//   dotnet run -c Release -- [liczba meczów] [mieszane|cztery|piec|nowa|bogoroby|nieumarli|ludzie|grzyby|kamienie|demony|roj|siec|lowcy|bezcielesni|paladyni|ksiezyc|z=rasa|2v2|para, np. demony-kamienie] [ziarno]
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -51,7 +51,8 @@ public partial class Battle
 
 static class Program
 {
-    static Race Named(string s) => s=="grzyby"?Race.Fungi:s=="kamienie"?Race.Stones:s=="demony"?Race.Demons:s=="nieumarli"?Race.Undead:s=="bogoroby"?Race.Makers:Race.Humans;
+    static readonly string[] names={ "ludzie","grzyby","kamienie","demony","nieumarli","bogoroby","roj","siec","lowcy","bezcielesni","paladyni","ksiezyc" };
+    static Race Named(string s) => (Race)Math.Max(0,Array.IndexOf(names,s));
     static void Main(string[] a)
     {
         Console.OutputEncoding=System.Text.Encoding.UTF8;
@@ -88,21 +89,23 @@ static class Program
         for(int i=0;i<n;i++)
         {
             var races=new Race[4];
-            bool solo=mode is "ludzie" or "grzyby" or "kamienie" or "demony" or "nieumarli" or "bogoroby";
+            bool solo=names.Contains(mode);
             for(int t=0;t<4;t++) races[t]=solo?Named(mode):Races.All[rnd.Next(Races.All.Length)];
             // Cztery różne rasy z pięciu, miejsca na mapie są losowe.
             if(mode=="cztery") races=Races.All.OrderBy(_=>rnd.Next()).Take(4).ToArray();
-            if(mode=="piec") { int skip=i%5; races=Races.All.Where((x,k)=>k!=skip && x!=Race.Makers).OrderBy(_=>rnd.Next()).ToArray(); }
+            if(mode=="piec") { int skip=i%5; races=Races.All.Where((x,k)=>k!=skip && x<Race.Makers).OrderBy(_=>rnd.Next()).ToArray(); }
             // Bogoroby grają zawsze, a trzy pozostałe miejsca dostają inne rasy.
-            if(mode=="nowa") races=Races.All.Where(x=>x!=Race.Makers).OrderBy(_=>rnd.Next()).Take(3).Append(Race.Makers).OrderBy(_=>rnd.Next()).ToArray();
+            // "z=roj" stawia tę rasę w każdym meczu, a trzy pozostałe miejsca losuje spośród innych.
+            if(mode.StartsWith("z=")) { var one=Named(mode.Substring(2)); races=Races.All.Where(x=>x!=one).OrderBy(_=>rnd.Next()).Take(3).Append(one).OrderBy(_=>rnd.Next()).ToArray(); }
+            if(mode=="nowa") races=Races.All.Where(x=>x<Race.Makers).OrderBy(_=>rnd.Next()).Take(3).Append(Race.Makers).OrderBy(_=>rnd.Next()).ToArray();
             if(mode=="trzy") races=new[]{ Race.Humans,Race.Fungi,Race.Stones,(Race)(i%3) }.OrderBy(_=>rnd.Next()).ToArray();
-            if(mode.Contains('-')) { var pair=mode.Split('-'); int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=Named(pair[1-(k>>t&1)]); }
+            if(!mode.StartsWith("z=") && mode.Contains('-')) { var pair=mode.Split('-'); int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=Named(pair[1-(k>>t&1)]); }
             if(mode=="2v2") { int k=new[]{3,5,6,9,10,12}[i%6]; for(int t=0;t<4;t++) races[t]=(Race)(k>>t&1); }
             var slots=Enumerable.Range(1,6).OrderBy(_=>rnd.Next()).ToArray();
             var next=Enumerable.Range(0,4).Select(t=>(Perk)((slots[t]+later.Next(5))%6+1)).ToArray();
             // "perk=3" daje Bogorobom zawsze ten sam pierwszy perk (1-6).
             var fixedPerk=System.Text.RegularExpressions.Regex.Match(extra,@"perk=(\d)");
-            if(fixedPerk.Success) for(int t=0;t<4;t++) if(races[t]==Race.Makers) { slots[t]=int.Parse(fixedPerk.Groups[1].Value); if((int)next[t]==slots[t]) next[t]=(Perk)(slots[t]%6+1); }
+            if(fixedPerk.Success) for(int t=0;t<4;t++) if(races[t]==(mode.StartsWith("z=")?Named(mode.Substring(2)):Race.Makers)) { slots[t]=int.Parse(fixedPerk.Groups[1].Value); if((int)next[t]==slots[t]) next[t]=(Perk)(slots[t]%6+1); }
             setups.Add((Enumerable.Range(0,4).Select(t=>Races.Pick(races[t],(Perk)slots[t])).ToArray(),Enumerable.Range(0,4).Select(t=>Races.Pick(races[t],next[t])).ToArray(),Enumerable.Range(0,4).Select(_=>(Opening)rnd.Next(3)).ToArray()));
         }
         var all=new Battle.Result[n];

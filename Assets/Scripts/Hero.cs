@@ -66,6 +66,12 @@ public sealed class Hero
             growHp=195;
             growDamage=8;
         }
+        if(Kin.New(race))
+        {
+            Stats=Kin.HeroStats(race);
+            growHp=Kin.growHp[(int)race-(int)Race.Swarm];
+            growDamage=Kin.growDamage[(int)race-(int)Race.Swarm];
+        }
         if(pick?.stats==null) return;
         // Levels change the numbers, so every match works on its own copy.
         Stats=pick.stats.Copy();
@@ -119,6 +125,13 @@ public partial class Battle
         };
         Equip(f);
         if(Open) Deploy(f,line,true);
+        if(Kin.New(races[team]))
+        {
+            f.form=Kin.HeroForm;
+            f.patron=team==0 && !champion.Free;
+            Breathe(f);
+            Root(f);
+        }
         h.Body=f;
         h.Recruited=true;
         units.Add(f);
@@ -131,7 +144,7 @@ public partial class Battle
     {
         if(!Open || Ended || team<0 || team>=Sides || line<0 || line>=Lanes || Off("linia")) return false;
         var f=heroes[team+(twin ? 4 : 0)]?.Body;
-        return f!=null && f.hp>0 && f.lane!=line;
+        return f!=null && f.hp>0 && !f.rooted && f.lane!=line;
     }
     public bool Order(int team,int line,bool twin=false)
     {
@@ -164,6 +177,7 @@ public partial class Battle
                 var hero=winner?.Body;
                 if(hero!=null && hero.hp>hero.incoming && Distance2(hero,f.x,f.z)<=81)
                     winner.Gain();
+                else if(hero!=null && hero.rooted && hero.hp>hero.incoming && f.id%2==0) winner.Gain();
             }
         }
     }

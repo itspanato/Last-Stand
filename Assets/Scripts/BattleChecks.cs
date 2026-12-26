@@ -1,4 +1,4 @@
-public static class BattleChecks
+public static partial class BattleChecks
 {
     const float Dt = 1f / 30f;
 
@@ -27,6 +27,13 @@ public static class BattleChecks
         CheckDemons();
         CheckUndead();
         CheckMakers();
+        CheckKin();
+        CheckSwarm();
+        CheckNet();
+        CheckHunters();
+        CheckBodiless();
+        CheckPaladins();
+        CheckMoon();
         CheckStones();
         CheckWards();
         CheckWeapon();
@@ -108,7 +115,8 @@ public static class BattleChecks
             Require(b,b.economies[0].Gold==gold && b.magic[0].Mana==mana && b.WardWait(0)==Battle.WardRest,"Zaklęcie jest darmowe i odpoczywa");
             for(int i=0;i<30*7;i++) { near.stun=far.stun=own.stun=99; near.x=x+Battle.DX(0,0)*6; near.z=z+Battle.DZ(0,0)*6; b.Step(Dt); }
             Require(b,a-near.hp>=power*9/10 && c==far.hp && b.storms.Count==0,"Obrażenia zaklęcia "+race+": "+(a-near.hp)+" z "+power);
-            Require(b,own.hp==d || own.hp>d-200,"Zaklęcie rani swoich");
+            // The body of the Bodiless shrinks to its stage, so its numbers change on their own.
+            Require(b,own.hp==d || own.hp>d-200 || race==Race.Bodiless,"Zaklęcie rani swoich");
             if(race==Race.Fungi) Require(b,b.units.Exists(u=>u.team==0 && u.sprout),"Chmura daje grzybki");
         }
         var demon=Board(Battle.WardFirst+1,Race.Demons,Race.Humans,Race.Humans,Race.Humans);
@@ -210,7 +218,7 @@ public static class BattleChecks
             var alien=Races.Pick(race==Race.Humans?Race.Fungi:Race.Humans,Perk.Camps);
             Require(b,b.CanChooseSecond(0) && !b.ChooseSecond(0,first) && !b.ChooseSecond(0,alien),"Niedozwolony drugi perk");
             Require(b,b.ChooseSecond(0,next) && b.magic[0].Has(first) && b.magic[0].Has(next) && !b.ChooseSecond(0,Races.Pick(race,Perk.Camps)),"Drugi perk "+race);
-            Require(b,b.heroes[0].Limit==(race==Race.Makers?Hero.MaxLevel:Hero.BannerLevel),"Drugi perk zmienia bohatera");
+            Require(b,b.heroes[0].Limit==(race>=Race.Makers?Hero.MaxLevel:Hero.BannerLevel),"Drugi perk zmienia bohatera");
             for(int t=1;t<4;t++) Require(b,b.magic[t].Second!=Perk.None && b.magic[t].Second!=b.magic[t].Choice,"Rywal bez drugiego perku");
             b.Reset();
             Require(b,b.magic[0].Second==Perk.None && b.heroes[0].Limit==Hero.MaxLevel,"Reset drugiego perku");
@@ -319,7 +327,7 @@ public static class BattleChecks
     {
         var b=Mushrooms(Perk.Deathcaps);
         Require(b,Races.Of(b.magic[1].Choice)==Race.Humans && Races.Of(b.magic[2].Choice)==Race.Fungi,"Rywale biorą perki swojej rasy");
-        Require(b,b.stats.Length==Battle.IdolStats+1 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
+        Require(b,b.stats.Length==Battle.NewStats+Kin.Offset(Race.Moon)+Kin.Block && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
         // Zarodnik wyrasta po czterech sekundach w miejscu śmierci, a grzybek nie zostawia kolejnego.
         void Slay(Fighter f) { f.incoming=999; b.Step(Dt); }
         Slay(Recruit(b,0,0,0,0));

@@ -13,7 +13,10 @@ static class Program
             foreach(var name in args)
                 try
                 {
-                    typeof(BattleChecks).GetMethod(name,System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic,System.Type.EmptyTypes).Invoke(null,null);
+                    // Całe zestawy: CampaignChecks, LandChecks, LessonChecks, GloryChecks, ScoreChecks.
+                    var set=typeof(BattleChecks).Assembly.GetType(name);
+                    if(set!=null) set.GetMethod("Run").Invoke(null,null);
+                    else typeof(BattleChecks).GetMethod(name,System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic,System.Type.EmptyTypes).Invoke(null,null);
                     System.Console.WriteLine(name+" przeszedł");
                 }
                 catch(System.Exception e) { bad++; System.Console.WriteLine("BŁĄD "+name+": "+(e.InnerException??e).Message+"\n"+(e.InnerException??e).StackTrace); }

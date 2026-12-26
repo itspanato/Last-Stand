@@ -57,6 +57,7 @@ public static class GloryChecks
             s.glory=Glory.Price(race)-1;
             Need(!Glory.Buy(s,race) && s.glory==Glory.Price(race)-1,"za mało Chwały");
             s.glory=Glory.Price(race)+7;
+            if(!Glory.Sold(race)) { Need(!Glory.Buy(s,race) && !s.Has(race),"nagroda z kampanii nie jest na sprzedaż"); continue; }
             Need(Glory.Buy(s,race)==!free && s.Has(race) && s.glory==(free?Glory.Price(race)+7:7),"zakup "+race);
             s.glory=99999; Need(!Glory.Buy(s,race) && s.glory==99999,"drugi raz się nie kupi");
         }

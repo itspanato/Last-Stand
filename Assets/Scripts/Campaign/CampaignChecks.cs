@@ -138,7 +138,7 @@ public static class CampaignChecks
         for(int i=0;i<path.Length;i++)
         {
             var fresh=Campaign.Finish(book,Race.Humans,path[i],true).unlocked;
-            Need(i==2 ? fresh.Contains(Race.Fungi) && fresh.Count==1 : i==path.Length-1 ? fresh.Contains(Race.Demons) && fresh.Count==1 : fresh.Count==0,"odblokowanie po misji "+(i+1));
+            Need(i==2 ? fresh.Contains(Race.Fungi) && fresh.Count==1 : i==path.Length-1 ? fresh.Contains(Race.Demons) && fresh.Contains(Race.Bodiless) && fresh.Count==2 : fresh.Count==0,"odblokowanie po misji "+(i+1));
         }
         Need(Campaign.Prestige(book,Race.Humans).Contains(Race.Stones),"kamienie po odrodzeniu");
         Need(!book.Of(Race.Undead).unlocked && Campaign.Finish(book,Race.Fungi,path[path.Length-1],true).unlocked.Contains(Race.Undead),"nieumarli po dwóch rasach");

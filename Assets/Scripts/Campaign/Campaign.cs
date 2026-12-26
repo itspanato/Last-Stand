@@ -53,15 +53,15 @@ public static class Campaign
     };
     // Poprawka siły rasy, gdy gra nią wróg: w grze na kilku drogach ludzie i nieumarli są trudniejsi od reszty.
     // Kolejność: ludzie, grzyby, kamienie, demony, nieumarli, Bogoroby.
-    static readonly int[] foeEdge={ -8,0,0,0,-12,0 };
+    static readonly int[] foeEdge={ -8,0,0,0,-12,0,0,0,0,0,0,0 };
     // Zdrowie i atak złoczyńcy w procentach potwora z Last Stand.
     public const int VillainHealth=900, VillainAttack=160;
     // Dziś każda rasa idzie tą samą trasą, ale z innymi wrogami. Tu można jej dać własną.
     public static Mission[] Path(Race race) => Missions;
     public static Race Foe(Race mine,int mission)
     {
-        // Trasy są zrównoważone dla pięciu pierwszych ras, więc Bogoroby na razie nie grają w nich wroga.
-        var others=Array.FindAll(Races.All,r=>r!=mine && r!=Race.Makers);
+        // Trasy są zrównoważone dla pięciu pierwszych ras, więc Bogoroby i nowsze rasy na razie nie grają w nich wroga.
+        var others=Array.FindAll(Races.All,r=>r!=mine && r<Race.Makers);
         return others[(mission+(int)mine)%others.Length];
     }
 
@@ -152,6 +152,9 @@ public static class Campaign
         Race.Demons => "Pokonaj złoczyńcę",
         Race.Undead => "Pokonaj złoczyńcę dwiema rasami",
         Race.Makers => "Pokonaj złoczyńcę trzema rasami",
+        Race.Bodiless => "Ukończ kampanię",
+        Race.Net => "Tylko w Last Stand, za Chwałę",
+        Race.Swarm or Race.Hunters or Race.Paladins or Race.Moon => "W Last Stand, za Chwałę",
         _ => "Dostępni od początku",
     };
     static bool Meets(Book book,Race race) => race switch
@@ -161,6 +164,9 @@ public static class Campaign
         Race.Demons => book.Count(s=>s.wins)>0,
         Race.Undead => book.Count(s=>s.wins>0 ? 1 : 0)>1,
         Race.Makers => book.Count(s=>s.wins>0 ? 1 : 0)>2,
+        // Rasa złoczyńcy przychodzi razem z końcem kampanii. Pozostałych nowych ras kampania nie daje.
+        Race.Bodiless => book.Count(s=>s.wins)>0,
+        Race.Swarm or Race.Net or Race.Hunters or Race.Paladins or Race.Moon => false,
         _ => true,
     };
     // Zwraca rasy odblokowane właśnie teraz.
