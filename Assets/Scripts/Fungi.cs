@@ -1,20 +1,22 @@
 using System;
 using System.Collections.Generic;
 
-public enum Race { Humans, Fungi, Stones, Demons, Undead }
+public enum Race { Humans, Fungi, Stones, Demons, Undead, Makers }
 
 // Every race has six perks in the same order, so upgrades and limits share one set of rules.
 public static class Races
 {
-    public const int Count=5, PerksEach=6;
+    public const int Count=6, PerksEach=6;
     // Playable races in the order of the selection screen.
-    public static readonly Race[] All={ Race.Humans, Race.Fungi, Race.Stones, Race.Demons, Race.Undead };
+    public static readonly Race[] All={ Race.Humans, Race.Fungi, Race.Stones, Race.Demons, Race.Undead, Race.Makers };
     public static Race Of(Perk perk) => perk==Perk.None ? Race.Humans : (Race)(((int)perk-1)/PerksEach);
     // The human perk with the same place in the progression.
     public static Perk Slot(Perk perk) => perk==Perk.None ? perk : (Perk)(((int)perk-1)%PerksEach+1);
     public static Perk Pick(Race race,Perk slot) => slot+PerksEach*(int)race;
-    // Perks that live from roadside camps and from extra reinforcements. Creeping Taint only shares their place.
-    public static bool WarCamps(Perk perk) => Slot(perk)==Perk.Camps && perk!=Perk.Creep;
+    // Perks that live from roadside camps and from extra reinforcements. Creeping Taint and the Spoils only share their place.
+    public static bool WarCamps(Perk perk) => Slot(perk)==Perk.Camps && perk!=Perk.Creep && perk!=Perk.Spoils;
+    // Perks of the hero. The Guinea Pig only shares their place.
+    public static bool Heroic(Perk perk) => Slot(perk)==Perk.Banner && perk!=Perk.Guinea;
 }
 
 // A fallen mushroom leaves a spore. It grows into a sprout unless an enemy tramples it first.
@@ -37,7 +39,7 @@ public partial class Battle
     public readonly List<Spore> spores=new List<Spore>();
     public readonly int[] sprouted=new int[4];
 
-    struct Burst { public int team, damage; public float x, z; }
+    struct Burst { public int team, damage; public float x, z, radius; public bool chill; }
     readonly List<Burst> bursts=new List<Burst>();
     readonly int[] ringWork=new int[4];
 
@@ -59,11 +61,11 @@ public partial class Battle
         if(u.race==Race.Fungi && !u.sprout && u.kind!=Hero.Kind)
         {
             Seed(u.team,u.x,u.z,u,u.Stump ? StumpSprouts : u.stats.trait==UnitStats.Trait.Twin ? 2 : 1);
-            if(u.Puffball) bursts.Add(new Burst { team=u.team,x=u.x,z=u.z,damage=BurstDamage+2*u.bonus });
+            if(u.Puffball) bursts.Add(new Burst { team=u.team,x=u.x,z=u.z,damage=BurstDamage+2*u.bonus,radius=BurstRadius });
         }
         else if(u.Lodestone) echoes.Add(new Echo { team=u.team,x=u.x,z=u.z,time=EchoTime });
         // A morel sows its own army in the soldier it has killed.
-        else if(u.sower!=null && u.sower.team==u.attacker && u.kind!=Hero.Kind) Seed(u.sower.team,u.x,u.z,u.sower,1);
+        else if(u.sower!=null && u.parts==null && u.sower.team==u.attacker && u.kind!=Hero.Kind) Seed(u.sower.team,u.x,u.z,u.sower,1);
     }
 
     void Seed(int team,float x,float z,Fighter path,int count)
@@ -102,10 +104,13 @@ public partial class Battle
         }
         foreach(var b in bursts)
         {
-            impacts.Add(new Impact { x=b.x,z=b.z,radius=BurstRadius,team=b.team,kind=3 });
+            impacts.Add(new Impact { x=b.x,z=b.z,radius=b.radius,team=b.team,kind=3 });
             foreach(var v in units)
-                if(v.team!=b.team && !v.stats.flying && Distance2(v,b.x,b.z)<=BurstRadius*BurstRadius)
-                    Hurt(v,b.damage,burstType,b.team,null);
+                if(v.team!=b.team && !v.stats.flying && Distance2(v,b.x,b.z)<=b.radius*b.radius)
+                {
+                    Hurt(v,b.damage,burstType,b.team,null,Harm.Magic);
+                    if(b.chill) v.chilled=true;
+                }
         }
         bursts.Clear();
     }
@@ -151,7 +156,7 @@ public partial class Battle
             if(u.venomTime<=0) continue;
             u.venomTime--;
             if(u.incoming<u.hp) u.attacker=u.venomTeam;
-            u.incoming+=u.venom;
+            u.incoming+=Learned(u,u.venom,Harm.Magic);
             if(u.plague && u.incoming>=u.hp) (plague??=new List<Fighter>()).Add(u);
             if(u.venomTime==0) { u.venom=0; u.plague=false; }
         }

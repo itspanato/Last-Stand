@@ -32,12 +32,13 @@ public sealed class Commander
     bool supported;
     static readonly string[] Purchases = { "Targ", "Koszary", "Walka wręcz", "Walka dystansowa", "Magia", "Pancerz jednostek", "Pancerz budynków", "Ulepszenie posiłków",
         "Szybkie zarodniki", "Silne grzybki", "Grzybnia", "Odrastanie",
-        "Runa Gniewu", "Runa Opoki", "Runa Pędu", "Runa Życia", "Runa Głębi", "Runa Zasięgu", "Portal", "Nekromancja", "Dzwon" };
+        "Runa Gniewu", "Runa Opoki", "Runa Pędu", "Runa Życia", "Runa Głębi", "Runa Zasięgu", "Portal", "Nekromancja", "Dzwon", "Prototyp" };
     static readonly string[] Troops = { "Piechota", "Strzelcy", "Ciężka jazda", "Magia", "Gryfy" };
     static readonly string[] FungiTroops = { "Opieńki", "Kurki", "Huby", "Muchomory", "Kanie" };
     static readonly string[] StoneTroops = { "Okruchy", "Miotacze", "Głazy", "Runiarze", "Komety" };
     static readonly string[] DemonTroops = { "Chochliki", "Podpalacze", "Rogacze", "Czarnoksiężnicy", "Gargulce" };
     static readonly string[] UndeadTroops = { "Ghule", "Kościani łucznicy", "Plugawce", "Nekromanci", "Zjawy" };
+    static readonly string[] MakerTroops = { "Pomagierzy", "Nitownicy", "Kroczące Kotły", "Kaznodzieje", "Blaszane Anioły" };
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
 
@@ -151,6 +152,66 @@ public sealed class Commander
         }
     }
 
+    // How many parts the rival waits for. The style decides, and a threatened line does not wait at all.
+    int Patience(Battle b)
+    {
+#if LASTSTAND_SIM
+        if(Battle.Patience>0) return Battle.Patience;
+#endif
+        return style==Opening.Army ? 2 : style==Opening.Market ? 3 : 4;
+    }
+    // Orders the next part of the prototype and sends it where it helps most.
+    void Build(Battle b,int danger)
+    {
+        var forge=b.forges[team];
+        bool three=b.magic[team].Has(Perk.Trinity), mad=b.magic[team].Has(Perk.Guinea);
+        for(int s=0;s<b.Shops(team);s++)
+        {
+            var w=forge.shops[s];
+            if(w.Count<Battle.PartsLimit && w.Choice==Part.None) b.Order(team,Pick(b,w,danger,mad),s);
+            if(w.Count==0 || w.Body!=null) continue;
+            int line=three ? s : danger>=0 && fronts[danger].pressure>=60 ? danger : -1;
+            bool help=line>=0 && fronts[line].pressure>=60;
+            if(!help && w.Count<Patience(b)) continue;
+            // The monster is worth a visit until its power is stolen.
+            if(!help && !three) line=b.beast!=null && b.magic[team].Has(Perk.Stolen) && !forge.Relic ? 1 : Weakest(b);
+            b.Launch(team,line,s);
+        }
+    }
+    Part Pick(Battle b,Workshop w,int danger,bool mad)
+    {
+#if LASTSTAND_SIM
+        if(Battle.OnlyPart!=Part.None) return Battle.OnlyPart;
+#endif
+        // Legs start the guinea pig, so they come last.
+        if(mad) return w.Count>=Patience(b)-1 ? Part.Legs : w.Of(Part.Furnace)==0 ? Part.Furnace : w.Of(Part.Arms)==0 ? Part.Arms : Part.Head;
+        int own=0;
+        foreach(var f in b.units) if(f.team==team && f.hp>0) own++;
+        int best=0, most=int.MinValue;
+        for(int i=0;i<4;i++)
+        {
+            var part=(Part)i;
+            int score=part==Part.Arms ? 34+(b.elapsed>300?10:0) : part==Part.Furnace ? danger>=0 ? 52 : 30 : part==Part.Head ? Math.Min(40,own/2) : danger>=0 ? 40 : 26;
+            score-=22*w.Of(part)+((team+w.Count+i)%4)*2;
+            if(score>most) { most=score; best=i; }
+        }
+        return (Part)best;
+    }
+    // The road to the weakest standing rival, where our own army already stands far from home.
+    int Weakest(Battle b)
+    {
+        int best=0, most=int.MinValue;
+        for(int l=0;l<b.Lanes;l++)
+        {
+            int foe=b.four ? Battle.Destination(team,l) : 1-team;
+            int slot=b.four ? b.Slot(foe,2-l) : b.Slot(foe,b.arena!=null ? l : 0);
+            int score=b.hp[foe]<=0 ? -60 : 100-60*b.hp[foe]/b.CastleMax(foe)-40*b.gateHp[slot]/b.BarracksMax(foe);
+            score+=Math.Min(60,fronts[l].advance/6);
+            if(score>most) { most=score; best=l; }
+        }
+        return best;
+    }
+
     // Every rival takes a different second perk, and the two casts of rivals differ as well.
     Perk SecondPerk(Battle b)
     {
@@ -176,6 +237,7 @@ public sealed class Commander
         // The monster helps in an attack. Under pressure gold is worth more.
         if(b.PrizeTeam==team) b.Claim(team,danger<0 && wallet.Gold>=100);
         Lead(b,danger);
+        if(b.forges[team]!=null) Build(b,danger);
         Reserve=0;
         Focus=danger;
         if(b.hp[team]*6<=b.CastleMax(team)*5 && AidOrder(b,Aid.Castle,0,"Uszkodzony zamek")) return;
@@ -255,6 +317,7 @@ public sealed class Commander
             Study(Upgrade.Raise,79,"Mocniejsi ożywieńcy");
             Study(Upgrade.Bell,76,"Dzwon bije częściej");
         }
+        if(b.races[team]==Race.Makers) Study(Upgrade.Idol,79,"Silniejszy prototyp");
         Study(Upgrade.Ranged,76,"Atak strzelców i wieży");
         if(mages>=3) Study(Upgrade.Magic,72,"Atak magów");
         // Runes of the stone circle. Other races do not have them, so their cost is zero.
@@ -313,7 +376,7 @@ public sealed class Commander
                 if(!wallet.CanTrain(k,pick) || (k>1 && mages<k)) continue;
                 Cost=wallet.SkillPrice;
                 Focus=-1;
-                Goal="Umiejętność · "+(b.races[team]==Race.Undead?UndeadTroops:b.races[team]==Race.Demons?DemonTroops:b.races[team]==Race.Stones?StoneTroops:b.races[team]==Race.Fungi?FungiTroops:Troops)[k];
+                Goal="Umiejętność · "+(b.races[team]==Race.Makers?MakerTroops:b.races[team]==Race.Undead?UndeadTroops:b.races[team]==Race.Demons?DemonTroops:b.races[team]==Race.Stones?StoneTroops:b.races[team]==Race.Fungi?FungiTroops:Troops)[k];
                 Reason="Mocniejsza jednostka";
                 if(wallet.Gold>=Cost+Reserve && b.Train(team,k,pick)) Record(b);
                 return;

@@ -128,7 +128,7 @@ public partial class Battle
         foreach(var f in units)
         {
             if(f.team==t || f.hp<=0 || Distance2(f,x,z)>WaveRadius*WaveRadius*Sight*Sight) continue;
-            Hurt(f,damage,burstType,t,null);
+            Hurt(f,damage,burstType,t,null,Harm.Towers);
             f.chilled=true;
             hit=true;
         }
@@ -141,7 +141,7 @@ public partial class Battle
         float r=u.stats.range+.4f;
         impacts.Add(new Impact { x=u.x,z=u.z,radius=r,team=u.team,kind=3,wave=true });
         foreach(var v in units)
-            if(v.team!=u.team && v.hp>0 && Distance2(v,u.x,u.z)<=r*r) Hit(v,u.Damage,u.stats.damageType,u.team,null,Hero.Kind);
+            if(v.team!=u.team && v.hp>0 && Distance2(v,u.x,u.z)<=r*r) Hit(v,u.Damage,u.stats.damageType,u.team,null,Hero.Kind,Harm.Magic);
     }
 
     // Standing gates hold the castle circle together.

@@ -51,6 +51,13 @@ public sealed class Hero
             growHp=125;
             growDamage=9;
         }
+        if(race==Race.Makers)
+        {
+            // Mother Rivet stays behind her prototype, shoots rivets and mends it on the way.
+            Stats=new UnitStats { label="Matka Nit",maxHp=400,damage=25,moveSpeed=1.85f,attackInterval=.95f,range=5,detection=6.5f,projectileSpeed=13,splash=.6f };
+            growHp=100;
+            growDamage=8;
+        }
         if(race==Race.Fungi)
         {
             // King Bolete fights in the first row and strikes everyone around his target.
@@ -90,7 +97,7 @@ public partial class Battle
     // The second hero of the pair stands four places further. Other races have none.
     public int ReturnIn(int team,bool twin=false) => System.Math.Max(0,(heroes[team+(twin ? 4 : 0)].ready-ticks+29)/30);
 
-    public int ReturnDelay(int team) => Races.Slot(magic[team].Choice)==Perk.Banner || Races.Slot(magic[team].Second)==Perk.Banner ? Hero.BannerReturn : Hero.ReturnSeconds;
+    public int ReturnDelay(int team) => Races.Heroic(magic[team].Choice) || Races.Heroic(magic[team].Second) ? Hero.BannerReturn : Hero.ReturnSeconds;
 
     public bool CanSummon(int team,int line,bool twin=false)
     {

@@ -4,7 +4,8 @@ using System;
 public enum Perk { None, Order, Crossbows, Priests, Halberds, Camps, Banner, Stumps, Morels, Deathcaps, Puffballs, Rings, Court,
     Dolmens, Resonators, Dimmers, Lodestones, Menhirs, Heart,
     Gates, Harvest, Summoner, Pact, Creep, Twins,
-    Colossi, Knell, Liches, Wardens, Crypts, Ringer }
+    Colossi, Knell, Liches, Wardens, Crypts, Ringer,
+    Trinity, Stolen, Twitch, Fanatics, Spoils, Guinea }
 public enum Spell { Rally, Heal }
 
 public sealed class Magic
@@ -29,12 +30,12 @@ public partial class Battle
     public bool Choosing => economies!=null && magic[0].Choice==Perk.None && ticks==0;
 
     public const float BannerRadius=6;
-    // Camps exist only on the four-sided map.
-    public bool Available(Perk perk) => !Races.WarCamps(perk) || four;
+    // Camps exist only on the four-sided map, and three idols need more than one line.
+    public bool Available(Perk perk) => (!Races.WarCamps(perk) || four) && (perk!=Perk.Trinity || Lanes>1);
 
     public bool Choose(int team,Perk perk)
     {
-        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Ringer || Races.Of(perk)!=races[team] ||
+        if(economies==null || ticks!=0 || team<0 || team>=Sides || perk<=Perk.None || perk>Perk.Guinea || Races.Of(perk)!=races[team] ||
            !Available(perk) || magic[team].Choice!=Perk.None) return false;
         magic[team].Choice=economies[team].perk=perk;
         var slot=Races.Slot(perk);
@@ -60,7 +61,7 @@ public partial class Battle
     void Embrace(int team,Perk perk)
     {
         if(Races.WarCamps(perk)) economies[team].Muster();
-        if(Races.Slot(perk)!=Perk.Banner) return;
+        if(!Races.Heroic(perk)) return;
         foreach(int i in new[]{ team,team+4 })
         {
             var hero=heroes[i];
@@ -76,7 +77,7 @@ public partial class Battle
         Age>=SecondPerkTime && magic[team].Choice!=Perk.None && magic[team].Second==Perk.None;
     public bool ChooseSecond(int team,Perk perk)
     {
-        if(!CanChooseSecond(team) || perk<=Perk.None || perk>Perk.Ringer || Races.Of(perk)!=races[team] ||
+        if(!CanChooseSecond(team) || perk<=Perk.None || perk>Perk.Guinea || Races.Of(perk)!=races[team] ||
            perk==magic[team].Choice || !Available(perk)) return false;
         magic[team].Second=economies[team].extra=perk;
         Embrace(team,perk);

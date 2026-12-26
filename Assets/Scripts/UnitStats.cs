@@ -32,7 +32,7 @@ public class UnitStats
 {
     public UnitStats Copy() => (UnitStats)MemberwiseClone();
     // Learned abilities that numbers alone cannot express.
-    public enum Trait { None, Shield, Ram, Frost, Twin, Slime, Thorns, Leech, Numb, Shade }
+    public enum Trait { None, Shield, Ram, Frost, Twin, Slime, Thorns, Leech, Numb, Shade, Repair, Rivets, Steam, Sermon, Crash }
     [NonSerialized] public Trait trait;
     public string label;
     public int maxHp, damage, armor;
@@ -106,6 +106,19 @@ public class UnitStats
                 case 2: if(first) s.trait=Trait.Slime; else s.maxHp=maxHp*135/100; break;
                 case 3: if(first) s.splash+=.7f; else s.trait=Trait.Numb; break;
                 case Battle.Griffin: if(first) s.splash=1.3f; else s.trait=Trait.Shield; break;
+            }
+            return s;
+        }
+        if(race==Race.Makers)
+        {
+            // The second ability of the helpers, one more in every wave, is counted when a wave is sent.
+            switch(kind)
+            {
+                case 0: if(first) { s.trait=Trait.Repair; s.maxHp=maxHp*115/100; } break;
+                case 1: if(first) s.trait=Trait.Rivets; else s.damage+=5; break;
+                case 2: if(first) s.trait=Trait.Steam; else s.maxHp=maxHp*135/100; break;
+                case 3: s.trait=first ? Trait.Sermon : Trait.Numb; break;
+                case Battle.Griffin: if(first) s.splash+=.6f; else s.trait=Trait.Crash; break;
             }
             return s;
         }
@@ -199,6 +212,14 @@ public class UnitStats
         new UnitStats { label="Wieczny strażnik", maxHp=165, damage=19, moveSpeed=1.8f, attackInterval=1.05f, range=1.2f, detection=5 },
         new UnitStats { label="Lisz", maxHp=78, damage=22, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.5f },
         new UnitStats { label="Kościotrup", maxHp=42, damage=8, moveSpeed=1.9f, attackInterval=.95f, range=.95f, detection=5 },
-        new UnitStats { label="Kościany olbrzym", maxHp=400, damage=32, moveSpeed=1.6f, attackInterval=1.6f, range=1.5f, detection=5, splash=1 }
+        new UnitStats { label="Kościany olbrzym", maxHp=400, damage=32, moveSpeed=1.6f, attackInterval=1.6f, range=1.5f, detection=5, splash=1 },
+        // The Godmakers, from Battle.MakerStats: the same five kinds, the fanatic and the frame of the prototype.
+        new UnitStats { label="Pomagier", maxHp=118, damage=13, moveSpeed=2, attackInterval=.9f, range=.95f, detection=5 },
+        new UnitStats { label="Nitownik", maxHp=72, damage=12, moveSpeed=1.85f, attackInterval=1.15f, range=5.6f, detection=7, projectileSpeed=13 },
+        new UnitStats { label="Kroczący Kocioł", maxHp=345, damage=22, moveSpeed=1.5f, attackInterval=1.5f, range=1.15f, detection=5 },
+        new UnitStats { label="Kaznodzieja Planów", maxHp=66, damage=20, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.4f },
+        new UnitStats { label="Blaszany Anioł", maxHp=205, damage=26, moveSpeed=2.4f, attackInterval=1.5f, range=2.2f, detection=6, projectileSpeed=8, splash=1, flying=true },
+        new UnitStats { label="Fanatyk", maxHp=165, damage=17, moveSpeed=2, attackInterval=1, range=1, detection=5 },
+        new UnitStats { label="Prototyp", maxHp=Battle.IdolHealth, damage=Battle.IdolDamage, moveSpeed=1.5f, attackInterval=1.5f, range=1.7f, detection=6, splash=1.2f }
     };
 }

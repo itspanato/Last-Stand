@@ -58,9 +58,15 @@ public sealed class RaceTree
         branches=new[]{ Upgrade.Raise, Upgrade.Bell, Upgrade.Raise, Upgrade.Melee, Upgrade.Guards, Upgrade.Market },
         skillCost=450
     };
+    // The Godmakers: one line of tools for the whole army and one for the prototype.
+    static readonly RaceTree makers=new RaceTree {
+        techs=new[]{ Line(Upgrade.Melee,6,130,225,350,510,700,890,1080,1270), Line(Upgrade.Idol,6,130,225,350,510,700,890,1080,1270), Line(Upgrade.Magic,6,big),
+            Line(Upgrade.Armor,6,big), Line(Upgrade.Walls,6,big), Line(Upgrade.Guards,3,guards) },
+        branches=new[]{ Upgrade.Idol, Upgrade.Idol, Upgrade.Idol, Upgrade.Melee, Upgrade.Walls, Upgrade.Idol }, skillCost=600
+    };
     // In the order of Race.
-    static readonly RaceTree[] trees={ classic, fungi, stones, demons, undead };
-    public const int Upgrades=(int)Upgrade.Bell+1;
+    static readonly RaceTree[] trees={ classic, fungi, stones, demons, undead, makers };
+    public const int Upgrades=(int)Upgrade.Idol+1;
     public static RaceTree Of(Race race) => trees[(int)race];
 
     readonly int[] places=new int[Upgrades];

@@ -16,16 +16,16 @@ public partial class Battle
     public float WayZ(int t,int l) => DZ(Place(t),l);
 
     // ── Races on the new maps ───────────────────────────────────────────
-    // Health of soldiers in percent: humans, fungi, stones, demons, undead. The rules of these maps favour
+    // Health of soldiers in percent: humans, fungi, stones, demons, undead, godmakers. The rules of these maps favour
     // some races, so a small correction brings the chances back together. Heroes and castles stay the same.
     public static readonly int[][] Climate={
         null, null, null,
-        new[]{ 103,100,97,101,95 },
-        new[]{ 103,100,96,100,99 },
-        new[]{ 99,101,106,101,96 },
+        new[]{ 103,100,97,101,95,100 },
+        new[]{ 103,100,96,100,99,100 },
+        new[]{ 99,101,106,101,96,100 },
     };
     // Damage in percent, only where health alone was not enough.
-    public static readonly int[][] Vigour={ null, null, null, null, null, new[]{ 100,100,110,100,93 } };
+    public static readonly int[][] Vigour={ null, null, null, null, null, new[]{ 100,100,110,100,93,100 } };
     public static int Health(Land land,Race race) => Climate[(int)land]?[(int)race] ?? 100;
     public static int Attack(Land land,Race race) => Vigour[(int)land]?[(int)race] ?? 100;
     void Acclimate()
@@ -96,7 +96,7 @@ public partial class Battle
     // The monster stands in the middle and does not mind water.
     void Ford(Fighter u)
     {
-        if(u.stats.flying || u.beast || u.moveX==0 && u.moveZ==0) return;
+        if(u.stats.flying || u.beast || u.god || u.moveX==0 && u.moveZ==0) return;
         float now=Depth(u.x,u.z);
         if(now>Shore) { u.moveX*=Wade; u.moveZ*=Wade; return; }
         float next=Depth(u.x+u.moveX,u.z+u.moveZ);
@@ -257,7 +257,7 @@ public partial class Battle
     }
     void Skirt(Fighter u)
     {
-        if(u.stats.flying || u.stun>0) return;
+        if(u.stats.flying || u.god || u.stun>0) return;
         if(Hot(u.x,u.z,0,out var c))
         {
             // Caught by the lava: out by the shortest way.

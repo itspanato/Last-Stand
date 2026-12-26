@@ -52,15 +52,16 @@ public static class Campaign
         new Mission { id="gory-3",name="Twierdza",about="Zburz zamek, a złoczyńca wyjdzie z ruin.",land="Gory",roads=4,gold=300,power=104,x=.885f,y=.60f,bends=new[]{ 1f,-.5f,.5f,-1f },style=Opening.Research,villain=true },
     };
     // Poprawka siły rasy, gdy gra nią wróg: w grze na kilku drogach ludzie i nieumarli są trudniejsi od reszty.
-    // Kolejność: ludzie, grzyby, kamienie, demony, nieumarli.
-    static readonly int[] foeEdge={ -8,0,0,0,-12 };
+    // Kolejność: ludzie, grzyby, kamienie, demony, nieumarli, Bogoroby.
+    static readonly int[] foeEdge={ -8,0,0,0,-12,0 };
     // Zdrowie i atak złoczyńcy w procentach potwora z Last Stand.
     public const int VillainHealth=900, VillainAttack=160;
     // Dziś każda rasa idzie tą samą trasą, ale z innymi wrogami. Tu można jej dać własną.
     public static Mission[] Path(Race race) => Missions;
     public static Race Foe(Race mine,int mission)
     {
-        var others=Array.FindAll(Races.All,r=>r!=mine);
+        // Trasy są zrównoważone dla pięciu pierwszych ras, więc Bogoroby na razie nie grają w nich wroga.
+        var others=Array.FindAll(Races.All,r=>r!=mine && r!=Race.Makers);
         return others[(mission+(int)mine)%others.Length];
     }
 
@@ -150,6 +151,7 @@ public static class Campaign
         Race.Stones => "Odrodź się pierwszy raz",
         Race.Demons => "Pokonaj złoczyńcę",
         Race.Undead => "Pokonaj złoczyńcę dwiema rasami",
+        Race.Makers => "Pokonaj złoczyńcę trzema rasami",
         _ => "Dostępni od początku",
     };
     static bool Meets(Book book,Race race) => race switch
@@ -158,6 +160,7 @@ public static class Campaign
         Race.Stones => book.Count(s=>s.prestige)>0,
         Race.Demons => book.Count(s=>s.wins)>0,
         Race.Undead => book.Count(s=>s.wins>0 ? 1 : 0)>1,
+        Race.Makers => book.Count(s=>s.wins>0 ? 1 : 0)>2,
         _ => true,
     };
     // Zwraca rasy odblokowane właśnie teraz.

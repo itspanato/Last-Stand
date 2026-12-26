@@ -44,7 +44,7 @@ public partial class Battle
     {
         int all=WardDamage+WardWalls*economies[t].Walls;
         // Fire covers only one road, stone strikes at once and stuns.
-        int share=races[t]==Race.Demons ? 140 : races[t]==Race.Stones ? 90 : races[t]==Race.Humans ? 140 : 100;
+        int share=races[t]==Race.Demons ? 140 : races[t]==Race.Stones ? 90 : races[t]==Race.Humans ? 140 : races[t]==Race.Makers ? 70 : 100;
         return (int)(all*share/100*Math.Max(.5f,1-Fatigue/2));
     }
 
@@ -71,17 +71,19 @@ public partial class Battle
         foreach(var f in units) if(Hostile(f,t) && Covers(s,f.x,f.z)) n++;
         return n;
     }
-    public bool CanWard(int t) => economies!=null && !Ended && t>=0 && t<Sides && hp[t]>0 && WardWait(t)==0 && WardTargets(t)>0;
+    public bool CanWard(int t) => economies!=null && !Ended && t>=0 && t<Sides && hp[t]>0 && WardWait(t)==0 && !Unguarded(t) &&
+        (WardTargets(t)>0 || Making(t) && SparkUseful(t));
 
     public bool Ward(int t)
     {
         if(!CanWard(t)) return false;
         var s=Aim(t);
+        if(s.race==Race.Makers) Ignite(t);
         wardReady[t]=ticks+30*WardRest;
         wards[t]++;
-        s.left=s.race==Race.Stones ? 1 : 6;
+        s.left=s.race==Race.Stones || s.race==Race.Makers ? 1 : 6;
         s.wait=1;
-        s.life=s.span=s.race==Race.Stones ? 1 : s.race==Race.Humans ? 3 : 6;
+        s.life=s.span=s.race==Race.Stones || s.race==Race.Makers ? 1 : s.race==Race.Humans ? 3 : 6;
         storms.Add(s);
         if(s.race==Race.Fungi)
         {
@@ -100,6 +102,7 @@ public partial class Battle
     // Pure damage: it ignores armor and shields, like poison.
     static void Smite(Fighter f,int damage,int team)
     {
+        damage=Learned(f,damage,Harm.Magic);
         if(f.incoming<f.hp) f.attacker=team;
         f.incoming+=damage;
     }
@@ -113,7 +116,7 @@ public partial class Battle
             if(hp[s.team]<=0) { storms.RemoveAt(i); continue; }
             if(s.left>0 && --s.wait<=0)
             {
-                int hits=s.race==Race.Stones ? 1 : 6;
+                int hits=s.race==Race.Stones || s.race==Race.Makers ? 1 : 6;
                 s.left--;
                 s.wait=(int)(30*s.span/hits);
                 int damage=Math.Max(1,WardPower(s.team)/hits);
@@ -140,7 +143,7 @@ public partial class Battle
         var s=Aim(t);
         int power=WardPower(t), worth=0;
         foreach(var f in units) if(Hostile(f,t) && Covers(s,f.x,f.z)) worth+=Math.Min(f.hp,power);
-        if(worth>=7*power || hp[t]*5<=CastleMax(t)*2 && worth>=3*power) Ward(t);
+        if(races[t]==Race.Makers && SparkWanted(t) || worth>=7*power || hp[t]*5<=CastleMax(t)*2 && worth>=3*power) Ward(t);
     }
 
     // ── Great weapon ────────────────────────────────────────────────────
@@ -165,6 +168,7 @@ public partial class Battle
     {
         int wait=Math.Max(0,(struck[target]-ticks+29)/30);
         foreach(var d in dooms) if(d.target==target) wait=Math.Max(wait,(int)Math.Ceiling(d.time)+WeaponLock);
+        foreach(var forge in forges) if(forge?.God!=null && forge.God.dest==target) wait=Math.Max(wait,(int)Math.Ceiling(forge.God.burn)+WeaponLock);
         return wait;
     }
     public bool CanFire(int t,int target) => economies!=null && !Ended && t>=0 && t<Sides && target>=0 && target<Sides && target!=t &&
@@ -195,7 +199,7 @@ public partial class Battle
             }
             if((d.time-=Dt)>0) continue;
             dooms.RemoveAt(i);
-            Crash(d.team,d.target);
+            if(races[d.team]==Race.Makers) Create(d.team,d.target); else Crash(d.team,d.target);
         }
     }
 

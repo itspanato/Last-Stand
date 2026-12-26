@@ -162,7 +162,7 @@ public partial class Battle
                 if(f.race==Race.Stones) burn=(burn+1)/2;
                 f.scorched=true;
                 if(f.incoming<f.hp) f.attacker=t;
-                f.incoming+=burn;
+                f.incoming+=Learned(f,burn,Harm.Towers);
             }
         }
         foreach(var f in units) if(f.scorched && !OnTaint(f)) f.scorched=false;

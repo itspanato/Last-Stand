@@ -238,13 +238,7 @@ public sealed partial class Battlefield
     }
     public static int CastleLevel(Battle b,int t)
     {
-        if(b.economies==null) return 1;
-        var e=b.economies[t];
-        int n=0, most=0;
-        // Rasa z większą liczbą poziomów potrzebuje ich więcej do tego samego wyglądu. 33 poziomy mają ludzie.
-        foreach(var q in e.tree.techs) { n+=e.Tech(q.item); most+=q.limit; }
-        n=e.Market+(most<=33 ? n : n*33/most);
-        return n>=16?3:n>=9?2:n>=4?1:0;
+        return b.CastleRank(t);
     }
     void Place(GameArt.Model m,float x,float z,int team,float scale,float shadow)
     {

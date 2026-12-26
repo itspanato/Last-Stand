@@ -132,7 +132,7 @@ public partial class Battle
     // Called for every fallen soldier. The winner takes the body, unless only the loser can use it.
     void Bury(Fighter u)
     {
-        if(u.raised || u.sprout || u.beast || u.fiend || u.kind==Hero.Kind) return;
+        if(u.raised || u.sprout || u.beast || u.fiend || u.parts!=null || u.kind==Hero.Kind) return;
         int t=u.attacker!=u.team && u.attacker<Sides && Deathless(u.attacker) ? u.attacker : Deathless(u.team) ? u.team : -1;
         if(t<0 || hp[t]<=0 || economies==null || BonesOf(t)>=BonesLimit) return;
         var s=new Bones { id=++nextBones,team=t,x=u.x,z=u.z,warden=u.team==t && u.Warden };
@@ -253,6 +253,7 @@ public partial class Battle
     // Instead of dying he kneels for a moment, untouchable, and gets up with a part of his health.
     bool Resist(Fighter f)
     {
+        if(Twitches(f)) return true;
         if(!CanRise(f)) return false;
         f.risen=true;
         f.riseAt=ticks+30*RiseAgain;

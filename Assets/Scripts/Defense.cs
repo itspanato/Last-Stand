@@ -4,6 +4,16 @@ public partial class Battle
 {
     public const int Griffin = 4, HalberdStats = 5;
     public const int CastleBase = 2800, BarracksBase = 1300, Salvage = 75, CastleSalvage = 200, Repair = 400;
+    // How far the castle has grown, 0 to 3. A race with more levels to buy needs more of them. Humans have 33.
+    public int CastleRank(int t)
+    {
+        if(economies==null) return 1;
+        var e=economies[t];
+        int n=0, most=0;
+        foreach(var q in e.tree.techs) { n+=e.Tech(q.item); most+=q.limit; }
+        n=e.Market+(most<=33 ? n : n*33/most);
+        return n>=16 ? 3 : n>=9 ? 2 : n>=4 ? 1 : 0;
+    }
     // Strong attack is paid for with weaker buildings.
     public const int DemonCastle = 2200, DemonBarracks = 1000;
     // The free sandbox keeps its original single base.
@@ -79,7 +89,7 @@ public partial class Battle
         for(int t=0;t<Sides;t++)
         {
             // Demons have no archers. Tainted ground and the portal do their work.
-            if(Infernal(t)) continue;
+            if(Infernal(t) || Unguarded(t)) continue;
             if(Stony(t))
             {
                 if(hp[t]>0) Pulse(t);

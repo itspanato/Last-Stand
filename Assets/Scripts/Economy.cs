@@ -1,6 +1,6 @@
 public enum Opening { Market, Army, Research }
 public enum Upgrade { Market, Barracks, Melee, Ranged, Magic, Armor, Walls, Guards, Spores, Sprouts, Mycelium, Regrowth,
-    Rage, Ward, Haste, Life, Depth, Reach, Portal, Raise, Bell }
+    Rage, Ward, Haste, Life, Depth, Reach, Portal, Raise, Bell, Idol }
 
 public sealed class Economy
 {
@@ -108,6 +108,12 @@ public sealed class Economy
             case Fighter.UndeadModels+3:
             case Fighter.UndeadModels+7: return 4*Tech(Upgrade.Raise);
             case Fighter.UndeadModels+8: return Tech(Upgrade.Melee);
+            // The Godmakers: tools for everyone, plans for the preachers. The prototype has an upgrade of its own.
+            case Fighter.MakerModels+2:
+            case Fighter.MakerModels+4:
+            case Fighter.MakerModels+6: return 3*Tech(Upgrade.Melee);
+            case Fighter.MakerModels+3: return 4*Tech(Upgrade.Magic);
+            case Fighter.MakerModels+7: return 0;
             case Fighter.UndeadModels+9:
             case Fighter.BeastModel: return 4*Tech(Upgrade.Melee);
             default: return 2*Tech(Upgrade.Melee);

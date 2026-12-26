@@ -26,6 +26,7 @@ public static class Champions
         // Azar i Nerga walczą w parze, więc razem są jednym wyborem.
         new Champion { id="demony",race=Race.Demons,price=0 },
         new Champion { id="nieumarli",race=Race.Undead,price=0 },
+        new Champion { id="bogoroby",race=Race.Makers,price=0 },
     };
     public static List<Champion> Of(Race race) => All.FindAll(c=>c.race==race);
     public static Champion Default(Race race) => All.Find(c=>c.race==race && c.Free);

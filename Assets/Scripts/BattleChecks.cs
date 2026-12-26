@@ -26,6 +26,7 @@ public static class BattleChecks
         CheckFungi();
         CheckDemons();
         CheckUndead();
+        CheckMakers();
         CheckStones();
         CheckWards();
         CheckWeapon();
@@ -94,6 +95,8 @@ public static class BattleChecks
             Put(b,1,x+3,z);
             Require(b,b.WardWait(0)>0 && !b.Ward(0),"Zaklęcie gotowe za wcześnie");
             b=Board(Battle.WardFirst+1,race,Race.Humans,Race.Humans,Race.Humans);
+            // The Spark works also without enemies, as long as a part can be finished.
+            if(race==Race.Makers) foreach(var w in b.forges[0].shops) while(w.Count<Battle.PartsLimit) w.parts.Add(Part.Arms);
             Require(b,b.WardWait(0)==0 && !b.Ward(0),"Zaklęcie bez celu");
             // One enemy on the road to the left, one far away and one own soldier.
             var near=Put(b,1,x+Battle.DX(0,0)*6,z+Battle.DZ(0,0)*6);
@@ -123,6 +126,8 @@ public static class BattleChecks
         Require(early,!early.Armed(0) && !early.Fire(0,1),"Superbroń przed czasem");
         foreach(var race in Races.All)
         {
+            // The god of the Godmakers walks instead of falling from the sky, see CheckMakers.
+            if(race==Race.Makers) continue;
             var b=Board(Battle.WeaponStart+1,race,Race.Humans,Race.Humans,Race.Humans);
             foreach(var e in b.economies) e.Spend(e.Gold);
             b.dooms.Clear();
@@ -205,7 +210,7 @@ public static class BattleChecks
             var alien=Races.Pick(race==Race.Humans?Race.Fungi:Race.Humans,Perk.Camps);
             Require(b,b.CanChooseSecond(0) && !b.ChooseSecond(0,first) && !b.ChooseSecond(0,alien),"Niedozwolony drugi perk");
             Require(b,b.ChooseSecond(0,next) && b.magic[0].Has(first) && b.magic[0].Has(next) && !b.ChooseSecond(0,Races.Pick(race,Perk.Camps)),"Drugi perk "+race);
-            Require(b,b.heroes[0].Limit==Hero.BannerLevel,"Drugi perk zmienia bohatera");
+            Require(b,b.heroes[0].Limit==(race==Race.Makers?Hero.MaxLevel:Hero.BannerLevel),"Drugi perk zmienia bohatera");
             for(int t=1;t<4;t++) Require(b,b.magic[t].Second!=Perk.None && b.magic[t].Second!=b.magic[t].Choice,"Rywal bez drugiego perku");
             b.Reset();
             Require(b,b.magic[0].Second==Perk.None && b.heroes[0].Limit==Hero.MaxLevel,"Reset drugiego perku");
@@ -314,7 +319,7 @@ public static class BattleChecks
     {
         var b=Mushrooms(Perk.Deathcaps);
         Require(b,Races.Of(b.magic[1].Choice)==Race.Humans && Races.Of(b.magic[2].Choice)==Race.Fungi,"Rywale biorą perki swojej rasy");
-        Require(b,b.stats.Length==Battle.ColossusStats+1 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
+        Require(b,b.stats.Length==Battle.IdolStats+1 && b.stats[Battle.SproutStats].label=="Grzybek" && b.Footmen(0)==4,"Profile grzybów");
         // Zarodnik wyrasta po czterech sekundach w miejscu śmierci, a grzybek nie zostawia kolejnego.
         void Slay(Fighter f) { f.incoming=999; b.Step(Dt); }
         Slay(Recruit(b,0,0,0,0));
@@ -510,6 +515,171 @@ public static class BattleChecks
         return f;
     }
     static void Toll(Battle b) { int n=b.bells[0].Tolls; for(int i=0;i<900 && b.bells[0].Tolls==n;i++) { b.Step(Dt); b.units.RemoveAll(u=>u.team!=0); } }
+    static Battle Workshop(Perk perk,int seconds=0)
+    {
+        var b=new Battle(four:true,races:new[]{Race.Makers,Race.Humans,Race.Fungi,Race.Humans}) { autoWaves=false, immortal=true };
+        Require(b,b.Choose(0,perk),"Wybór perku Bogorobów");
+        for(int i=0;i<seconds;i++) { b.ClearUnits(); b.Step(1); }
+        b.ClearUnits();
+        return b;
+    }
+    // Steps without soldiers sent by the rivals.
+    static void Alone(Battle b,float seconds,params Fighter[] keep)
+    {
+        for(int i=0;i<seconds*30;i++) { b.units.RemoveAll(u=>u.parts==null && System.Array.IndexOf(keep,u)<0); b.Step(Dt); }
+        b.units.RemoveAll(u=>u.parts==null && System.Array.IndexOf(keep,u)<0);
+    }
+    static Fighter Idol(Battle b,params Part[] parts)
+    {
+        b.forges[0].shops[0].parts.Clear();
+        b.forges[0].shops[0].parts.AddRange(parts);
+        Require(b,b.Launch(0,1),"Wypuszczenie prototypu");
+        return b.forges[0].shops[0].Body;
+    }
+    static void CheckMakers()
+    {
+        // Część co 30 sekund, wybrana przez gracza albo podpowiedziana, najwyżej cztery.
+        var b=Workshop(Perk.Stolen);
+        var shop=b.forges[0].shops[0];
+        Require(b,b.forges[1]==null && !b.Order(1,Part.Legs) && !b.CanLaunch(0,1) && b.Draft(0)==0,"Warsztat tylko u Bogorobów");
+        Require(b,b.Order(0,Part.Head) && b.NextPart(0)==Part.Head && !b.Order(0,Part.None),"Wybór części");
+        Alone(b,Battle.PartTime+.2f);
+        Require(b,shop.Count==1 && shop.parts[0]==Part.Head && shop.Choice==Part.None,"Pierwsza część");
+        var hint=b.Suggest(0);
+        Alone(b,Battle.PartTime);
+        Require(b,shop.Count==2 && shop.parts[1]==hint,"Podpowiedziana część");
+        Alone(b,Battle.PartTime*4);
+        Require(b,shop.Count==Battle.PartsLimit && !b.Order(0,Part.Legs) && b.Draft(0)==2,"Limit części");
+        // Pobór: co czwarty, co trzeci i co drugi żołnierz fali.
+        int full=0;
+        foreach(var expect in new[]{ 0,4,3,2,2 })
+        {
+            shop.parts.Clear(); for(int i=0;i<System.Math.Min(4,new[]{0,1,2,3,4}[full]);i++) shop.parts.Add(Part.Arms);
+            Require(b,b.Draft(0)==expect,"Pobór przy "+full+" częściach");
+            b.ClearUnits();
+            int was=b.forges[0].Drafted;
+            for(int i=0;i<4;i++) b.Spawn(0);
+            int came=b.units.FindAll(u=>u.team==0).Count, taken=b.forges[0].Drafted-was;
+            Require(b,expect==0 ? taken==0 : System.Math.Abs(taken-(came+taken)/expect)<=4,"Budowniczowie z fali: "+taken+" z "+(came+taken));
+            full++;
+        }
+        b.ClearUnits();
+        // Jeden prototyp w polu naraz, następny rośnie od razu.
+        var idol=Idol(b,Part.Legs,Part.Arms,Part.Arms);
+        Require(b,idol.Model==Fighter.MakerModels+7 && idol.parts[(int)Part.Arms]==2 && shop.Count==0 && idol.hp==b.IdolProfile(0,3).maxHp,"Prototyp w polu");
+        shop.parts.Add(Part.Head);
+        Require(b,!b.CanLaunch(0,1),"Jeden prototyp naraz");
+        Require(b,b.IdolProfile(0,4).maxHp>b.IdolProfile(0,1).maxHp*2,"Części dają zdrowie");
+        // Lekcje: każda chroni o 20%, najwyżej trzy jednego rodzaju. Prototyp w polu pamięta tylko te sprzed wyjścia.
+        for(int k=1;k<=4;k++)
+        {
+            idol.hp=1; idol.incoming=0; idol.harm=Harm.Arrows; idol.attacker=1; idol.incoming=5;
+            b.units.RemoveAll(u=>u!=idol); b.Step(Dt);
+            Require(b,b.forges[0].lessons[(int)Harm.Arrows]==System.Math.Min(k,Battle.LessonLimit) && b.forges[0].Lost==k && shop.Body==null,"Lekcja "+k);
+            idol=Idol(b,Part.Arms);
+        }
+        Require(b,idol.lessons[(int)Harm.Arrows]==3 && idol.lessons[(int)Harm.Blades]==0,"Lekcje w nowym prototypie");
+        b.ClearUnits();
+        // Ogień i nogi ranią, ręce burzą, głowa pogania.
+        idol=Idol(b,Part.Furnace,Part.Legs,Part.Head,Part.Arms);
+        var foe=Put(b,1,idol.x+1,idol.z); foe.stun=99;
+        var mate=Put(b,0,idol.x-2,idol.z); mate.stun=99;
+        for(int i=0;i<31;i++) { b.units.RemoveAll(u=>u!=foe && u!=mate && u!=idol); foe.x=idol.x+1; foe.z=idol.z; mate.x=idol.x-2; mate.z=idol.z; b.Step(Dt); }
+        Require(b,foe.hp<5000-Battle.TramplePower && mate.hp==5000 && mate.swift>=Battle.HeadHaste && foe.swift==0,"Piec, nogi i głowa");
+        // Pomagier naprawia.
+        b.ClearUnits();
+        idol=Idol(b,Part.Arms);
+        idol.hp=100;
+        var help=Put(b,0,idol.x+1,idol.z); help.race=Race.Makers; help.stats=b.stats[Battle.MakerStats];
+        for(int i=0;i<61;i++) { b.units.RemoveAll(u=>u!=help && u!=idol); help.x=idol.x+1; help.z=idol.z; b.Step(Dt); }
+        Require(b,idol.hp>=100+Battle.HelperRepair,"Pomagier naprawia prototyp");
+        // Tarcza kaznodziei pochłania obrażenia, a kocioł wybucha parą.
+        b.ClearUnits();
+        var shield=Put(b,0,0,-8); shield.screen=30; shield.screenLeft=5; shield.incoming=20;
+        b.Step(Dt);
+        Require(b,shield.hp==5000 && shield.screen==10,"Tarcza kaznodziei");
+        b.ClearUnits();
+        var boiler=Put(b,0,0,-8,1); boiler.race=Race.Makers; boiler.kind=2; boiler.stats=b.stats[Battle.MakerStats+2]; boiler.attacker=1; boiler.incoming=50;
+        foe=Put(b,1,1.2f,-8); foe.stun=99;
+        b.Step(Dt); b.Step(Dt); b.Step(Dt);
+        Require(b,foe.hp<=5000-Battle.SteamDamage+20,"Kocioł wybucha parą");
+        // Trzy bożki rosną osobno, po jednym na drogę.
+        b=Workshop(Perk.Trinity,Battle.PartTime+1);
+        Require(b,b.Shops(0)==3 && b.forges[0].shops[2].Count==1 && !b.CanLaunch(0,0,1) && b.Launch(0,0,0) && b.Launch(0,2,2) && b.Draft(0,1)==2 && b.Draft(0,0)==0,"Trzy bożki");
+        // Jeszcze drga: pełznie, a potem wybucha.
+        b=Workshop(Perk.Twitch);
+        idol=Idol(b,Part.Arms,Part.Head);
+        idol.hp=1; idol.incoming=9; idol.attacker=1; idol.harm=Harm.Magic; b.Step(Dt);
+        Require(b,idol.crawl>0 && b.units.Contains(idol) && b.forges[0].lessons[(int)Harm.Magic]==1,"Prototyp pełznie");
+        idol.incoming=9999; b.Step(Dt);
+        Require(b,b.units.Contains(idol),"Pełznącego nie da się dobić");
+        foe=null;
+        for(int i=0;i<30*(Battle.CrawlTime+1) && b.units.Contains(idol);i++) { b.units.RemoveAll(u=>u!=idol); foe=Put(b,1,idol.x+1,idol.z); foe.stun=99; b.Step(Dt); }
+        b.Step(Dt); b.Step(Dt);
+        Require(b,!b.units.Contains(idol) && foe.hp<=5000-Battle.CrawlDamage && b.forges[0].lessons[(int)Harm.Magic]==1,"Prototyp wybucha");
+        // Fanatycy giną zamiast prototypu.
+        b=Workshop(Perk.Fanatics);
+        idol=Idol(b,Part.Arms);
+        var zealot=Put(b,0,idol.x+1,idol.z,165); zealot.race=Race.Makers; zealot.perk=Perk.Fanatics; zealot.stats=b.stats[Battle.FanaticStats];
+        int hp=idol.hp;
+        idol.incoming=100; b.Step(Dt);
+        Require(b,zealot.Model==Fighter.MakerModels+6 && hp-idol.hp==100-Battle.FanaticShare && 165-zealot.hp==Battle.FanaticShare,"Fanatyk przyjmuje cios");
+        // Królik doświadczalny buduje nogi dwa razy szybciej i nie czeka na rozkaz.
+        b=Workshop(Perk.Guinea);
+        b.Order(0,Part.Legs);
+        Require(b,b.PartWait(0)==Battle.PartTime/2,"Szybkie nogi");
+        Alone(b,Battle.PartTime/2+1);
+        Require(b,b.forges[0].Launched==1 && b.forges[0].shops[0].Body.Mad,"Królik rusza sam");
+        // Łupy na ołtarz.
+        b=Workshop(Perk.Spoils);
+        b.immortal=false;
+        b.gateHp[b.Slot(1,2)]=1;
+        idol=Idol(b,Part.Arms);
+        idol.x=b.GateAtX(1,2); idol.z=b.GateAtZ(1,2); idol.relic=false;
+        b.forges[0].shops[0].parts.Clear();
+        b.HitGate(0,b.Slot(1,2),99);
+        Require(b,b.gateHp[b.Slot(1,2)]==0 && b.forges[0].shops[0].Count==1,"Zburzone koszary dają część");
+        // Skradziona boskość po Prastarym.
+        b=Workshop(Perk.Stolen);
+        idol=Idol(b,Part.Arms);
+        var beast=Put(b,1,idol.x+2,idol.z,0); beast.team=Battle.Wild; beast.beast=true; beast.attacker=0;
+        b.Step(Dt);
+        Require(b,b.forges[0].Relic && idol.relic,"Macka Prastarego");
+        // Matka Nit przenosi część do warsztatu.
+        b=Workshop(Perk.Stolen);
+        for(int i=0;i<200;i++) b.economies[0].PayIncome();
+        Require(b,b.Summon(0,1),"Matka Nit wchodzi na pole");
+        idol=Idol(b,Part.Arms);
+        var mother=b.heroes[0].Body; mother.x=idol.x+2; mother.z=idol.z;
+        idol.hp=0; idol.attacker=1; b.Step(Dt);
+        Require(b,b.forges[0].shops[0].Count==1,"Matka Nit ratuje część");
+        // Iskra kończy część i leczy prototyp.
+        b=Workshop(Perk.Stolen,Battle.WardFirst+1);
+        idol=Idol(b,Part.Arms); idol.hp=10;
+        Require(b,b.CanWard(0) && b.Ward(0) && b.forges[0].shops[0].Count==1 && idol.hp>10 && b.WardWait(0)==Battle.WardRest,"Iskra");
+        // Dzień Stworzenia: zapowiedź, 40 sekund marszu, zamek bez obrony, potem znowu tron.
+        b=Board(Battle.WeaponStart+1,Race.Makers,Race.Humans,Race.Humans,Race.Humans);
+        b.dooms.Clear();
+        b.economies[0].Prize(Battle.WeaponCost);
+        Require(b,b.Fire(0,2) && b.dooms.Count==1 && !b.Unguarded(0),"Zapowiedź Dnia Stworzenia");
+        for(int i=0;i<30*Battle.WeaponFlight+2 && b.forges[0].God==null;i++) { b.ClearUnits(); b.Step(Dt); }
+        var god=b.forges[0].God;
+        for(int i=0;i<4 && god==null;i++) { b.Step(Dt); god=b.forges[0].God; }
+        Require(b,god!=null && god.god && god.dest==2 && b.Unguarded(0) && !b.CanWard(0) && b.TargetWait(2)>Battle.WeaponLock,"Bóg schodzi z tronu");
+        int castle=b.hp[2], lost=0;
+        for(int i=0;i<30*(Battle.GodTime+1) && b.Unguarded(0);i++)
+        {
+            b.units.RemoveAll(u=>u!=god);
+            for(int t=1;t<4;t++) b.economies[t].Spend(b.economies[t].Gold);
+            b.Step(Dt);
+            lost=System.Math.Max(lost,castle-b.hp[2]);
+        }
+        Require(b,!b.Unguarded(0) && !b.units.Contains(god) && b.forges[0].Lost==0,"Bóg wraca na tron");
+        int most=b.CastleMax(2)*b.WeaponPower/100;
+        Require(b,lost>=most*7/10 && lost<=most*13/10,"Bóg uderza w zamek: "+lost+" z "+most);
+        b.Reset();
+        Require(b,b.forges[0].Launched==0 && b.forges[0].God==null && b.races[0]==Race.Makers && b.economies[0].tree.techs.Length==6,"Reset Bogorobów");
+    }
     static void CheckUndead()
     {
         // Kości zostają po swoich i po wrogach, ale tylko w walce z nieumarłymi. Dzwon podnosi wszystkie naraz.
