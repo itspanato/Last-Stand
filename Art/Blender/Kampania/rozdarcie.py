@@ -11,7 +11,7 @@ def ribbon(o,pts,w,z,k):
   a=V(pts[max(0,i-1)]);d=V(pts[min(len(pts)-1,i+1)]);n=(d-a).normalized();t=w*(1 if 0<i<len(pts)-1 else .1);c=V(p);P2+=[V((c.x+n.y*t,c.y-n.x*t,z)),V((c.x-n.y*t,c.y+n.x*t,z))]
  mk('Pęknięcie',mesh('Pęknięcie',P2,[(i*2,i*2+2,i*2+3,i*2+1) for i in range(len(pts)-1)],False),k,o,line=0)
 def seam(o,pts,w):
- ribbon(o,pts,w*1.7,.018,'Czern');ribbon(o,pts,w,.03,'Fiolet');ribbon(o,pts,w*.4,.042,'Rdzen')
+ ribbon(o,pts,w*2,.018,'Czern');ribbon(o,pts,w,.03,'Fiolet');ribbon(o,pts,w*.22,.042,'Rdzen')
 def crystal(o,x,y,h,r,lean=0,turn=0,k='Fiolet',z=-.05):
  lat('Kryształ',k,o,(x,y,z),[(0,r*.72),(h*.62,r),(h,r*.05)],6,.022,(0,lean,turn),False)
  lat('Rdzeń','Rdzen',o,(x-r*.1,y-r*.62,z+h*.18),[(0,r*.18),(h*.3,r*.3),(h*.52,r*.04)],5,0,(0,lean,turn),False)

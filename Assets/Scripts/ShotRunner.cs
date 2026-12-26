@@ -485,12 +485,14 @@ public sealed class ShotRunner : MonoBehaviour
             }
             else if(land==Land.Rift)
             {
-                g.Base(); yield return Shot(n+"-spokoj",60);
-                Until(()=>b.QuakeWait==2); g.Paused=true; g.Jump(Vector2.zero); yield return Shot(n+"-zapowiedz",60);
-                int seen_=b.Quakes; Until(()=>b.Quakes>seen_ && b.elapsed-b.QuakeTime>=.3f); yield return Shot(n+"-wstrzas",3);
-                g.Base(); Until(()=>b.QuakeWait==2); yield return Shot(n+"-zamek",60);
-                seen_=b.Quakes; Until(()=>b.Quakes>seen_ && b.elapsed-b.QuakeTime>=.25f); yield return Shot(n+"-zamek-wstrzas",3);
+                // Bez pauzy, bo jej przycisk zasłania środek mapy. Zdjęcie po 60 klatkach wypada sekundę później.
+                g.Paused=false; g.Base(); yield return Shot(n+"-spokoj",60);
+                Until(()=>b.QuakeWait==3); g.Jump(Vector2.zero); yield return Shot(n+"-zapowiedz",60);
+                int seen_=b.Quakes; Until(()=>b.Quakes>seen_ && b.elapsed-b.QuakeTime>=.2f); yield return Shot(n+"-wstrzas",3);
+                Until(()=>b.QuakeWait==3); g.Base(); yield return Shot(n+"-zamek",60);
+                seen_=b.Quakes; Until(()=>b.Quakes>seen_ && b.elapsed-b.QuakeTime>=.2f); yield return Shot(n+"-zamek-wstrzas",3);
                 Expect("trzęsienie rani albo oszczędza",b.spared[0] || b.shaken[0]>0);
+                Until(()=>b.QuakeWait==3); b.mercy[0]=true; g.Base(); yield return Shot(n+"-laska",60);
                 Until(()=>b.elapsed>330); g.Jump(Vector2.zero); yield return Shot(n+"-szerokie",60);
                 g.Overview(); yield return Shot(n+"-calosc",60);
             }

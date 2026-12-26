@@ -252,10 +252,12 @@ public sealed partial class Battlefield
             var hot=Rifted; hot.a=(byte)(230*burst);
             marks.Quad(from-side*.13f,from+side*.13f,to,to,hot);
         }
-        for(int k=0;k<9;k++)
+        for(int k=0;k<22;k++)
         {
-            float a=k*.698f+seed, p=Mathf.Clamp01(age/1.4f), s=.3f+.75f*p;
-            overlay.Face(new Vector3(x+Mathf.Cos(a)*r*(.7f+.5f*p),.3f+1.1f*p*Hash(k,seed),z+Mathf.Sin(a)*r*(.7f+.4f*p)),right*s,up*s,new Color32(206,190,204,(byte)(130*(1-p))));
+            // Drobny gruz sypie się spod murów i odskakuje od ziemi.
+            float a=6.283f*Hash(k,seed+2), p=Mathf.Clamp01(age/(.7f+.8f*Hash(k,seed+3))), s=(.06f+.09f*Hash(k,seed+4))*(1-p), high=(.8f+1.8f*Hash(k,seed))*4*p*(1-p);
+            var d=k%4==0?Rifted:k%4==1?Abyss:new Color32(214,202,210,255);
+            overlay.Face(new Vector3(x+Mathf.Cos(a)*r*(.65f+.7f*p),.1f+high,z+Mathf.Sin(a)*r*(.65f+.6f*p)),right*s,up*s,d);
         }
     }
 }
