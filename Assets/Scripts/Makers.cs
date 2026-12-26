@@ -52,9 +52,9 @@ public partial class Battle
     // Percent of protection from one lesson and the number of lessons of one kind.
     public const int LessonShare=20, LessonLimit=3;
     // Health and attack of a prototype: the frame, every part, and percent for castle levels and the upgrade.
-    public const int IdolHealth=360, PartHealth=290, IdolDamage=24, PartDamage=8, RankShare=12, IdolStep=10, TrinityShare=60;
+    public const int IdolHealth=340, PartHealth=255, IdolDamage=24, PartDamage=8, RankShare=12, IdolStep=10, TrinityShare=52;
     public const float LegSpeed=.18f, TrampleReach=1.9f, FireReach=2.8f, HeadReach=6;
-    public const int TramplePower=16, FirePower=10, HeadHaste=14, HeadPace=7, ArmSiege=70;
+    public const int TramplePower=16, FirePower=8, HeadHaste=14, HeadPace=7, ArmSiege=70;
     // Repairs, once a second.
     public const float HelperReach=3.4f, MotherReach=5.5f, MotherLegacy=8;
     public const int HelperRepair=4, HelperLimit=6, MotherRepair=12, MotherGrowth=3;

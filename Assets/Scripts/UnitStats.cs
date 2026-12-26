@@ -214,9 +214,9 @@ public class UnitStats
         new UnitStats { label="Kościotrup", maxHp=42, damage=8, moveSpeed=1.9f, attackInterval=.95f, range=.95f, detection=5 },
         new UnitStats { label="Kościany olbrzym", maxHp=400, damage=32, moveSpeed=1.6f, attackInterval=1.6f, range=1.5f, detection=5, splash=1 },
         // The Godmakers, from Battle.MakerStats: the same five kinds, the fanatic and the frame of the prototype.
-        new UnitStats { label="Pomagier", maxHp=118, damage=13, moveSpeed=2, attackInterval=.9f, range=.95f, detection=5 },
+        new UnitStats { label="Pomagier", maxHp=106, damage=12, moveSpeed=2, attackInterval=.9f, range=.95f, detection=5 },
         new UnitStats { label="Nitownik", maxHp=72, damage=12, moveSpeed=1.85f, attackInterval=1.15f, range=5.6f, detection=7, projectileSpeed=13 },
-        new UnitStats { label="Kroczący Kocioł", maxHp=345, damage=22, moveSpeed=1.5f, attackInterval=1.5f, range=1.15f, detection=5 },
+        new UnitStats { label="Kroczący Kocioł", maxHp=325, damage=22, moveSpeed=1.5f, attackInterval=1.5f, range=1.15f, detection=5 },
         new UnitStats { label="Kaznodzieja Planów", maxHp=66, damage=20, moveSpeed=1.8f, attackInterval=2.2f, range=5, detection=6, projectileSpeed=7, splash=1.4f },
         new UnitStats { label="Blaszany Anioł", maxHp=205, damage=26, moveSpeed=2.4f, attackInterval=1.5f, range=2.2f, detection=6, projectileSpeed=8, splash=1, flying=true },
         new UnitStats { label="Fanatyk", maxHp=165, damage=17, moveSpeed=2, attackInterval=1, range=1, detection=5 },
