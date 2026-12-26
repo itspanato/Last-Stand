@@ -78,8 +78,9 @@ public partial class Battle
     // From minute 10 every camp strengthens the attack of its owner's whole army,
     // so holding the map breaks a long stalemate.
     public const int ZealStart=600, ZealStep=4, ZealLimit=24;
-    public int CampZeal => ticks<30*ZealStart ? 0 :
-        System.Math.Min(ZealLimit,ZealStep*(1+(ticks/30-ZealStart)/60));
+    public int ZealFrom => (int)(ZealStart*pace);
+    public int CampZeal => ticks<30*ZealFrom ? 0 :
+        System.Math.Min(ZealLimit,ZealStep*(1+(ticks/30-ZealFrom)/60));
     public int Zeal(int team) => CampZeal*Owned(team);
     void InspireArmies()
     {

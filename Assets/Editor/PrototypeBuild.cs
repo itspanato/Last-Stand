@@ -32,6 +32,8 @@ public static class PrototypeBuild
     public static void BuildTwelve() => BuildApart("Rasy");
     [MenuItem("Last Stand/Build Windows dwunastu ras jako osobną grę")]
     public static void BuildTwelveWindows() => Shots.Windows("Rasy",Path.GetFullPath("../Builds/Rasy/Windows/LastStand-Rasy.exe"),new[]{Trial},BuildOptions.None);
+    // Cała wersja 0.13.0 na komputer: osobne zapisy i wszystkie rasy od razu dostępne.
+    public static void BuildWholeWindows() => Shots.Windows("0.13.0 na próbę",Path.GetFullPath("../Builds/0.13.0/Windows/LastStand-0.13.0.exe"),new[]{Trial},BuildOptions.None);
     // Definicja, z którą wszystkie rasy są od razu dostępne.
     const string Trial="LASTSTAND_PROBA";
     // Osobna nazwa i identyfikator: taka gra instaluje się obok zwykłej i jej nie nadpisuje.
@@ -56,8 +58,8 @@ public static class PrototypeBuild
         PlayerSettings.SetApplicationIdentifier(android,preview!=null?"com.laststand."+preview.ToLower():"com.laststand.game");
         PlayerSettings.productName = preview!=null?"Last Stand "+preview:"Last Stand";
         PlayerSettings.companyName = "Last Stand";
-        PlayerSettings.bundleVersion = "0.11.0";
-        PlayerSettings.Android.bundleVersionCode = 110;
+        PlayerSettings.bundleVersion = "0.13.0";
+        PlayerSettings.Android.bundleVersionCode = 130;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);

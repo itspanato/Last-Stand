@@ -18,10 +18,10 @@ public static partial class MapBuilder
         AssetDatabase.Refresh();
         foreach(var land in lands)
         {
-            var map=land switch { Land.Marsh=>MarshLand(),Land.Mountains=>MountainLand(),Land.Mine=>MineLand(),Land.Desert=>DesertLand(),_=>VolcanoLand() };
+            var map=land switch { Land.Marsh=>MarshLand(),Land.Mountains=>MountainLand(),Land.Mine=>MineLand(),Land.Desert=>DesertLand(),Land.Rift=>RiftLand(),_=>VolcanoLand() };
             PrefabUtility.SaveAsPrefabAsset(map.gameObject,LandFolder+"/Mapa-"+land+".prefab");
             var ground=Bake(map,"Teren-"+land,LandFolder,"LastStand/CampaignGround",8);
-            CampaignKit.Dress(ground,land switch { Land.Marsh=>"Bagno",Land.Mountains=>"Gory",Land.Mine=>"Kopalnia",Land.Desert=>"Pustynia",_=>"Wulkan" });
+            CampaignKit.Dress(ground,land switch { Land.Marsh=>"Bagno",Land.Mountains=>"Gory",Land.Mine=>"Kopalnia",Land.Desert=>"Pustynia",Land.Rift=>"Rozdarcie",_=>"Wulkan" });
             Object.DestroyImmediate(map.gameObject);
         }
         AssetDatabase.SaveAssets();

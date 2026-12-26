@@ -1,0 +1,47 @@
+# Balans dwunastu ras
+
+Komputer przeciw komputerowi, poziom zaawansowany, cztery losowe rasy w meczu. Równy wynik to 25%.
+
+## Wynik na siedmiu mapach
+
+200 meczów na mapę, ziarno 9701, liczby z wersji 0.13.0. Jedna rasa gra na mapie 54–76 razy, więc pojedyncza kratka może się mylić o około 10 punktów. Ostatnia kolumna jest pewniejsza, ±4 punkty.
+
+| Rasa | Rozstaje | Bagna | Góry | Kopalnia | Pustynia | Wulkan | Rozdarcie | Razem |
+|---|---|---|---|---|---|---|---|---|
+| Ludzie | 24% | 25% | 27% | 24% | 25% | 27% | 27% | **26%** |
+| Grzyby | 25% | 27% | 23% | 25% | 28% | 25% | 24% | **25%** |
+| Kamienny Krąg | 30% | 25% | 17% | 21% | 23% | 28% | 24% | **24%** |
+| Demony | 20% | 21% | 29% | 14% | 26% | 16% | 33% | **23%** |
+| Nieumarli | 28% | 31% | 41% | 21% | 21% | 31% | 25% | **28%** |
+| Bogoroby | 33% | 19% | 22% | 24% | 31% | 22% | 28% | **26%** |
+| Rój | 25% | 21% | 26% | 18% | 24% | 20% | 32% | **24%** |
+| Sieć | 28% | 22% | 28% | 26% | 18% | 26% | 15% | **23%** |
+| Łowcy Głów | 20% | 31% | 18% | 27% | 20% | 27% | 23% | **24%** |
+| Bezcieleśni | 25% | 20% | 20% | 52% | 21% | 23% | 29% | **27%** |
+| Paladyni Świtu | 31% | 38% | 28% | 23% | 34% | 23% | 22% | **28%** |
+| Księżycowe Elfy | 12% | 18% | 20% | 29% | 31% | 31% | 20% | **23%** |
+
+Lekki niebalans zostaje celowo. Pomoc dostaje dopiero rasa, która na jakiejś mapie wypada tragicznie ([[43 Wyniki i pomoc na mapach]]), a takiej teraz nie ma. Najbliżej są demony na Kopalni: 14% w tym pomiarze, 19% w poprzednim.
+
+Połowa meczów trwa krócej niż 14–16 minut, a na Rozdarciu 9 minut.
+
+## Gdzie są liczby
+
+- `Kin.cs`, `strength`: zdrowie i atak zwykłych żołnierzy sześciu nowych ras w procentach (Rój 102, Sieć 87, Łowcy 85, Bezcieleśni 92, Paladyni 116, Elfy 110). Bohaterowie są poza tym.
+- `Lands.cs`, `Climate` i `Vigour`: poprawki zdrowia i ataku ras na mapach, najwyżej 10%.
+- `Campaign.cs`, `startEdge` i `lastEdge`: wsparcie w kampanii dla ras, które wolno się rozkręcają.
+
+## Co się zmieniło przy strojeniu
+
+| Rasa | Zmiana |
+|---|---|
+| Rój | mutacje po 25, 90, 200, 380 i 650 zabitych, mocniejsze Urodzaj, Instynkt i Żywy śluz |
+| Łowcy Głów | 28% szansy na trofeum, 8 punktów na start, mocniejszy Strażnik i Cichy strzelec |
+| Bezcieleśni | bestie ze Stada tańsze o 30%; po przeniesieniu Prastarego za zamek wojsko silniejsze o 4 punkty |
+| Paladyni i Elfy | lista na końcu [[47 Paladyni Świtu i Księżycowe Elfy]] |
+
+Na Rozdarciu mecz jest krótki, a Rój i Bezcieleśni rosną wolno. Bez pomocy wygrywali tam 9% i 4%. Dlatego na tej mapie mutacje przychodzą szybciej, a każde trzęsienie dodaje po 6 dusz do każdej urny.
+
+## Kampania
+
+Misje nowymi rasami wygrywa komputer grający za gracza w 41–100% prób. Wrogami w kampanii nadal jest tylko pięć pierwszych ras. W starszych rasach trudne miejsca zostały: demony w misji bagno-3 (8%) i Kamienny Krąg w bagno-3 i gory-2 (25%).

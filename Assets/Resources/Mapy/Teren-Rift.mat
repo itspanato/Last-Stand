@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Teren-Rift
+  m_Shader: {fileID: 4800000, guid: 4863118dc54263548b338624fc1455ea, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Field:
+        m_Texture: {fileID: 2800000, guid: 8701a89f06d6efc44adc6246b7cb224a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Grain:
+        m_Texture: {fileID: 2800000, guid: 44ace209f19a2a14d9693ef3d36514eb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Crack: 0.85
+    - _Flow: 0.35
+    - _PatchLevel: 0.37
+    - _PatchSoft: 0.05
+    - _Plots: 0
+    - _RoadCrack: 0.8
+    m_Colors:
+    - _Bank: {r: 0.13333334, g: 0.09411765, b: 0.18039216, a: 1}
+    - _Deep: {r: 0.101960786, g: 0.047058824, b: 0.17254902, a: 1}
+    - _Foam: {r: 0.9098039, g: 0.54901963, b: 1, a: 1}
+    - _PatchDark: {r: 0.22745098, g: 0.19607843, b: 0.32941177, a: 1}
+    - _PatchLight: {r: 0.4, g: 0.34509805, b: 0.5176471, a: 1}
+    - _PaveDark: {r: 0.3764706, g: 0.34509805, b: 0.4392157, a: 1}
+    - _PaveLight: {r: 0.74509805, g: 0.7137255, b: 0.78431374, a: 1}
+    - _Pool: {r: 0.47843137, g: 0.14901961, b: 0.6901961, a: 1}
+    - _RoadDark: {r: 0.54901963, g: 0.4862745, b: 0.5254902, a: 1}
+    - _RoadLight: {r: 0.83137256, g: 0.76862746, b: 0.76862746, a: 1}
+    - _SoilDark: {r: 0.30588236, g: 0.28235295, b: 0.40784314, a: 1}
+    - _SoilLight: {r: 0.5254902, g: 0.49411765, b: 0.61960787, a: 1}
+    - _Speck: {r: 0.6901961, g: 0.32941177, b: 0.74509805, a: 0.6}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -36,6 +36,15 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[25 Pięć mechanik 0.6.0]] | Zaklęcie zamku, superbroń, potwór w środku, drugi perk, rozkazy bohatera i balans |
 | [[26 Nieumarli]] | Piąta rasa: dzwon katedry, kości poległych, dzwonnik, perki i pomiary siły |
 | [[44 Bogoroby]] | Szósta rasa: prototyp boga z części, pobór, lekcje z porażek, perki i pomiary siły |
+| [[47 Paladyni Świtu i Księżycowe Elfy]] | Rasy jedenasta i dwunasta według opisu Piotra, zmiany po balansie |
+| [[48 Rój]] | Siódma rasa: śluz, wylęgarnie, mutacje i perki |
+| [[49 Sieć]] | Ósma rasa: łączenie maszyn, rdzenie i perki |
+| [[50 Łowcy Głów]] | Dziewiąta rasa: trofea, zwierzyna i perki |
+| [[51 Bezcieleśni]] | Dziesiąta rasa: dusze, koszmary, Prastary i perki |
+| [[52 Balans dwunastu ras]] | Wyniki na siedmiu mapach i miejsca z liczbami |
+| [[53 Wersja 0.13.0]] | Co łączy, jakie są paczki |
+| [[39 Przed premierą]] | Lista rzeczy do zrobienia przed publikacją w Google Play |
+| [[40 Rozdarcie]] | Mapa z trzęsieniami ziemi i krótszym meczem |
 | [[27 Poziomy trudności]] | Średni i zaawansowany komputer: zasada, wybór i pomiary |
 | [[28 Krainy ras i wygląd ludzi]] | Warianty otoczenia baz i propozycja oprawy ludzi |
 | [[31 Tryb fabularny]] | Kampania na czas: misje, zegar, odrodzenie, talenty i miejsca do zmian |

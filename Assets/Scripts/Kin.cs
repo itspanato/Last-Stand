@@ -105,7 +105,7 @@ public static class Kin
     };
     // Health and attack of the soldiers in percent, found by playing thousands of matches against all other races.
     // Heroes, castles and barracks keep their own numbers.
-    static readonly int[] strength={ 104,87,85,88,116,110 };
+    static readonly int[] strength={ 102,87,85,92,116,110 };
     // Called once by UnitStats.Defaults. Unused places keep an empty profile, so numbers never move.
     public static UnitStats[] Extend(UnitStats[] old)
     {

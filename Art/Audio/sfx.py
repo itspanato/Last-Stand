@@ -291,6 +291,17 @@ def slide(s):
     return tail(lay(3.8, (0, low(x, 140) * e, 4.), (0, sweep(x, lambda u: 1500 * np.exp(-1.6 * u) + 180, 1.1) * e, .9), (.45, drum(45, 1., 2., 1, seed=s), 1.), (.9, drum(52, .8, 2., .8, seed=s + 1), .7)), 1.3, .3)
 
 
+def quake(s):
+    # Trzęsienie: głęboki pomruk, trzask pękającej ziemi i sypiące się kamienie.
+    x = noise(4.4, s)
+    e = np.interp(np.linspace(0, 1, len(x)), [0, .03, .3, .55, 1], [0, 1, .8, .45, 0])
+    shiver = 1 + .45 * np.sin(2 * np.pi * 7.5 * np.arange(len(x)) / SR)
+    fade = np.exp(-np.linspace(0, 6, secs(.16)))
+    cracks = [(.05 + .19 * i, sweep(noise(.16, s + 5 + i), lambda u: 2400 * np.exp(-2.4 * u) + 260, .9) * fade, .9 - .07 * i) for i in range(8)]
+    return tail(lay(4.6, (0, low(x, 95) * e * shiver, 5.), (0, sweep(x, lambda u: 700 * np.exp(-1.2 * u) + 120, 1.) * e, .7), *cracks,
+                    (.0, drum(38, 1.3, 2., 1, seed=s), 1.2), (.32, drum(44, 1., 2., .9, seed=s + 1), .8), (.95, drum(40, 1.1, 2., .8, seed=s + 2), .7)), 1.6, .3)
+
+
 def warn(s):
     # Zbliża się przypływ albo lawina: dwa pomruki rogu.
     return tail(lay(1.5, (0, brass(midi_hz("G3"), .35, .7, .05, .15, s), .8), (.48, brass(midi_hz("F#3"), .5, .7, .05, .3, s + 1), .8)), 1.6, .5)
@@ -529,6 +540,8 @@ RECIPES = {
     "czar-bezcielesni": (cast_void, 2, -26), "traf-bezcielesni": (hit_void, 2, -24), "zaklecie-bezcielesni": (ward_void, 1, -16),
     "czar-paladyni": (cast_dawn, 2, -25), "traf-paladyni": (hit_dawn, 2, -24), "zaklecie-paladyni": (ward_dawn, 1, -16),
     "czar-ksiezyc": (cast_moon, 2, -25), "traf-ksiezyc": (hit_moon, 2, -25), "zaklecie-ksiezyc": (ward_moon, 1, -16),
+    # Nowe nazwy tylko na końcu, bo ziarno zależy od miejsca na liście.
+    "trzesienie": (quake, 1, -14),
 }
 
 

@@ -13,7 +13,7 @@ public sealed class BattleEar
     readonly int[] hp=new int[4], wards=new int[4], fired=new int[4], tolls=new int[4], built=new int[4], lost=new int[4], gods=new int[4], summoned=new int[4], owners=new int[4];
     readonly int[] gates=new int[12];
     readonly bool[] heroes=new bool[2];
-    int casts, wealth, wave, line, prize, tideWait, slideWait, stormWait, lavaWait, lavaRoads, miner, aimed;
+    int casts, wealth, wave, line, prize, tideWait, slideWait, stormWait, lavaWait, lavaRoads, quakeWait, quakes, miner, aimed;
     Perk first, second;
     float beastTime, slideTime, alarmAt, tide;
     bool ended;
@@ -61,7 +61,7 @@ public sealed class BattleEar
         first=b.magic[0]?.Choice ?? Perk.None; second=b.magic[0]?.Second ?? Perk.None;
         wealth=Wealth(); wave=b.Wave; line=b.lane; prize=b.PrizeTeam;
         tideWait=b.TideWait; tide=b.TideLevel; slideWait=b.SlideWait; slideTime=b.SlideTime; beastTime=b.BeastTime;
-        stormWait=b.StormWait; lavaWait=b.LavaWait; lavaRoads=b.LavaRoads; miner=b.MineOwner;
+        stormWait=b.StormWait; lavaWait=b.LavaWait; lavaRoads=b.LavaRoads; miner=b.MineOwner; quakeWait=b.QuakeWait; quakes=b.Quakes;
         aimed=Aimed(); alarmAt=-100; ended=b.Ended;
     }
 
@@ -182,8 +182,11 @@ public sealed class BattleEar
         beastTime=b.BeastTime;
 
         if(Crossed(tideWait,b.TideWait,Battle.TideWarning) || Crossed(slideWait,b.SlideWait,Battle.SlideWarning) ||
-           Crossed(stormWait,b.StormWait,Battle.StormWarning) || Crossed(lavaWait,b.LavaWait,Battle.LavaWarning)) sound.Play("ostrzezenie",.8f,0,3,3);
-        tideWait=b.TideWait; slideWait=b.SlideWait; stormWait=b.StormWait; lavaWait=b.LavaWait;
+           Crossed(stormWait,b.StormWait,Battle.StormWarning) || Crossed(lavaWait,b.LavaWait,Battle.LavaWarning) ||
+           Crossed(quakeWait,b.QuakeWait,Battle.QuakeWarning)) sound.Play("ostrzezenie",.8f,0,3,3);
+        tideWait=b.TideWait; slideWait=b.SlideWait; stormWait=b.StormWait; lavaWait=b.LavaWait; quakeWait=b.QuakeWait;
+        if(b.Quakes>quakes) { sound.Duck(.4f,2.5f); sound.Play("trzesienie",1,0,5,3); }
+        quakes=b.Quakes;
         // Lawa zmienia drogi: ten sam niski łoskot co lawina.
         if(b.LavaRoads!=lavaRoads) sound.Play("lawina",.7f,0,4,3);
         lavaRoads=b.LavaRoads;
@@ -273,7 +276,7 @@ public sealed class BattleEar
         foreach(var u in b.units) if(u.team==0 && u.attack>0) fighting++;
         float heat=Mathf.Clamp01(fighting/18f)*.8f;
         if(b.economies==null) return heat;
-        if(b.elapsed>Battle.WeaponStart*.8f) heat=Mathf.Max(heat,.45f);
+        if(b.elapsed>b.WeaponFrom*.8f) heat=Mathf.Max(heat,.45f);
         if(b.elapsed-alarmAt<3) heat=Mathf.Max(heat,.8f);
         if(aimed>0 || b.hp[0]*3<b.CastleMax(0)) heat=1;
         return heat;

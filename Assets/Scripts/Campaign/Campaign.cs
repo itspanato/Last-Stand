@@ -268,12 +268,14 @@ public static class Campaign
     // ── Bitwa ───────────────────────────────────────────────────────────
     public static int Power(Race race,Save s,Mission m) => m.power+foeEdge[(int)Foe(race,Index(race,m))]+GrowthPerPrestige*s.prestige+s.Growth;
     // A short battle against one enemy is harder for races that grow slowly. Their soldiers start a little stronger, in percent.
-    static readonly int[] startEdge={ 0,0,0,0,0,6,0,18,20,12,0,0 };
+    static readonly int[] startEdge={ 0,0,0,0,0,6,0,24,27,18,0,0 };
+    // The fortress on four roads is hardest for the same races, so they get a little more there.
+    static readonly int[] lastEdge={ 0,0,0,0,0,0,0,14,25,0,0,0 };
     public static Arena Field(Race race,Save s,Mission m)
     {
         var a=new Arena { roads=m.roads,bends=m.bends,pace=Pace,villain=m.villain,
             perk=m.style==Opening.Market ? Perk.Banner : m.style==Opening.Army ? Perk.Halberds : Perk.Order };
-        int veteran=(s.Has("weterani") ? 10 : 0)+startEdge[(int)race], power=Power(race,s,m);
+        int veteran=(s.Has("weterani") ? 10 : 0)+startEdge[(int)race]+(m.villain ? lastEdge[(int)race] : 0), power=Power(race,s,m);
         var mine=a.sides[0];
         mine.attack=100+veteran+5*s.Level("ostrza");
         mine.health=100+veteran+5*s.Level("zdrowie");

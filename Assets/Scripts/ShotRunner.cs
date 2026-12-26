@@ -368,8 +368,9 @@ public sealed class ShotRunner : MonoBehaviour
         }
         Expect("walka, zaklęcie i cztery poziomy zamku",fought && cast && seen==3);
         if(own) Expect("moc rasy użyta",special);
-        for(int i=0;i<400 && !b.dooms.Any(d=>d.team==0) && !(b.abysses[0]?.Vision>0) && !b.Ended;i++) { b.economies[0].Aid(40); Go(1); int to=Enumerable.Range(1,3).FirstOrDefault(t=>b.hp[t]>0); if(b.CanFire(0,to)) b.Fire(0,to); }
+        for(int i=0;i<400 && !b.dooms.Any(d=>d.team==0) && !(b.abysses[0]?.Vision>0) && !b.Ended;i++) { b.economies[0].Aid(Battle.WeaponCost); int to=Enumerable.Range(1,3).FirstOrDefault(t=>b.hp[t]>0); if(b.CanFire(0,to)) b.Fire(0,to); else Go(1); }
         var doom=b.dooms.FirstOrDefault(d=>d.team==0);
+        if(b.Ended) Debug.Log("RASA mecz skończył się przed superbronią");
         Expect("superbroń w drodze",doom!=null || b.abysses[0]?.Vision>0);
         if(b.abysses[0]?.Vision>0) yield return Look("67-superbron",hx,hz,12,25);
         if(doom!=null)
@@ -816,7 +817,7 @@ public sealed class ShotRunner : MonoBehaviour
     static Land[] Chosen()
     {
         var args=System.Environment.GetCommandLineArgs(); int i=System.Array.IndexOf(args,"-mapa");
-        return i>=0 && System.Enum.TryParse(args[i+1],out Land one) ? new[]{ one } : new[]{ Land.Marsh,Land.Mountains,Land.Mine,Land.Desert,Land.Volcano };
+        return i>=0 && System.Enum.TryParse(args[i+1],out Land one) ? new[]{ one } : new[]{ Land.Marsh,Land.Mountains,Land.Mine,Land.Desert,Land.Volcano,Land.Rift };
     }
     IEnumerator LandShots(Prototype g,Race race)
     {
@@ -830,7 +831,7 @@ public sealed class ShotRunner : MonoBehaviour
             yield return Click(BattleHud.LandCard((int)land));
             Expect("mapa "+land,!(bool)Get(g,"menu") && g.Sim.land==land && g.Sim.Choosing);
             g.Pick(race); Expect("mapa zostaje po zmianie rasy",g.Sim.land==land);
-            var b=g.Sim; string n=land switch { Land.Marsh=>"91-bagna",Land.Mountains=>"92-gory",Land.Mine=>"94-kopalnia",Land.Desert=>"95-pustynia",_=>"96-wulkan" };
+            var b=g.Sim; string n=land switch { Land.Marsh=>"91-bagna",Land.Mountains=>"92-gory",Land.Mine=>"94-kopalnia",Land.Desert=>"95-pustynia",Land.Rift=>"97-rozdarcie",_=>"96-wulkan" };
             b.Choose(0,Races.Pick(race,Perk.Order)); g.Base(); yield return Shot(n+"-baza",60);
             var p=new Commander(0,Opening.Army);
             bool marsh=land==Land.Marsh;
@@ -858,6 +859,19 @@ public sealed class ShotRunner : MonoBehaviour
                 g.Base(); yield return Shot(n+"-spokoj",60);
                 Until(()=>b.StormWait==2); g.Paused=true; g.Jump(Vector2.zero); yield return Shot(n+"-zapowiedz",60);
                 Until(()=>b.StormLeft==9); Expect("burza skraca zasięg wieży",b.TowerRange<11); yield return Shot(n+"-burza",10);
+                g.Overview(); yield return Shot(n+"-calosc",60);
+            }
+            else if(land==Land.Rift)
+            {
+                // Bez pauzy, bo jej przycisk zasłania środek mapy. Zdjęcie po 60 klatkach wypada sekundę później.
+                g.Paused=false; g.Base(); yield return Shot(n+"-spokoj",60);
+                Until(()=>b.QuakeWait==3); g.Jump(Vector2.zero); yield return Shot(n+"-zapowiedz",60);
+                int seen_=b.Quakes; Until(()=>b.Quakes>seen_ && b.elapsed-b.QuakeTime>=.2f); yield return Shot(n+"-wstrzas",3);
+                Until(()=>b.QuakeWait==3); g.Base(); yield return Shot(n+"-zamek",60);
+                seen_=b.Quakes; Until(()=>b.Quakes>seen_ && b.elapsed-b.QuakeTime>=.2f); yield return Shot(n+"-zamek-wstrzas",3);
+                Expect("trzęsienie rani albo oszczędza",b.spared[0] || b.shaken[0]>0);
+                Until(()=>b.QuakeWait==3); b.mercy[0]=true; g.Base(); yield return Shot(n+"-laska",60);
+                Until(()=>b.elapsed>330); g.Jump(Vector2.zero); yield return Shot(n+"-szerokie",60);
                 g.Overview(); yield return Shot(n+"-calosc",60);
             }
             else if(land==Land.Volcano)

@@ -1,10 +1,10 @@
 using UnityEngine;
 
-// To, co rusza się na mapach z kopalnią, pustynią i wulkanem. Reszta tych map to zwykłe elementy z prefabów.
+// To, co rusza się na mapach z kopalnią, pustynią, wulkanem i Rozdarciem. Reszta tych map to zwykłe elementy z prefabów.
 public sealed partial class Battlefield
 {
     static readonly Color32 Sand=new Color32(236,190,116,255), Crust=new Color32(42,28,30,255), Glow=new Color32(255,150,40,255);
-    GameArt.Model cart, magma;
+    GameArt.Model cart, magma, chasm;
     Prop shaft;
 
     // Szyb przyjmuje barwę właściciela, a lawa zmienia drogi, więc nie należą do stałych elementów mapy.
@@ -12,6 +12,7 @@ public sealed partial class Battlefield
     {
         if(model.name=="Kopalnia-Wozek") cart=model;
         if(model.name=="Wulkan-Lawa") { magma=model; return true; }
+        if(model.name=="Rozdarcie-Otchlan") { chasm=model; return true; }
         if(model.name!="Kopalnia-Szyb") return false;
         shaft=new Prop { model=model,matrix=matrix,at=new Vector3(matrix.m03,0,matrix.m23) };
         return true;
@@ -22,6 +23,7 @@ public sealed partial class Battlefield
         if(b.land==Land.Mine) Mine(b,right,up,view);
         else if(b.land==Land.Desert) Sandstorm(b,right,up,view);
         else if(b.land==Land.Volcano) for(int i=0;i<4;i++) Eruption(b,i,right,up,view);
+        else if(b.land==Land.Rift) Rift(b,right,up,view);
     }
 
     void Mine(Battle b,Vector3 right,Vector3 up,in Rect view)
@@ -149,6 +151,113 @@ public sealed partial class Battlefield
                 var at=new Vector3(c.x+r*.8f*(Hash(k,1)*2-1),.2f+2.2f*life,c.z+r*.7f*(Hash(k,2)*2-1));
                 overlay.Face(at,right*s,up*s,new Color32(210,200,200,(byte)(70*left*(1-life))));
             }
+        }
+    }
+
+    // ── Rozdarcie ───────────────────────────────────────────────────────
+    static readonly Color32 Rifted=new Color32(190,84,255,255), Pale=new Color32(238,196,255,255), Abyss=new Color32(24,14,38,255), Calm=new Color32(255,214,92,255);
+    // Drżenie obrazu tuż po wstrząsie, w metrach. W pauzie obraz stoi.
+    public static Vector2 Tremble(Battle b)
+    {
+        float age=b.elapsed-b.QuakeTime;
+        if(b.land!=Land.Rift || age<0 || age>1.1f) return Vector2.zero;
+        float force=.3f*(1-age/1.1f)*(1-age/1.1f);
+        return new Vector2(Mathf.Sin(age*71),Mathf.Sin(age*89+1))*force;
+    }
+    void Rift(Battle b,Vector3 right,Vector3 up,in Rect view)
+    {
+        float age=b.elapsed-b.QuakeTime, part=b.QuakeWait<=Battle.QuakeWarning ? 1-(b.QuakeWait-1)/(float)Battle.QuakeWarning : 0;
+        float pulse=.5f+.5f*Mathf.Sin(clock*(4+6*part)), burst=age>=0 ? Mathf.Clamp01(1-age/1.6f) : 0;
+        Chasm(b,right,up,view,age,part,pulse,burst);
+        if(part<=0 && burst<=0) return;
+        for(int t=0;t<4;t++)
+        {
+            if(b.hp[t]<=0) continue;
+            // Złoty krąg: ta strona zburzyła budynek i ziemia ją oszczędzi. Fioletowy: ziemia uderzy.
+            bool safe=burst>0 ? b.spared[t] : b.mercy[t];
+            Tremor(b,b.HomeX(t),b.HomeZ(t),3.7f,safe,part,pulse,burst,age,t,right,up,view);
+            for(int l=0;l<3;l++) if(b.gateHp[b.Slot(t,l)]>0 || burst>0 && !safe) Tremor(b,b.GateAtX(t,l),b.GateAtZ(t,l),2.2f,safe,part,pulse,burst,age,4+t*3+l,right,up,view);
+        }
+    }
+    void Chasm(Battle b,Vector3 right,Vector3 up,in Rect view,float age,float part,float pulse,float burst)
+    {
+        // Dno rośnie w chwili wstrząsu. Pęknięcia sięgają dalej niż miejsce, które rani.
+        float before=Mathf.Max(1.1f,Battle.RiftSize(b.Quakes-1)), r=b.Quakes==0 ? 1.1f : Mathf.Lerp(before,b.RiftRadius,Mathf.SmoothStep(0,1,age/.5f));
+        if(!Sees(view,Vector3.zero,r+8)) return;
+        if(chasm!=null) stage.Draw(chasm,Matrix4x4.TRS(new Vector3(0,.012f,0),Quaternion.Euler(0,b.Quakes*37,0),new Vector3(r,1,r)));
+        byte glow=(byte)(110+60*pulse*part+85*burst);
+        for(int k=0;k<9;k++)
+        {
+            float a=k*.698f+.35f*Hash(k,2), reach=1.4f+(1.2f+.34f*b.Quakes)*(.6f+.8f*Hash(k,5))+1.2f*burst;
+            var at=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*(r*.96f);
+            for(int j=0;j<4;j++)
+            {
+                a+=(Hash(k*7+j,3)-.5f)*1.1f;
+                var way=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a)); var side=new Vector3(-way.z,0,way.x); var next=at+way*(reach/4);
+                float w=.17f*(1-j/4f), v=.17f*(1-(j+1)/4f);
+                Vector3 low=new Vector3(0,.026f,0), high=new Vector3(0,.031f,0);
+                marks.Quad(at+low-side*(w+.05f),at+low+side*(w+.05f),next+low+side*(v+.03f),next+low-side*(v+.03f),Abyss);
+                var c=j%2==0?Rifted:Pale; c.a=glow;
+                marks.Quad(at+high-side*w*.6f,at+high+side*w*.6f,next+high+side*v*.6f,next+high-side*v*.6f,c);
+                at=next;
+            }
+        }
+        if(part>0)
+        {
+            // Zapowiedź pokazuje, dokąd sięgnie następny wstrząs.
+            float far=Battle.RiftSize(b.Quakes+1);
+            marks.Disc(0,0,far,new Color32(170,60,230,(byte)(26+44*part*pulse)),.024f);
+            marks.Ring(0,0,far+.08f,.4f,Ink,.034f);
+            marks.Ring(0,0,far,.27f,Rifted,.037f,part);
+        }
+        if(burst>0)
+        {
+            float run=Mathf.Clamp01(age/1.1f);
+            marks.Ring(0,0,r+16*run,1.1f*(1-run)+.08f,new Color32(226,160,255,(byte)(200*(1-run))),.04f);
+            for(int k=0;k<34;k++)
+            {
+                // Odłamki i światło buchają ze szczelin.
+                float a=6.283f*Hash(k,2), t=Mathf.Clamp01(age/1.3f), d=r*Mathf.Sqrt(Hash(k,4))*(1+.3f*t), high=(3+5*Hash(k,5))*4*t*(1-t)*.6f, s=.24f*(1-t)+.03f;
+                overlay.Face(new Vector3(Mathf.Cos(a)*d,high,Mathf.Sin(a)*d),right*s,up*s,k%3==0?Abyss:k%3==1?Rifted:Pale);
+            }
+        }
+        // Iskry wciąż unoszą się znad szczelin.
+        for(int k=0;k<10+Mathf.RoundToInt(14*part);k++)
+        {
+            float t=clock*.35f+k*.618f, p=Mathf.Repeat(t,1), a=k*2.4f+Mathf.Floor(t)*1.3f, d=r*Mathf.Sqrt(Hash(k,7)), s=.085f*Mathf.Sin(Mathf.PI*p);
+            overlay.Face(new Vector3(Mathf.Cos(a)*d,.1f+2.4f*p,Mathf.Sin(a)*d),right*s,up*s,k%3==0?Pale:Rifted);
+        }
+    }
+    void Tremor(Battle b,float x,float z,float r,bool safe,float part,float pulse,float burst,float age,int seed,Vector3 right,Vector3 up,in Rect view)
+    {
+        if(!Sees(view,new Vector3(x,0,z),r+2)) return;
+        var c=safe?Calm:Rifted;
+        if(part>0)
+        {
+            c.a=(byte)(120+110*pulse);
+            marks.Ring(x,z,r,.2f,c,.036f,1,safe?0:3);
+            return;
+        }
+        if(safe)
+        {
+            c.a=(byte)(230*burst);
+            marks.Ring(x,z,r*(1+.25f*(1-burst)),.3f*burst+.05f,c,.036f);
+            return;
+        }
+        for(int k=0;k<5;k++)
+        {
+            // Pęknięcia pod murami.
+            float a=k*1.257f+Hash(seed,k), len=r*(.7f+.5f*Hash(k,seed+1));
+            Vector3 way=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a)), side=new Vector3(-way.z,0,way.x), from=new Vector3(x,.034f,z)+way*r*.45f, to=from+way*len;
+            var hot=Rifted; hot.a=(byte)(230*burst);
+            marks.Quad(from-side*.13f,from+side*.13f,to,to,hot);
+        }
+        for(int k=0;k<22;k++)
+        {
+            // Drobny gruz sypie się spod murów i odskakuje od ziemi.
+            float a=6.283f*Hash(k,seed+2), p=Mathf.Clamp01(age/(.7f+.8f*Hash(k,seed+3))), s=(.06f+.09f*Hash(k,seed+4))*(1-p), high=(.8f+1.8f*Hash(k,seed))*4*p*(1-p);
+            var d=k%4==0?Rifted:k%4==1?Abyss:new Color32(214,202,210,255);
+            overlay.Face(new Vector3(x+Mathf.Cos(a)*r*(.65f+.7f*p),.1f+high,z+Mathf.Sin(a)*r*(.65f+.6f*p)),right*s,up*s,d);
         }
     }
 }

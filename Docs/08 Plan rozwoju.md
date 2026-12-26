@@ -56,6 +56,8 @@ Autor gry ocenia wersję na telefonie. Wspólnie zatwierdzamy zasady meczu, wygl
 | 0.9.X | Beta, optymalizacja i przygotowanie do premiery |
 | 1.0.0 | Premiera w Google Play |
 
+Co trzeba zrobić przed 1.0.0: [[39 Przed premierą]].
+
 ## Wersjonowanie
 
 Prace bieżące prowadzimy na `develop`. Większe funkcje i poprawki mogą powstawać na `feature/...` i `fix/...`. Po testach i akceptacji autora przenosimy zatwierdzoną wersję na `main`, oznaczamy tagiem i publikujemy na GitHubie APK z opisem zmian. Do wydania trafia ten sam plik, który przeszedł testy.

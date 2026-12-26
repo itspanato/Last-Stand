@@ -9,9 +9,9 @@ public sealed partial class Battlefield
     readonly GameArt.Model[] wounds=new GameArt.Model[2], relics=new GameArt.Model[3], bolts=new GameArt.Model[Races.Count];
     readonly float[] heading=new float[4];
     static readonly Color32 Slime=new Color32(196,110,190,255), Amber=new Color32(255,190,60,255), Signal=new Color32(90,255,176,255), Dusk=new Color32(178,102,255,255),
-        Bone=new Color32(246,234,204,255), Rift=new Color32(255,96,170,255), Soul=new Color32(200,240,255,255), Dawn=new Color32(255,222,104,255), Moon=new Color32(110,204,255,255), Silver=new Color32(226,238,255,255);
+        Bone=new Color32(246,234,204,255), Tear=new Color32(255,96,170,255), Soul=new Color32(200,240,255,255), Dawn=new Color32(255,222,104,255), Moon=new Color32(110,204,255,255), Silver=new Color32(226,238,255,255);
     // Barwa uderzeń i smug każdej z nowszych ras.
-    static Color32 Mark(Race race) => race switch { Race.Swarm=>Amber, Race.Net=>Signal, Race.Hunters=>Dusk, Race.Bodiless=>Rift, Race.Paladins=>Dawn, _=>Moon };
+    static Color32 Mark(Race race) => race switch { Race.Swarm=>Amber, Race.Net=>Signal, Race.Hunters=>Dusk, Race.Bodiless=>Tear, Race.Paladins=>Dawn, _=>Moon };
     static Color32 Fade(Color32 c,float a) { c.a=(byte)Mathf.Clamp(a*c.a,0,255); return c; }
 
     void LoadKin()
@@ -201,7 +201,7 @@ public sealed partial class Battlefield
                 for(int i=0;i<3;i++)
                 {
                     float p=Mathf.Repeat(clock*.6f+i/3f,1);
-                    marks.Ring(home.x,home.z,2+11*p,.4f*(1-p)+.05f,Fade(Rift,1-p),.045f);
+                    marks.Ring(home.x,home.z,2+11*p,.4f*(1-p)+.05f,Fade(Tear,1-p),.045f);
                 }
         }
         for(int l=0;l<b.Lanes;l++)
@@ -211,7 +211,7 @@ public sealed partial class Battlefield
             if(b.Torn(t,l))
             {
                 // Wyrwa: krawędź żarzy się, a powietrze nad nią faluje.
-                marks.Ring(at.x,at.z,1.35f+.08f*Mathf.Sin(clock*3+l),.14f,Fade(Rift,.75f),.05f,1,2);
+                marks.Ring(at.x,at.z,1.35f+.08f*Mathf.Sin(clock*3+l),.14f,Fade(Tear,.75f),.05f,1,2);
                 Spirits(at+Vector3.up*.7f,.8f,5,right,up);
             }
             else if(b.gateHp[b.Slot(t,l)]>0) Spirits(at+Vector3.up*1.3f,.75f,Mathf.Min(12,(rift.urns[l]+2)/3),right,up);
@@ -223,7 +223,7 @@ public sealed partial class Battlefield
         for(int i=0;i<3;i++)
         {
             float p=since/1.4f+i*.16f;
-            if(p<1) marks.Ring(old.x,old.z,.6f+11*(1-p),.12f+.3f*p,Fade(Rift,.9f*p),.045f);
+            if(p<1) marks.Ring(old.x,old.z,.6f+11*(1-p),.12f+.3f*p,Fade(Tear,.9f*p),.045f);
         }
     }
     void Spirits(Vector3 at,float radius,int count,Vector3 right,Vector3 up)
@@ -231,7 +231,7 @@ public sealed partial class Battlefield
         for(int i=0;i<count;i++)
         {
             float a=clock*(.9f+.15f*(i%3))*(i%2==0?1:-1)+i*2.4f, r=radius*(.55f+.45f*Mathf.Sin(i*1.7f+clock*.6f)), s=.06f+.02f*Mathf.Sin(clock*4+i);
-            overlay.Face(at+right*(Mathf.Cos(a)*r)+up*(Mathf.Sin(a*1.3f+i)*r*.55f),right*s,up*s*1.35f,i%4==3?Rift:i%2==0?White:Soul);
+            overlay.Face(at+right*(Mathf.Cos(a)*r)+up*(Mathf.Sin(a*1.3f+i)*r*.55f),right*s,up*s*1.35f,i%4==3?Tear:i%2==0?White:Soul);
         }
     }
 
@@ -293,17 +293,17 @@ public sealed partial class Battlefield
         if(f.thrall)
         {
             // Nici, na których wisi porwany żołnierz.
-            marks.Ring(pos.x,pos.z,.56f,.09f,Rift,.034f,1,2);
+            marks.Ring(pos.x,pos.z,.56f,.09f,Tear,.034f,1,2);
             var hand=f.master!=null && f.master.hp>0?new Vector3(f.master.x,1.5f,f.master.z):pos+up*(height+1.1f);
             for(int s=-1;s<=1;s+=2)
-                for(int i=1;i<8;i++) overlay.Face(Vector3.Lerp(pos+up*(height*.7f)+right*(.22f*s),hand,i/8f),right*.028f,up*.07f,i%2==0?Rift:Soul);
+                for(int i=1;i<8;i++) overlay.Face(Vector3.Lerp(pos+up*(height*.7f)+right*(.22f*s),hand,i/8f),right*.028f,up*.07f,i%2==0?Tear:Soul);
         }
         if(f.race==Race.Bodiless && f.team<b.Sides && b.abysses[f.team]!=null && f.kind!=Hero.Kind && (f.faint || b.Manifest(f.team)<2))
             // Szepty i cienie rozwiewają się na brzegach.
             for(int i=0;i<(f.faint || b.Manifest(f.team)==0?4:2);i++)
             {
                 float life=Mathf.Repeat(clock*.8f+i*.27f+f.id*.37f,1), s=.075f*(1-life);
-                overlay.Face(pos+up*(.3f+height*.7f*life)+right*(.34f*Mathf.Sin(i*2.3f+clock*2+f.id)),right*s,up*s*1.5f,i%2==0?Soul:Rift);
+                overlay.Face(pos+up*(.3f+height*.7f*life)+right*(.34f*Mathf.Sin(i*2.3f+clock*2+f.id)),right*s,up*s*1.5f,i%2==0?Soul:Tear);
             }
     }
 
@@ -355,7 +355,7 @@ public sealed partial class Battlefield
                 break;
             case Race.Bodiless:
                 // Szept: oczy otwierają się wokół tesseraktu, a kręgi zwężają się do środka.
-                for(int i=0;i<3;i++) { float q=Mathf.Repeat(clock*.5f+i/3f,1); marks.Ring(s.x,s.z,reach*(1-q),.1f+.25f*q,Fade(Rift,q*fade),.045f); }
+                for(int i=0;i<3;i++) { float q=Mathf.Repeat(clock*.5f+i/3f,1); marks.Ring(s.x,s.z,reach*(1-q),.1f+.25f*q,Fade(Tear,q*fade),.045f); }
                 for(int i=0;i<16;i++)
                 {
                     float a=i*2.4f+clock*.12f, r=reach*Mathf.Sqrt((i+.5f)/16), open=Mathf.Clamp01(Mathf.Sin(clock*2+i*1.9f)*2+1)*fade;

@@ -84,7 +84,8 @@ public partial class Battle
     public int GeneGoal(int t)
     {
         int n=hives[t].Taken;
-        return n>=geneKills.Length ? 0 : n==0 && Has(t,Perk.Instinct) ? InstinctFirst : geneKills[n]*(Has(t,Perk.Instinct) ? InstinctShare : 100)/100;
+        // The match on the Rift is short, so the hive learns as much faster as everything else there.
+        return n>=geneKills.Length ? 0 : n==0 && Has(t,Perk.Instinct) ? InstinctFirst : (int)(geneKills[n]*(Has(t,Perk.Instinct) ? InstinctShare : 100)*(land==Land.Rift ? RiftPace : 1))/100;
     }
     public bool CanMutate(int t) => t>=0 && t<Sides && hives[t]!=null && !Ended && hp[t]>0 && GeneGoal(t)>0 && hives[t].Kills>=GeneGoal(t);
     public bool Mutate(int t,Gene gene)

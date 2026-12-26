@@ -158,7 +158,7 @@ public partial class Battle
         this.land=four ? land : Land.Crossroads;
         this.turn=four ? turn&3 : 0;
         this.arena=arena;
-        if(arena!=null) pace=arena.pace;
+        if(arena!=null) pace=arena.pace; else if(this.land==Land.Rift) pace=RiftPace;
         roads=Lay(arena);
         races?.CopyTo(this.races,0);
         this.alternate=alternate;
@@ -431,6 +431,7 @@ public partial class Battle
             Slide();
             Dig();
             Boil();
+            Quake();
             if (ticks % 30 == 0)
             {
                 Fester();
@@ -746,6 +747,7 @@ public partial class Battle
         Plunder(team);
         if (Fungal(slot%Sides)) burst.Add(slot);
         Shatter(slot);
+        Raze(team);
         if (team!=Wild) economies[team].Capture(Salvage,elapsed);
         CallLevy(slot);
         if (team!=Wild) Creep(team,slot);
@@ -762,6 +764,7 @@ public partial class Battle
         if (immortal) return;
         hp[enemy] -= loss;
         hurt[enemy] = ticks;
+        if (loss > 0 && hp[enemy] == 0) Raze(team);
         if (loss > 0 && hp[enemy] == 0 && team!=Wild)
         {
             economies?[team].Capture(CastleSalvage,elapsed);
