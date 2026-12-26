@@ -158,7 +158,8 @@ public static class ModelImport
         {
             v.Add(new Vector3(d.v[i*3],d.v[i*3+1],d.v[i*3+2]));
             norm.Add(new Vector3(d.n[i*3],d.n[i*3+1],d.n[i*3+2]));
-            uv.Add(new Vector4(look[d.m[i]],d.b[i],0,0));
+            // Znacznik mniejszy od połowy nie jest konturem: to materiał, który gaśnie razem z maną.
+            uv.Add(new Vector4(look[d.m[i]],d.b[i],0,d.names[d.m[i]]=="Blask"?.25f:0));
         }
         // Kontur: wspólne wierzchołki według miejsca i kości, bo kolor nie ma w nim znaczenia.
         var tris=new List<int>(d.t);

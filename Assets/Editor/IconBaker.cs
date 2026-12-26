@@ -74,6 +74,7 @@ public static class IconBaker
             h.AddComponent<MeshFilter>().sharedMesh=add.mesh;
             var q=h.AddComponent<MeshRenderer>(); q.sharedMaterial=add.material; q.SetPropertyBlock(p);
         }
+        if(m.name.StartsWith("Zamek-Bezcielesni")) Join("Tesserakt",new Vector3(0,2.35f,.1f));
         if(m.name=="Zamek-Bogoroby-IV") Join("Glowa-Bogoroby",new Vector3(0,3.1f,.42f));
         if(m.name=="Prototyp") foreach(var part in new[]{ "Prototyp-Woz","Prototyp-Rece","Prototyp-Piec","Prototyp-Glowa" }) Join(part,Vector3.zero);
         var cam=new GameObject("Kamera").AddComponent<Camera>();

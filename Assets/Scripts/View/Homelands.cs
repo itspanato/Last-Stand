@@ -5,8 +5,10 @@ using UnityEngine;
 public sealed class Homelands
 {
     const int Width=(int)GameArt.Width*2, Height=(int)GameArt.Depth*2;
-    // Cztery pierwsze rasy mieszczą się w kanałach RGBA, piąta i szósta dzielą drugą maskę.
-    readonly Texture2D mask, rest;
+    // Kanały RGBA to cztery narożniki mapy. Barwy narożnika zależą od rasy i trafiają do shadera jako tablice.
+    readonly Texture2D mask;
+    readonly Race[] settled=new Race[4];
+    readonly Vector4[] colors=new Vector4[32], moods=new Vector4[16];
     readonly bool four, tight;
     public readonly MaterialPropertyBlock ground=new MaterialPropertyBlock();
 
@@ -67,45 +69,80 @@ public sealed class Homelands
         mask=new Texture2D(Width,Height,TextureFormat.RGBA32,false,true) {
             name="Krainy",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear,hideFlags=HideFlags.DontSave
         };
-        rest=new Texture2D(Width,Height,TextureFormat.RG16,false,true) {
-            name="Krainy piąta i szósta",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear,hideFlags=HideFlags.DontSave
-        };
         ground.SetFloat("_TerrainOn",1);
-        ground.SetTexture("_Realm5",rest);
         ground.SetTexture("_Realms",mask);
         ground.SetTexture("_Grain",Resources.Load<Texture2D>("LandGrain"));
+        Cut();
+        Paint(settled);
     }
 
     public void Release()
     {
-        foreach(var t in new[]{mask,rest})
-            if(Application.isPlaying) Object.Destroy(t);
-            else Object.DestroyImmediate(t);
+        if(Application.isPlaying) Object.Destroy(mask);
+        else Object.DestroyImmediate(mask);
     }
 
-    // Jeden piksel na pół metra. Aktualizacja wyłącznie przy zmianie obsady.
-    public void Paint(Race[] races)
+    // Jeden piksel na pół metra. Granice narożników nie zależą od obsady, więc wystarczy raz.
+    void Cut()
     {
         var pixels=mask.GetRawTextureData<Color32>();
-        var last=rest.GetRawTextureData<byte>();
         for(int j=0;j<Height;j++)
         for(int i=0;i<Width;i++)
         {
             var zone=At(four,(i+.5f-Width*.5f)*.5f,(j+.5f-Height*.5f)*.5f,tight);
             var pixel=new Color32();
-            int race=(int)races[zone.team];
-            byte weight=(byte)Mathf.RoundToInt(255*zone.weight);
-            if(race<4) pixel[race]=weight;
+            pixel[zone.team]=(byte)Mathf.RoundToInt(255*zone.weight);
             pixels[i+j*Width]=pixel;
-            for(int k=0;k<2;k++) last[2*(i+j*Width)+k]=race==4+k?weight:(byte)0;
         }
-        mask.Apply(false); rest.Apply(false);
+        mask.Apply(false);
     }
-    // Siła krainy danej rasy w punkcie mapy, odczytana z tych samych masek co w shaderze.
+
+    // Kraina jednej rasy: gleba ciemna i jasna, droga ciemna i jasna, skarpa, piana, płycizna, głębia,
+    // a dalej dwa nastroje (opis w Realm.hlsl), barwa żył i barwa drobnych punktów.
+    static readonly string[] Looks={
+        "567D33 B3C14E AD7D48 F7CD8D 696433 E6FAE7 57C5B6 20889D", // zioła i spłowiałe kłoski
+        "245145 6DA664 715143 CB9F71 2A483D D8F39C 75C06D 1D6D5B", // wilgotny mech i torf
+        "3F5B63 899F91 626B7D CFC8B1 465060 D4F8FF 67C9DA 28699A", // zimny łupek
+        "312530 7C433C 7B3E36 C4754D 381D27 FE984F B53926 4F142D", // popiół i wypalona glina
+        "423C46 9D9570 675B5D BCAE98 322E36 AAE8D0 467A70 1C383E", // zeschła trawa cmentarna
+        "706A3A D6B066 8E5C36 ECBE7A 56402A FFEEC4 70B8A2 266C6E", // udeptane trociny
+        "4A2A44 94587A 6E4150 C78E8E 3A1C30 F0D27A 9CA83E 4E3A2A", // Rój: śliwkowa narośl i kwaśna woda
+        "4C5150 8C918A 5C5E5E B4B2A8 34383A C8FFE6 4E8C82 16343A", // Sieć: popękany beton i olej
+        "2C3A44 5E6E5C 4E4450 A08C8C 241E30 E0CCFF 6E62A8 2A2450", // Łowcy: mech o zmierzchu
+        "1E1C3A 4A4670 3A3458 8C86AE 141028 FFC8E4 6A4EA4 1C1040", // Bezcieleśni: granatowa pustka
+        "8C8A3C E6CE7C C09A62 FBEFD2 8A7A52 FFFBE6 8ADCD8 3C9CB6", // Paladyni: złota łąka i marmurowy szlak
+        "24406A 5C86A4 5C6C94 C4D2E8 1E2E54 E0F4FF 5CB4F0 1C4CA0", // Księżyc: łąka w srebrnym świetle
+    };
+    static readonly Vector4[] Moods={
+        new Vector4(1,0,0,0),default, new Vector4(0,1,0,0),default, new Vector4(0,0,1,0),default, new Vector4(0,0,0,1),default,
+        default,new Vector4(1,0,0,0), default,new Vector4(0,1,0,0), default,new Vector4(0,0,.2f,0), default,new Vector4(0,0,.45f,0),
+        default,new Vector4(0,0,.3f,0), default,new Vector4(0,0,.15f,0), new Vector4(1,0,0,0),default, default,new Vector4(0,0,.12f,0) };
+    static readonly string[] Sparks={ "000000 000000","000000 000000","000000 000000","000000 000000","000000 000000","000000 000000",
+        "8C4A6E B09A3C","20403A 3C6E5C","4A2E78 7A5AB4","A05A9A 6A62B0","000000 B4A05A","2A5CA0 9CC8F0" };
+    static Vector4 Paint(string hex,int part)
+    {
+        int c=System.Convert.ToInt32(hex.Substring(part*7,6),16);
+        return new Vector4(Mathf.Pow((c>>16)/255f,2.2f),Mathf.Pow((c>>8&255)/255f,2.2f),Mathf.Pow((c&255)/255f,2.2f),1);
+    }
+    // Wyłącznie przy zmianie obsady.
+    public void Paint(Race[] races)
+    {
+        for(int t=0;t<4;t++)
+        {
+            int r=(int)(settled[t]=races[t]);
+            for(int k=0;k<8;k++) colors[8*t+k]=Paint(Looks[r],k);
+            for(int k=0;k<2;k++) { moods[4*t+k]=Moods[2*r+k]; moods[4*t+2+k]=Paint(Sparks[r],k); }
+        }
+        ground.SetVectorArray("_RealmColor",colors);
+        ground.SetVectorArray("_RealmMood",moods);
+    }
+    // Siła krainy danej rasy w punkcie mapy, odczytana z tej samej maski co w shaderze.
     public float Weight(Race race,float x,float z)
     {
-        float u=.5f+x/GameArt.Width, v=.5f+z/GameArt.Depth;
-        return (int)race<4 ? mask.GetPixelBilinear(u,v)[(int)race] : rest.GetPixelBilinear(u,v)[(int)race-4];
+        var c=mask.GetPixelBilinear(.5f+x/GameArt.Width,.5f+z/GameArt.Depth);
+        float sum=0;
+        for(int t=0;t<4;t++) if(settled[t]==race) sum+=c[t];
+        return sum;
     }
 
     // Postrzępiona granica lasu. Dąb pozostaje w miejscu dębu także po
@@ -122,17 +159,21 @@ public sealed class Homelands
             {
                 case "Drzewo-A": case "Drzewo-B": case "Drzewo-Jesien":
                 case "Swierk-A": case "Swierk-B": case "Swierk-Maly":
-                    if(race==Race.Undead || race==Race.Makers) tint=(int)race+.55f*zone.weight;
+                    if(race>=Race.Undead) tint=(int)race+.55f*zone.weight;
                     return Grove.Tree(art,race,name);
                 case "Krzak": case "Krzak-Kwiaty":
                     if(race==Race.Demons) model=art[sample<.58f?"Pniak":"Skala-B"];
                     if(race==Race.Stones) model=art["Skala-C"];
                     if(race==Race.Undead) model=art[sample<.5f?"Pniak":"Skala-C"];
-                    if(race==Race.Makers && sample<.6f) model=art["Pniak"];
+                    if((race==Race.Makers || race==Race.Hunters) && sample<.6f) model=art["Pniak"];
+                    if(race==Race.Net) model=art[sample<.5f?"Pniak":"Skala-B"];
+                    if(race==Race.Bodiless) model=art["Skala-C"];
+                    if(race==Race.Swarm && sample<.5f) model=art["Skala-B"];
                     break;
                 case "Kwiaty": case "Grzyby":
                     if(race==Race.Fungi) return art["Grzyby"];
-                    if(race==Race.Demons || race==Race.Undead) model=art["Trawa-B"];
+                    if(race==Race.Swarm) return art["Grzyby"];
+                    if(race==Race.Demons || race==Race.Undead || race==Race.Net || race==Race.Bodiless) model=art["Trawa-B"];
                     break;
             }
         }

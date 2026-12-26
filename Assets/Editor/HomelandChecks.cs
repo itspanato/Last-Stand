@@ -33,7 +33,7 @@ public static class HomelandChecks
             var races=new Race[4];
             float Sample(Race race,float x,float z) => regions.Weight(race,x,z);
             float Any(float x,float z) { float sum=0; foreach(var r in Races.All) sum+=Sample(r,x,z); return sum; }
-            Check(regions.ground.GetTexture("_Realm5"),"maska piątej i szóstej rasy");
+            Check(regions.ground.GetVectorArray("_RealmColor").Length==32,"barwy narożników");
             for(int i=0;i<Races.Count;i++)
             {
                 for(int t=0;t<4;t++) races[t]=Races.All[(t+i)%Races.Count];
@@ -102,7 +102,7 @@ public static class HomelandChecks
                 cam.transform.position=aim-cam.transform.forward*105;
                 field.Snap();
                 field.Sync(sim);
-                var name=new[]{"Mapa","Ludzie","Grzybnia","Kamienny-Krag","Demony","Nieumarli","Bogoroby","Pojedynek"}[index];
+                var name=new[]{"Mapa","Ludzie","Grzybnia","Kamienny-Krag","Demony","Nieumarli","Bogoroby","Roj","Siec","Lowcy","Bezcielesni","Paladyni","Ksiezyc","Pojedynek"}[index];
                 Shots.Save(cam,width,height,name);
                 Debug.Log($"Zdjęcie {name}, {field.Triangles} trójkątów");
                 if(++index==Races.Count+2)

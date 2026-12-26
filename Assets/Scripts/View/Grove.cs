@@ -16,6 +16,7 @@ public static class Grove
             "Swierk-A"=>3, "Swierk-B"=>4, "Swierk-Maly"=>5, _=>-1
         };
         if(variant<0 || race==Race.Humans) return source;
+        palette=(Texture2D)source.material.GetTexture("_Palette");
         var shape=new Shape();
         switch(race)
         {
@@ -24,6 +25,12 @@ public static class Grove
             case Race.Stones: shape.Tor(variant); break;
             case Race.Undead: if(variant<3) shape.Willow(variant); else shape.Spire(variant); break;
             case Race.Makers: if(variant<3) shape.Pollard(variant); else shape.Mast(variant); break;
+            case Race.Swarm: shape.Brood(variant); break;
+            case Race.Net: shape.Pylon(variant); break;
+            case Race.Hunters: shape.Dusk(variant); break;
+            case Race.Bodiless: shape.Shards(variant); break;
+            case Race.Paladins: if(variant<3) shape.Column(variant); else shape.Cypress(variant); break;
+            case Race.Moon: shape.Moonwood(variant); break;
             default: return source;
         }
         string name=originalName+"-"+race;
@@ -37,6 +44,21 @@ public static class Grove
     const int Dark=5, Coral=9, Ochre=20, Violet=32, Flame=46, Char=50, Granite=51, Pine=53,
         Root=58, Stem=59, Venom=61, Cream=62, Gill=63, Basalt=65, Rune=66, Slate=67,
         Bark=60, Ashen=38, Tomb=77, TombDark=78, Plank=7, Timber=16, Gilt=10, Moss=21;
+    // Barwy nowszych ras szukane po środkowym tonie, bo ich miejsce zależy od kolejności importu.
+    static Texture2D palette;
+    static readonly Dictionary<int,int> found=new Dictionary<int,int>();
+    static int Tone(int hex)
+    {
+        if(found.TryGetValue(hex,out int known)) return known;
+        int best=5, least=int.MaxValue;
+        for(int c=5;c<palette.width;c++)
+        {
+            var q=(Color32)palette.GetPixel(c,1);
+            int r=q.r-(hex>>16), g=q.g-(hex>>8&255), b=q.b-(hex&255), d=r*r+g*g+b*b;
+            if(d<least) { least=d; best=c; }
+        }
+        return found[hex]=best-4;
+    }
     static readonly Vector3 Up=Vector3.up;
     static Vector3 Radial(float a) => new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
 
@@ -282,6 +304,138 @@ public static class Grove
             var rim=Ring(c-Up*(1.1f*r),r,8);
             var neck=Ring(c,r*.55f,8);
             Tip(Reverse(rim),c-Up*r,Dark); Band(rim,neck,Gilt); Tip(neck,c+Up*(.4f*r),Gilt);
+        }
+
+        // Rój: zakrzywione szpony z chityny wokół nabrzmiałego, bursztynowego worka.
+        public void Brood(int v)
+        {
+            int shell=Tone(0x7a2b41), dark=Tone(0x4a1f38), sac=v%2==0?Tone(0xffa42e):Tone(0x7d3a80), fang=Tone(0xead9ae);
+            float turn=.8f*v, tall=v<3?1:1.25f;
+            Band(Ring(Up*-.04f,.5f,9,turn,.14f),Ring(Up*.26f,.34f,9,turn),dark);
+            for(int i=0;i<5;i++)
+            {
+                float a=turn+i*1.257f, h=tall*(1.5f+.28f*((i+v)%3));
+                var d=Radial(a);
+                Limb(d*.3f+Up*.05f,d*.74f+Up*(h*.55f),d*.24f+Up*h,.15f,false,i%2==0?shell:dark);
+                Limb(d*.7f+Up*(h*.5f),d*.86f+Up*(h*.56f),d*1.02f+Up*(h*.48f),.05f,false,fang);
+            }
+            Tuft(Up*(.72f*tall),.42f,sac,turn); Tuft(Radial(turn+.6f)*.62f+Up*.24f,.24f,sac,turn+1);
+        }
+        // Sieć: słup z poprzeczkami, izolatorami i ekranem zamiast liści.
+        public void Pylon(int v)
+        {
+            int iron=Tone(0x7d7772), cable=Tone(0x2c3238), rust=Tone(0x9c4c26), screen=Tone(0x3dffa0), lead=Tone(0x545c63);
+            float turn=.35f*((v%3)-1), h=v<3?2.1f:2.6f;
+            Band(Ring(Up*-.04f,.34f,6,turn),Ring(Up*.2f,.28f,6,turn),lead); Tip(Ring(Up*.2f,.28f,6,turn),Up*.24f,lead);
+            Band(Ring(Up*.2f,.12f,6,turn),Ring(Up*h,.08f,6,turn),iron); Tip(Ring(Up*h,.08f,6,turn),Up*(h+.12f),rust);
+            var side=Radial(turn);
+            int arms=v==5?1:2;
+            for(int i=0;i<arms;i++)
+            {
+                float y=h-.3f-.5f*i, w=.82f-.16f*i;
+                Slab(Up*y,turn/.35f,w,.05f,.09f,i==0?rust:iron);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    var tip=side*(s*w*.9f)+Up*(y+.08f);
+                    Band(Ring(tip,.07f,6),Ring(tip+Up*.14f,.05f,6),lead); Tip(Ring(tip+Up*.14f,.05f,6),tip+Up*.2f,lead);
+                    // Kable zwisają aż do ziemi.
+                    Limb(tip,side*(s*(w+.12f))+Up*(y*.55f)+Radial(turn+1.57f)*(.2f*s),side*(s*(w*.72f))+Up*.02f+Radial(turn+1.57f)*(.42f*s),.035f,false,cable);
+                }
+            }
+            var face=Radial(-Mathf.PI/2);
+            Slab(face*.16f+Up*(h*.42f),0,.27f,.1f,.4f,lead);
+            var c=face*.275f+Up*(h*.42f+.2f); var r=Vector3.right*.19f; var u=Up*.12f;
+            Face(c-r-u,c-r+u,c+r+u,v%2==0?screen:cable,false); Face(c-r-u,c+r+u,c+r-u,v%2==0?screen:cable,false);
+        }
+        // Łowcy: czarne, powykręcane drzewo z fioletową koroną i kościanym talizmanem.
+        public void Dusk(int v)
+        {
+            int bark=Tone(0x3a2c46), dark=Tone(0x2a2034), leaf=Tone(0x4a3273), glow=Tone(0xa44dff), bone=Tone(0xd9cba6);
+            float turn=.9f*v, tall=v<3?1:1.3f;
+            var lean=Radial(turn)*.18f;
+            Band(Ring(Up*-.04f,.42f,8,turn,.2f),Ring(Up*.34f*tall,.2f,8,turn),dark);
+            Band(Ring(Up*.34f*tall,.2f,8,turn),Ring(Up*1.1f*tall+lean,.16f,8,turn),bark);
+            Band(Ring(Up*1.1f*tall+lean,.16f,8,turn),Ring(Up*1.6f*tall-lean*.4f,.11f,8,turn),bark);
+            for(int i=0;i<5;i++)
+            {
+                float a=turn+i*2.4f;
+                var end=Radial(a)*(.78f-.05f*i)+Up*(tall*(1.42f+.16f*i));
+                Limb(Up*tall*(1.0f+.1f*i)+lean*.6f,Radial(a)*.5f+Up*(tall*(1.16f+.12f*i)),end,.1f,false,bark);
+                if((i+v)%4!=3) Tuft(end,.4f-.03f*i,leaf,a);
+                Limb(Up*.2f,Radial(a+.4f)*.42f+Up*.12f,Radial(a+.6f)*.74f-Up*.03f,.12f,false,dark);
+            }
+            Tuft(Up*1.95f*tall,.5f,leaf,turn);
+            var hang=Radial(turn+2.4f)*.6f+Up*(.98f*tall);
+            Limb(hang+Up*.34f,hang+Up*.2f,hang+Up*.1f,.018f,false,dark); Tuft(hang,.1f,v%2==0?bone:glow,turn);
+        }
+        // Bezcieleśni: kolumna odłamków, które nie dotykają się nawzajem.
+        public void Shards(int v)
+        {
+            int stone=Tone(0x34285f), deep=Tone(0x1f1740), rift=Tone(0xff4f9e), soul=Tone(0xbdeaff);
+            float turn=.7f*v, y=0;
+            int count=v<3?4:5;
+            Band(Ring(Up*-.04f,.5f,6,turn,.12f),Ring(Up*.16f,.34f,6,turn),deep); Tip(Ring(Up*.16f,.34f,6,turn),Up*.2f,rift);
+            y=.34f;
+            for(int i=0;i<count;i++)
+            {
+                float r=(.46f-.06f*i)*(i%2==0?1:.78f), h=.46f+.08f*((i+v)%3);
+                var c=Radial(turn+i*2.1f)*(.1f+.05f*(i%2))+Up*(y+h*.5f);
+                var ring=Ring(c,r,5,turn+i);
+                Tip(Reverse(ring),c-Up*(h*.42f),deep); Tip(ring,c+Up*(h*.5f),i%2==0?stone:deep);
+                y+=h*.92f+.08f;
+            }
+            for(int i=0;i<4;i++)
+            {
+                var c=Radial(turn+1+i*1.7f)*(.66f-.05f*i)+Up*(.6f+.5f*i);
+                var ring=Ring(c,.09f,4,i);
+                int k=i%2==0?rift:soul;
+                Tip(Reverse(ring),c-Up*.16f,k); Tip(ring,c+Up*.16f,k);
+            }
+        }
+        // Paladyni: kolumna z ogniem w złotej misie albo złocisty cyprys w marmurowej donicy.
+        public void Column(int v)
+        {
+            int marble=Tone(0xf3ede0), shade=Tone(0xd3c8b4), sun=Tone(0xffd040);
+            float h=v==1?1.35f:1.8f;
+            Slab(Up*-.04f,0,.44f,.44f,.2f,shade);
+            Band(Ring(Up*.16f,.28f,10,0),Ring(Up*.26f,.21f,10,0),marble);
+            Band(Ring(Up*.26f,.21f,10,0,.05f),Ring(Up*h,.18f,10,0,.05f),marble,shade);
+            Slab(Up*h,0,.3f,.3f,.12f,marble);
+            var bowl=Ring(Up*(h+.42f),.36f,10);
+            Tip(Reverse(bowl),Up*(h+.12f),Gilt); Tip(bowl,Up*(h+.44f),Gilt);
+            var fire=Ring(Up*(h+.52f),.24f,7,.3f);
+            Tip(Reverse(fire),Up*(h+.36f),Flame); Tip(fire,Up*(h+1.0f),v==2?Flame:sun);
+            if(v!=2) return;
+            var bush=Radial(-.9f)*.62f;
+            Tuft(bush+Up*.22f,.3f,Ochre,0);
+        }
+        public void Cypress(int v)
+        {
+            int marble=Tone(0xf3ede0);
+            float turn=.5f*v;
+            Band(Ring(Up*-.04f,.3f,8),Ring(Up*.3f,.38f,8),marble); Tip(Ring(Up*.3f,.38f,8),Up*.32f,Bark);
+            var low=Ring(Up*.46f,.3f,9,turn,.08f); var mid=Ring(Up*1.1f,.42f,9,turn,.1f); var high=Ring(Up*1.9f,.26f,9,turn,.1f);
+            int leaf=v==4?Moss:Ochre;
+            Tip(Reverse(low),Up*.3f,leaf); Band(low,mid,leaf); Band(mid,high,leaf); Tip(high,Up*2.7f,leaf);
+        }
+        // Księżyc: jasny pień, granatowe korony i świecące owoce.
+        public void Moonwood(int v)
+        {
+            int bark=Tone(0xe2e8f3), leaf=Tone(0x24376f), light=Tone(0x2f4d95), glow=Tone(0x38b4ff);
+            float turn=.8f*v, tall=v<3?1:1.3f;
+            var lean=Radial(turn)*.12f;
+            Band(Ring(Up*-.04f,.3f,7,turn,.16f),Ring(Up*.36f*tall,.14f,7,turn),bark);
+            Band(Ring(Up*.36f*tall,.14f,7,turn),Ring(Up*1.3f*tall+lean,.09f,7,turn),bark);
+            for(int i=0;i<4;i++)
+            {
+                float a=turn+i*1.57f;
+                var end=Radial(a)*.56f+Up*(tall*(1.3f+.2f*((i+v)%3)));
+                Limb(Up*tall*(.9f+.1f*i)+lean*.7f,Radial(a)*.34f+Up*(tall*(1.1f+.08f*i)),end,.07f,false,bark);
+                Tuft(end,.46f-.04f*((i+v)%3),i%2==0?leaf:light,a);
+                var fruit=Radial(a+.5f)*.78f+Up*(tall*(1.02f+.17f*((i+v)%3)));
+                Tuft(fruit,.085f,glow,a);
+            }
+            Tuft(Up*1.95f*tall+lean,.52f,leaf,turn);
         }
 
         public void Colony(int v)

@@ -45,8 +45,7 @@ half4 frag(Out i):SV_Target {
  rgb=lerp(rgb,C(36,164,190),S(water+1.0+.5*(n-.5),px));
  if(_TerrainOn>.5) {
     half4 zone=SAMPLE_TEXTURE2D(_Realms,sampler_Realms,i.uv);
-    half2 rest=SAMPLE_TEXTURE2D(_Realm5,sampler_Realm5,i.uv).rg;
-    rgb=Realm(i.p,zone,rest,rgb,road,water,wave,n,px);
+    rgb=Realm(i.p,zone,rgb,road,water,wave,n,px);
  }
  return half4(rgb,1);
 }

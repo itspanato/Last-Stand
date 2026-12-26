@@ -74,8 +74,7 @@ half4 frag(Out i):SV_Target {
  // Na mapach Last Stand ziemia pod zamkiem należy do rasy. Misje kampanii tego nie włączają.
  if(_TerrainOn>.5) {
     half4 zone=SAMPLE_TEXTURE2D(_Realms,sampler_Realms,i.uv);
-    half2 rest=SAMPLE_TEXTURE2D(_Realm5,sampler_Realm5,i.uv).rg;
-    ground=Realm(p,zone,rest,ground,road,water,wave,n,px);
+    ground=Realm(p,zone,ground,road,water,wave,n,px);
  }
  return half4(ground,1);
 }

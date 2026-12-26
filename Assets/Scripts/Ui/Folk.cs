@@ -12,7 +12,7 @@ public sealed partial class Folk
     public string WeaponIcon => "Bron-"+key;
     string castle, barracks, ruin;
 
-    static readonly string[] Levels={ "I","II","III","IV" };
+    public static readonly string[] Levels={ "I","II","III","IV" };
     // Kolejność jak w Fighter.Model.
     public static readonly string[] Troops={ "Piechur","Lucznik","Ciezka","Mag","Gryf","Straznik","Halabardnik","Rycerz","Kusznik","Kaplan",
         "Opienka","Kurka","Huba","Muchomor","Kania","Borowik","Purchawka","Pniak-Wojak","Smardz","Sromotnik","Grzybek",

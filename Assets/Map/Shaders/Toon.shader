@@ -47,9 +47,11 @@ Out vert(In v){
  o.look=float4(k,v.uv.w,inst.z,inst.w); return o;
 }
 half4 frag(Out i):SV_Target {
+ // Znacznik .25 to materiał Blask Księżycowych Elfów: gaśnie razem z maną, a uniform z ujemną krainą mówi, jak bardzo.
  if(i.look.y>.5) return half4(.024,.0103,.0052,1);
  float d=dot(normalize(i.normal),normalize(float3(-.5,.78,-.42)));
  half3 rgb=_Palette.Load(int3((int)(i.look.x+.5),d>.62?2:(d>-.08?1:0),0)).rgb;
+ if(i.look.y>.1 && i.look.w<0) rgb=lerp(rgb,half3(.045,.06,.13)+rgb*half3(.1,.07,.05),min(1,-i.look.w));
  #ifndef _BONES
  // Wspólny materiał dekoracji. Kolory drużyny i sylwetki żołnierzy pozostają bez zmian.
  if(i.look.w>0 && i.look.x>=4.5) {
@@ -58,6 +60,12 @@ half4 frag(Out i):SV_Target {
     if(i.look.w<1) tint=rgb*half3(1.09,.92,.78)+half3(.026,.012,.003);
     else if(i.look.w<2) tint=rgb*half3(.46,.79,.78)+l*half3(.03,.08,.28);
     else if(i.look.w<3) tint=rgb*half3(.29,.32,.49)+l*half3(.44,.55,.72);
+    else if(i.look.w>=11) tint=rgb*half3(.26,.34,.58)+l*half3(.1,.2,.52);
+    else if(i.look.w>=10) tint=rgb*half3(.7,.62,.42)+l*half3(.62,.5,.26);
+    else if(i.look.w>=9) tint=rgb*half3(.2,.18,.3)+l*half3(.24,.16,.62);
+    else if(i.look.w>=8) tint=rgb*half3(.3,.26,.34)+l*half3(.22,.16,.4);
+    else if(i.look.w>=7) tint=rgb*half3(.16,.17,.18)+l*half3(.42,.45,.46);
+    else if(i.look.w>=6) tint=rgb*half3(.36,.2,.26)+l*half3(.46,.2,.36);
     else if(i.look.w>=4) tint=l*half3(.6,.57,.52)+rgb*half3(.2,.17,.22);
     else tint=half3(.025,.013,.022)+l*half3(.43,.17,.13)+rgb*half3(.15,.024,.016);
     rgb=lerp(rgb,tint,frac(i.look.w));
