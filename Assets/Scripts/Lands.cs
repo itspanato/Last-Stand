@@ -1,7 +1,7 @@
 using System;
 
 // Maps of Last Stand. All of them share the four corners and three lines, but every new one has a rule of its own.
-public enum Land { Crossroads, Marsh, Mountains, Mine, Desert, Volcano }
+public enum Land { Crossroads, Marsh, Mountains, Mine, Desert, Volcano, Rift }
 
 public partial class Battle
 {
@@ -23,9 +23,10 @@ public partial class Battle
         new[]{ 103,100,97,101,95 },
         new[]{ 103,100,96,100,99 },
         new[]{ 99,101,106,101,96 },
+        new[]{ 99,99,106,100,98 },
     };
     // Damage in percent, only where health alone was not enough.
-    public static readonly int[][] Vigour={ null, null, null, null, null, new[]{ 100,100,110,100,93 } };
+    public static readonly int[][] Vigour={ null, null, null, null, null, new[]{ 100,100,110,100,93 }, new[]{ 100,100,107,100,98 } };
     public static int Health(Land land,Race race) => Climate[(int)land]?[(int)race] ?? 100;
     public static int Attack(Land land,Race race) => Vigour[(int)land]?[(int)race] ?? 100;
     void Acclimate()
@@ -285,8 +286,89 @@ public partial class Battle
         u.state="Omija lawę";
         if(!u.viaCenter && u.entry!=1 && !u.recall) Detour(u);
     }
+    // ── The Rift: the map is the fifth opponent ─────────────────────────
+    // An earthquake every 40 seconds damages the castle and the barracks of every side, each one harder than
+    // the last. Whoever demolished a rival building since the previous quake is spared, so attack is the best
+    // defence. The quake can bring down barracks, but the last blow to a castle always belongs to a rival.
+    public const int QuakeFirst=60, QuakePeriod=40, QuakeWarning=6, QuakeFloor=10;
+    // Percent of full health: the first quake, the growth with every next one and the limit.
+    public const int GateFirst=12, GateGrowth=3, GateLimit=42, KeepFirst=5, KeepGrowth=1, KeepLimit=20;
+    // The chasm at the crossing opens wider every time and burns those on foot who stand over it.
+    public const int RiftDamage=120;
+    public const float RiftFirst=3, RiftGrowth=.4f, RiftLimit=7, RiftStun=1.5f, QuakeStun=.6f;
+    // The whole match runs faster: great weapons, second perks and tired castle archers come earlier.
+#if LASTSTAND_SIM
+    public static float RiftPace=.62f;
+    public static int QuakeForce=100;
+#else
+    public const float RiftPace=.62f;
+    public const int QuakeForce=100;
+#endif
+    public int Quakes { get; private set; }
+    public float QuakeTime { get; private set; }=-100;
+    // Sides that earned mercy for the next quake, and those spared or hit by the last one.
+    public readonly bool[] mercy=new bool[4], spared=new bool[4], ruined=new bool[4];
+    public readonly int[] shaken=new int[4], quaked=new int[4];
+    public static int GateLoss(int n) => Math.Min(GateLimit,GateFirst+GateGrowth*(n-1))*QuakeForce/100;
+    public static int KeepLoss(int n) => Math.Min(KeepLimit,KeepFirst+KeepGrowth*(n-1))*QuakeForce/100;
+    public static float RiftSize(int n) => n<=0 ? 0 : Math.Min(RiftLimit,RiftFirst+RiftGrowth*(n-1));
+    public float RiftRadius => land==Land.Rift ? RiftSize(Quakes) : 0;
+    public int QuakeWait
+    {
+        get
+        {
+            if(land!=Land.Rift) return 0;
+            int c=ticks-30*QuakeFirst;
+            return c<0 ? (-c+29)/30 : QuakePeriod-c%(30*QuakePeriod)/30;
+        }
+    }
+    // Strong walls stand firmer.
+    int Tremor(int t,int max,int percent) => Math.Max(1,max*percent/100*(100-8*economies[t].Walls)/100);
+    void Raze(int team) { if(land==Land.Rift && team<4) mercy[team]=true; }
+    void Quake()
+    {
+        int c=ticks-30*QuakeFirst;
+        if(land!=Land.Rift || c<0 || c%(30*QuakePeriod)!=0) return;
+        Quakes++;
+        QuakeTime=elapsed;
+        for(int t=0;t<Sides;t++)
+        {
+            spared[t]=mercy[t] && hp[t]>0;
+            mercy[t]=false;
+            shaken[t]=0;
+            ruined[t]=false;
+            if(hp[t]<=0 || spared[t]) continue;
+            for(int l=0;l<Lanes;l++)
+            {
+                int slot=Slot(t,l), before=gateHp[slot];
+                if(before==0) continue;
+                HitGate(Wild,slot,Tremor(t,BarracksMax(t),GateLoss(Quakes)));
+                shaken[t]+=before-gateHp[slot];
+                if(gateHp[slot]==0) { quaked[t]++; ruined[t]=true; }
+            }
+            int floor=CastleMax(t)*QuakeFloor/100, castle=hp[t];
+            HitCastle(Wild,t,Math.Min(Math.Max(0,castle-floor),Tremor(t,CastleMax(t),KeepLoss(Quakes))));
+            shaken[t]+=castle-hp[t];
+        }
+        // The monster of the crossing belongs to the Rift.
+        float reach=RiftRadius*RiftRadius;
+        foreach(var f in units)
+        {
+            if(f.stats.flying || f.hp<=0 || f.team==Wild) continue;
+            bool over=f.x*f.x+f.z*f.z<=reach;
+            f.daze=Math.Max(f.daze,over ? RiftStun : QuakeStun);
+            if(over) Smite(f,RiftDamage,Wild);
+        }
+    }
     void ResetLand()
     {
+        Quakes=0;
+        QuakeTime=-100;
+        Array.Clear(mercy,0,4);
+        Array.Clear(spared,0,4);
+        Array.Clear(ruined,0,4);
+        Array.Clear(shaken,0,4);
+        Array.Clear(quaked,0,4);
         SlideTime=MineTime=-100;
         MineOwner=MineChallenger=MineLost=-1;
         MineProgress=0;

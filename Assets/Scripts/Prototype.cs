@@ -65,7 +65,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         Race=(Race)PlayerPrefs.GetInt(RaceKey,0);
         if(System.Array.IndexOf(Races.All,Race)<0) Race=Race.Humans;
         Level=PlayerPrefs.GetInt(LevelKey,(int)Level.Medium)==(int)Level.Advanced ? Level.Advanced : Level.Medium;
-        Land=(Land)Mathf.Clamp(PlayerPrefs.GetInt(LandKey,0),0,(int)Land.Volcano);
+        Land=(Land)Mathf.Clamp(PlayerPrefs.GetInt(LandKey,0),0,(int)Land.Rift);
         turn=Random.Range(0,4);
         Welcome=PlayerPrefs.GetInt(LessonKey,0)==0;
         sim=new Battle(UnitProfile.Read());
@@ -268,7 +268,8 @@ public sealed class Prototype : MonoBehaviour, IGame
         x=Mathf.Clamp(x,0,four?27:20); z=Mathf.Clamp(z,0,four?26:12);
         focus=new Vector3(Mathf.Clamp(p.x,-x,x),0,Mathf.Clamp(p.z,-z,z));
         cam.orthographicSize=zoom;
-        transform.position=focus-transform.forward*70;
+        var shake=menu ? Vector2.zero : Battlefield.Tremble(sim);
+        transform.position=focus-transform.forward*70+transform.right*shake.x+transform.up*shake.y;
     }
     // Płynny przelot. Dotknięcie mapy od razu oddaje kamerę graczowi.
     void Fly(float x,float z,float size)

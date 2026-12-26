@@ -355,7 +355,7 @@ public sealed partial class BattleHud
         else if(b.elapsed>=b.WeaponFrom && b.elapsed<b.WeaponFrom+6) Toast(mid,"Superbronie gotowe! Kosztują "+Battle.WeaponCost+" złota",Skin.Gold);
         else if(e.Loot>0 && b.elapsed-e.LootTime<4) Toast(mid,$"+{e.Loot} złota za {(e.Loot>=Battle.CastleSalvage?"zamek":"koszary")}!",Skin.Gold);
         else if(leader>=0 && b.elapsed-leaderTime<6) Toast(mid,b.arena!=null?(leader==0?$"Prowadzisz! Wróg dostaje {Battle.Bounty}× złota za twoje wojsko":$"Wróg prowadzi: {Battle.Bounty}× złota za jego wojsko"):leader==0?"Prowadzisz! Rywale celują w ciebie":$"{Teams[leader]} prowadzą: {Battle.Bounty}× złota za ich wojsko",Skin.Side(leader));
-        else if(b.CampZeal>0 && b.elapsed-Battle.ZealStart<8) Toast(mid,"Od teraz obozy wzmacniają atak",Skin.Gold);
+        else if(b.CampZeal>0 && b.elapsed-b.ZealFrom<8) Toast(mid,"Od teraz obozy wzmacniają atak",Skin.Gold);
     }
     // Odliczanie superbroni wisi pod zamkami, więc komunikaty robią mu miejsce.
     float Drop => b.dooms.Count>0?28:0;

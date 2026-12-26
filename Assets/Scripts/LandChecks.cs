@@ -38,6 +38,7 @@ public static class LandChecks
         Mine();
         Desert();
         Volcano();
+        Rift();
         Climate();
     }
 
@@ -267,6 +268,69 @@ public static class LandChecks
         Wait(b,()=>b.Sandstorm);
         b.Reset();
         Need(!b.Sandstorm && b.StormWait==Battle.StormFirst,"reset burzy");
+    }
+
+    static void Rift()
+    {
+        var plain=Empty(Land.Volcano);
+        Wait(plain,()=>plain.elapsed>Battle.QuakeFirst+1);
+        Need(plain.Quakes==0 && plain.QuakeWait==0 && plain.WeaponFrom==Battle.WeaponStart && plain.ZealFrom==Battle.ZealStart,"inna mapa bez trzęsień i w zwykłym tempie");
+
+        for(int n=1;n<30;n++) Need(Battle.GateLoss(n+1)>=Battle.GateLoss(n) && Battle.KeepLoss(n+1)>=Battle.KeepLoss(n) && Battle.RiftSize(n+1)>=Battle.RiftSize(n),"każde trzęsienie jest co najmniej tak silne");
+        // Medium rivals rest between orders, so they do not repair anything during a single tick.
+        Battle Fresh(int turn=0) { var x=Empty(Land.Rift,turn); foreach(var c in x.commanders) if(c!=null) c.pause=9999; return x; }
+        for(int turn=0;turn<4;turn++)
+        {
+            var b=Fresh(turn);
+            Need(b.QuakeWait==Battle.QuakeFirst && b.RiftRadius==0 && b.WeaponFrom<Battle.WeaponStart,"spokojny początek na Rozdarciu");
+            Wait(b,()=>b.QuakeWait==1);
+            // Nobody has any income of health here, so set it by hand just before the quake.
+            void Whole() { for(int t=0;t<4;t++) { b.hp[t]=b.CastleMax(t); for(int l=0;l<3;l++) b.gateHp[b.Slot(t,l)]=b.BarracksMax(t); } }
+            Whole();
+            b.gateHp[b.Slot(1,2)]=20; b.hp[2]=b.CastleMax(2)*Battle.QuakeFloor/100+3; b.hp[3]=5;
+            b.mercy[0]=true;
+            var over=Put(b,0,1,1); var far=Put(b,0,b.HomeX(0),b.HomeZ(0)); var wing=Put(b,1,1,-1,1,Battle.Griffin);
+            foreach(var f in new[]{ over,far,wing }) { f.hp=5000; f.stun=99; }
+            int gold=0; for(int t=0;t<4;t++) gold+=b.economies[t].Loot;
+            while(b.Quakes==0) b.Step(Dt);
+            Need(b.spared[0] && !b.mercy[0] && b.shaken[0]==0 && b.hp[0]==b.CastleMax(0) && b.gateHp[b.Slot(0,1)]==b.BarracksMax(0),"zdobywca oszczędzony");
+            Need(!b.spared[1] && b.shaken[1]>0 && b.gateHp[b.Slot(1,2)]==0 && b.quaked[1]==1 && b.ruined[1],"trzęsienie burzy koszary");
+            Need(b.gateHp[b.Slot(1,0)]==b.BarracksMax(1)-b.BarracksMax(1)*Battle.GateLoss(1)/100 && b.hp[1]==b.CastleMax(1)-b.CastleMax(1)*Battle.KeepLoss(1)/100,"siła pierwszego trzęsienia");
+            Need(b.hp[2]==b.CastleMax(2)*Battle.QuakeFloor/100 && b.hp[3]==5,"trzęsienie nie dobija zamku");
+            for(int t=0;t<4;t++) { gold-=b.economies[t].Loot; Need(!b.mercy[t],"ziemia nie zdobywa łaski"); }
+            Need(gold==0,"za zburzenie przez ziemię nikt nie dostaje złota");
+            Need(over.hp==5000-Battle.RiftDamage && far.hp==5000 && wing.hp==5000,"rozpadlina rani tylko pieszych nad sobą");
+            Need(b.QuakeWait==Battle.QuakePeriod && b.RiftRadius==Battle.RiftFirst,"następne odliczanie");
+
+            // Everyone on foot loses balance for a moment, but not those who fly.
+            b.ClearUnits();
+            Wait(b,()=>b.QuakeWait==1);
+            var walker=Put(b,0,b.HomeX(0),b.HomeZ(0)); var flyer=Put(b,0,b.HomeX(0)+3,b.HomeZ(0),1,Battle.Griffin);
+            while(b.Quakes==1) b.Step(Dt);
+            Need(walker.stun>0 && flyer.stun<=0,"piesi tracą równowagę");
+            Need(b.RiftRadius>Battle.RiftFirst,"rozpadlina rośnie");
+            // Demolishing a rival building earns mercy for exactly one quake.
+            b.ClearUnits();
+            b.gateHp[b.Slot(1,2)]=1;
+            var ram=Put(b,0,b.GateAtX(1,2)+.3f,b.GateAtZ(1,2),0); ram.hp=5000;
+            Need(ram.dest==1 && ram.entry==2,"cel tarana");
+            for(int i=0;i<90 && b.gateHp[b.Slot(1,2)]>0;i++) { b.units.RemoveAll(u=>u!=ram); b.Step(Dt); }
+            Need(b.gateHp[b.Slot(1,2)]==0 && b.mercy[0] && !b.mercy[1],"zburzone koszary dają łaskę");
+            Wait(b,()=>b.Quakes==3);
+            Need(b.spared[0] && !b.mercy[0],"łaska działa raz");
+            Wait(b,()=>b.Quakes==4);
+            Need(!b.spared[0],"następne trzęsienie już nie omija");
+            b.Reset();
+            Need(b.Quakes==0 && b.QuakeWait==Battle.QuakeFirst && b.RiftRadius==0 && b.shaken.Sum()==0,"reset trzęsień");
+        }
+        // Walls help against the quake.
+        var w=Fresh();
+        w.economies[1].Grant(5000,0,1);
+        Need(w.Buy(1,Upgrade.Walls),"zakup murów");
+        Wait(w,()=>w.QuakeWait==1);
+        for(int l=0;l<3;l++) w.gateHp[w.Slot(1,l)]=w.BarracksMax(1);
+        while(w.Quakes==0) w.Step(Dt);
+        Need(w.gateHp[1]==w.BarracksMax(1)-w.BarracksMax(1)*Battle.GateLoss(1)/100*92/100,"mury osłabiają wstrząs");
     }
 
     // More than a step inside the lava.

@@ -45,6 +45,7 @@ public sealed class TacticalMap
         }
         if(b.elapsed-b.SlideTime<4) foreach(var c in b.camps) Dot(c.x,c.z,Battle.SlideRadius*N/Span,Light);
         if(b.LavaRoads>=0) for(int i=0;i<4;i++) if(b.Closed(i)) { Dot(b.camps[i].x,b.camps[i].z,Battle.LavaRadius*N/Span,new Color32(70,28,20,255)); Dot(b.camps[i].x,b.camps[i].z,Battle.LavaRadius*N/Span-1.6f,new Color32(240,96,28,255)); }
+        if(b.RiftRadius>0) { Dot(0,0,b.RiftRadius*N/Span,new Color32(40,20,60,255)); Dot(0,0,b.RiftRadius*N/Span-1.6f,new Color32(150,60,215,255)); }
         foreach(var f in b.units) Dot(f.x,f.z,2.6f,Ink);
         foreach(var f in b.units) Dot(f.x,f.z,1.9f,Skin.Side(f.team));
         for(int t=0;t<b.Sides;t++)

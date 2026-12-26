@@ -9,7 +9,7 @@ namespace UnityEngine { public sealed class SerializeReference : Attribute { } }
 
 public partial class Battle
 {
-    public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader, mineSwaps, mineShut; public int[] mineGold, earned=new int[4]; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills, wards, fired, prizes; public Perk[] seconds; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; public long[] heroDealt, allDealt; public int[] heroAlive=new int[8], heroCame=new int[8], heroLevel=new int[8], heroHalf=new int[8]; }
+    public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader, mineSwaps, mineShut, quakes, mercies; public int[] quaked; public int[] mineGold, earned=new int[4]; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills, wards, fired, prizes; public Perk[] seconds; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; public long[] heroDealt, allDealt; public int[] heroAlive=new int[8], heroCame=new int[8], heroLevel=new int[8], heroHalf=new int[8]; }
     public static Level Rivals=Level.Advanced;
     public static int Mine;
     public static Land Map;
@@ -26,7 +26,8 @@ public partial class Battle
             b.AutoCast(0);
             player.Decide(b);
             int digger=b.MineOwner;
-            b.Step(1);
+            int shocks=b.Quakes; b.Step(1);
+            if(b.Quakes!=shocks) r.mercies+=b.spared.Count(x=>x);
             if(b.MineOwner!=digger) r.mineSwaps++;
             if(b.MineShut) r.mineShut++;
             for(int h=0;h<8;h++) if(b.heroes[h]!=null)
@@ -41,7 +42,7 @@ public partial class Battle
         }
         for(int t=0;t<4;t++) if(b.hp[t]>0 && b.Ended) r.winner=t;
         for(int t=0;t<4;t++) if(b.portals[t]!=null) { r.summoned[t]=b.portals[t].Summoned; r.escaped[t]=b.portals[t].Escaped; }
-        r.mineGold=b.mineGold; for(int t=0;t<4;t++) r.earned[t]=b.economies[t].Earned;
+        r.quakes=b.Quakes; r.quaked=b.quaked; r.mineGold=b.mineGold; for(int t=0;t<4;t++) r.earned[t]=b.economies[t].Earned;
         r.heroDealt=b.heroDealt; r.allDealt=b.allDealt;
         r.time=b.elapsed; r.peak=b.PeakUnits; r.wards=b.wards; r.fired=b.fired; r.prizes=b.prizes; r.sprouted=(int[])b.sprouted.Clone(); r.kills=(int[])b.kills.Clone();
         return r;
@@ -56,8 +57,13 @@ static class Program
         // Czwarty argument wyłącza zasady (zaklęcie, broń, potwór, perk, linia), "skrót" ukrywa perki.
         string extra=a.Length>3?a[3]:"";
         Battle.Without=extra;
-        // Mapa: "bagna", "góry", "kopalnia", "pustynia" albo "wulkan", bez słowa kluczowego rozdroże. Narożnik startu zmienia się co cztery mecze.
-        Battle.Map=extra.Contains("bagna")?Land.Marsh:extra.Contains("góry")?Land.Mountains:extra.Contains("kopalnia")?Land.Mine:extra.Contains("pustynia")?Land.Desert:extra.Contains("wulkan")?Land.Volcano:Land.Crossroads;
+        // Mapa: "bagna", "góry", "kopalnia", "pustynia", "wulkan" albo "rozdarcie", bez słowa kluczowego rozdroże. Narożnik startu zmienia się co cztery mecze.
+        Battle.Map=extra.Contains("bagna")?Land.Marsh:extra.Contains("góry")?Land.Mountains:extra.Contains("kopalnia")?Land.Mine:extra.Contains("pustynia")?Land.Desert:extra.Contains("wulkan")?Land.Volcano:extra.Contains("rozdarcie")?Land.Rift:Land.Crossroads;
+        // Próby tempa i siły trzęsień na Rozdarciu: "tempo=62 wstrząs=100", w procentach.
+        var beat=System.Text.RegularExpressions.Regex.Match(extra,@"tempo=(\d+)");
+        if(beat.Success) Battle.RiftPace=int.Parse(beat.Groups[1].Value)/100f;
+        var jolt=System.Text.RegularExpressions.Regex.Match(extra,@"wstrząs=(\d+)");
+        if(jolt.Success) Battle.QuakeForce=int.Parse(jolt.Groups[1].Value);
         // Próba innej poprawki zdrowia ras na tej mapie: "forma=100,100,97,100,98" (ludzie, grzyby, kamienie, demony, nieumarli).
         var form=System.Text.RegularExpressions.Regex.Match(extra,@"forma=([\d,]+)");
         if(form.Success) Battle.Climate[(int)Battle.Map]=form.Groups[1].Value.Split(',').Select(int.Parse).ToArray();
@@ -95,6 +101,7 @@ static class Program
         Console.WriteLine($"{Battle.Map} {mode}: {n} meczów | mediana {times[n/2]:0.0} min | 10–90%: {times[n/10]:0.0}–{times[n*9/10]:0.0} | ≥20 min {P(times.Count(x=>x>=20)/(double)n)} | bez rozstrzygnięcia {all.Count(r=>r.winner<0)} | pierwszy odpada {all.Select(r=>r.fall.Where(f=>f>0).DefaultIfEmpty(r.time).Min()/60).OrderBy(x=>x).ElementAt(n/2):0.0} min | szczyt {all.Max(r=>r.peak)}");
         Console.WriteLine($"lider z 10. min wygrywa {P(all.Count(r=>r.winner==r.leader)/(double)n)} | miejsca: "+string.Join(" ",Enumerable.Range(0,4).Select(t=>P(all.Count(r=>r.winner==t)/(double)n))));
         foreach(var r in all.Where(r=>r.winner<0)) Console.WriteLine("bez zwycięzcy: "+string.Join(" ",r.perks)+$" czas {r.time:0} upadki {string.Join(" ",r.fall.Select(f=>f.ToString("0")))}");
+        if(Battle.Map==Land.Rift) Console.WriteLine($"rozdarcie: trzęsień {all.Average(r=>r.quakes):0.0}, koszary zburzone przez ziemię {all.Average(r=>r.quaked.Sum()):0.0} z 12, oszczędzonych stron {all.Average(r=>r.mercies):0.0} na mecz");
         if(Battle.Map==Land.Mine)
         {
             // Czy kopalnia przechodzi z rąk do rąk i ile daje w całym meczu.

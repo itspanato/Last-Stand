@@ -27,7 +27,7 @@ public sealed partial class BattleHud
         if(Skin.Key(Skin.At(x,198,330,78),Skin.Green,out var face,20)) { Lands=true; return; }
         Skin.Icon(Skin.In(face,8,3,64,64),Folk.Of(g.Race).Castle(3)+"-0");
         Skin.Bold(Skin.In(face,78,5,240,38),"Graj",32,Skin.White);
-        Skin.Text(Skin.In(face,78,43,240,22),"4 strony, 6 map, 5 ras",15,Skin.Ink);
+        Skin.Text(Skin.In(face,78,43,240,22),"4 strony, 7 map, 5 ras",15,Skin.Ink);
         TourButton();
         if(g.Tour.open) return;
         LessonButton();
