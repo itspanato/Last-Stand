@@ -105,6 +105,13 @@ Komputer grał sam ze sobą, w każdym meczu cztery różne rasy z sześciu. Ocz
 - Przed osłabieniem Bogoroby wygrywały 40% z 300 meczów. Najsilniejszy był sam piec (48% z 80 meczów), najsłabsze same ręce (31%).
 - Perki wygrywają od 18% do 38%. Próby na jeden perk są małe, więc to tylko wskazówka.
 
+## Sprawdzone w działającej grze
+
+- Gra testowa na Windows przeszła cały mecz klikaniem: wybór części, wysłanie, lekcja, Iskra, Dzień Stworzenia i wynik (16 sprawdzeń).
+- Osobno przeklikane z tą rasą: ogólny interfejs, kampania i sklep.
+- **Jeszcze niesprawdzone:** telefon, płynność na nim i to, czy ciasne zakładki sześciu ras wygodnie się klika.
+- W kampanii Bogoroby są rasą gracza, ale nie grają wroga, bo trasy były wyważone dla pięciu ras.
+
 ## Sklep i wersja próbna
 
 Rasa kosztuje w sklepie 2500 Chwały, tyle co inne płatne. Wersja próbna ma definicję `LASTSTAND_PROBA`: wszystkie rasy są od razu dostępne. Ma osobną nazwę i identyfikator, więc ma własne zapisy i nie nadpisuje zwykłej gry.
