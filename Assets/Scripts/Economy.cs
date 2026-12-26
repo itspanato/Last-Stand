@@ -66,6 +66,8 @@ public sealed class Economy
         extraIncome=income;
         for(int l=0;l<levels.Length;l++) levels[l]=barracks;
     }
+    // Help for a race that struggles on this map, see MapAids.
+    internal void Aid(int gold) => Gold+=gold;
     public static int IncomeAt(int level) => incomes[level];
 
     // Expects Fighter.Model. Heroes grow through levels only. The priest's bonus

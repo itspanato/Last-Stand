@@ -91,12 +91,16 @@ public partial class Battle
     }
 
     int eliminated;
+    // When each castle fell, in seconds of the match. Zero while it stands.
+    readonly float[] fell=new float[4];
+    public float Fell(int t) => hp[t]>0 ? 0 : fell[t]>0 ? fell[t] : elapsed;
     void RemoveFallen()
     {
         for(int t=0;t<4;t++)
         {
             if(hp[t]>0 || (eliminated & (1<<t))!=0) continue;
             eliminated |= 1<<t;
+            fell[t]=elapsed;
             for(int l=0;l<3;l++) gateHp[Slot(t,l)]=0;
             heroes[t].Body=null;
             if(heroes[t+4]!=null) heroes[t+4].Body=null;

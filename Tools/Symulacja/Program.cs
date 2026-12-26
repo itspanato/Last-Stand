@@ -9,7 +9,7 @@ namespace UnityEngine { public sealed class SerializeReference : Attribute { } }
 
 public partial class Battle
 {
-    public sealed class Result { public Perk[] perks; public Opening[] styles; public int winner=-1, leader, mineSwaps, mineShut; public int[] mineGold, earned=new int[4]; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills, wards, fired, prizes; public Perk[] seconds; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; public long[] heroDealt, allDealt; public int[] heroAlive=new int[8], heroCame=new int[8], heroLevel=new int[8], heroHalf=new int[8]; }
+    public sealed class Result { public Scores.Match score; public Perk[] perks; public Opening[] styles; public int winner=-1, leader, mineSwaps, mineShut; public int[] mineGold, earned=new int[4]; public float[] fall=new float[4]; public float time; public int peak; public int[] sprouted; public int[] kills, wards, fired, prizes; public Perk[] seconds; public int[] summoned=new int[4], escaped=new int[4]; public bool[] led=new bool[4]; public long[] heroDealt, allDealt; public int[] heroAlive=new int[8], heroCame=new int[8], heroLevel=new int[8], heroHalf=new int[8]; }
     public static Level Rivals=Level.Advanced;
     public static int Mine;
     public static Land Map;
@@ -42,6 +42,7 @@ public partial class Battle
         for(int t=0;t<4;t++) if(b.hp[t]>0 && b.Ended) r.winner=t;
         for(int t=0;t<4;t++) if(b.portals[t]!=null) { r.summoned[t]=b.portals[t].Summoned; r.escaped[t]=b.portals[t].Escaped; }
         r.mineGold=b.mineGold; for(int t=0;t<4;t++) r.earned[t]=b.economies[t].Earned;
+        r.score=Scores.Of(b,Scores.Simulation,"symulator",DateTime.UtcNow);
         r.heroDealt=b.heroDealt; r.allDealt=b.allDealt;
         r.time=b.elapsed; r.peak=b.PeakUnits; r.wards=b.wards; r.fired=b.fired; r.prizes=b.prizes; r.sprouted=(int[])b.sprouted.Clone(); r.kills=(int[])b.kills.Clone();
         return r;
@@ -50,6 +51,7 @@ public partial class Battle
 
 static class Program
 {
+    static Race Named(string s) => s=="grzyby"?Race.Fungi:s=="kamienie"?Race.Stones:s=="demony"?Race.Demons:s=="nieumarli"?Race.Undead:Race.Humans;
     static void Main(string[] a)
     {
         Console.OutputEncoding=System.Text.Encoding.UTF8;
@@ -63,6 +65,14 @@ static class Program
         if(form.Success) Battle.Climate[(int)Battle.Map]=form.Groups[1].Value.Split(',').Select(int.Parse).ToArray();
         var blow=System.Text.RegularExpressions.Regex.Match(extra,@"cios=([\d,]+)");
         if(blow.Success) Battle.Vigour[(int)Battle.Map]=blow.Groups[1].Value.Split(',').Select(int.Parse).ToArray();
+        // Próba pomocy na start: "złoto=nieumarli:50,demony:100" to procent dodatkowego złota na tej mapie. "złoto=brak" wyłącza pomoc z MapAids.
+        var aid=System.Text.RegularExpressions.Regex.Match(extra,@"złoto=([\w:,]+)");
+        if(aid.Success)
+        {
+            MapAids.All.RemoveAll(x=>x.land==Battle.Map);
+            foreach(var part in aid.Groups[1].Value.Split(',').Where(x=>x.Contains(':')))
+                MapAids.All.Add(new MapAid { land=Battle.Map,race=Named(part.Split(':')[0]),gold=int.Parse(part.Split(':')[1]) });
+        }
         // Poziomy: "średni" osłabia trzech rywali, Kolejne argumenty: przerwa rywala i przerwa gracza w sekundach. Gracz to pierwsze z czterech miejsc.
         if(extra.Contains("średni")) Battle.Rivals=Level.Medium;
         if(a.Length>4) Commander.Pause=int.Parse(a[4]);
@@ -75,7 +85,6 @@ static class Program
         for(int i=0;i<n;i++)
         {
             var races=new Race[4];
-            Race Named(string s) => s=="grzyby"?Race.Fungi:s=="kamienie"?Race.Stones:s=="demony"?Race.Demons:s=="nieumarli"?Race.Undead:Race.Humans;
             bool solo=mode is "ludzie" or "grzyby" or "kamienie" or "demony" or "nieumarli";
             for(int t=0;t<4;t++) races[t]=solo?Named(mode):Races.All[rnd.Next(Races.All.Length)];
             // Cztery różne rasy z pięciu, miejsca na mapie są losowe.
@@ -90,6 +99,9 @@ static class Program
         }
         var all=new Battle.Result[n];
         Parallel.For(0,n,new ParallelOptions { MaxDegreeOfParallelism=Math.Max(1,Environment.ProcessorCount-2) },i=>all[i]=Battle.Play(setups[i].Item1,setups[i].Item2,setups[i].Item3,i/4%4));
+        // Zapis wyników w tym samym formacie, w którym zapisuje je gra: "zapis=plik.jsonl". Czyta go Tools/Wyniki.
+        var file=System.Text.RegularExpressions.Regex.Match(extra,@"zapis=(\S+)");
+        if(file.Success) System.IO.File.AppendAllLines(file.Groups[1].Value,all.Select(r=>System.Text.Json.JsonSerializer.Serialize(r.score,new System.Text.Json.JsonSerializerOptions { IncludeFields=true })));
         string P(double x)=>(100*x).ToString("0").PadLeft(3)+"%";
         var times=all.Select(r=>r.time/60).OrderBy(x=>x).ToArray();
         Console.WriteLine($"{Battle.Map} {mode}: {n} meczów | mediana {times[n/2]:0.0} min | 10–90%: {times[n/10]:0.0}–{times[n*9/10]:0.0} | ≥20 min {P(times.Count(x=>x>=20)/(double)n)} | bez rozstrzygnięcia {all.Count(r=>r.winner<0)} | pierwszy odpada {all.Select(r=>r.fall.Where(f=>f>0).DefaultIfEmpty(r.time).Min()/60).OrderBy(x=>x).ElementAt(n/2):0.0} min | szczyt {all.Max(r=>r.peak)}");

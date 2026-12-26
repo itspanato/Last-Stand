@@ -27,6 +27,7 @@ public interface IGame
     void Overview();
     // Chwała i odblokowane rasy.
     Treasury Treasury { get; }
+    Chronicle Chronicle { get; }
     // Kampania.
     Tour Tour { get; }
     Scene.Player Scene { get; }

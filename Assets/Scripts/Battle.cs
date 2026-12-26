@@ -189,6 +189,7 @@ public partial class Battle
         }
         lane=four?1:0;
         eliminated=playerLosses=0;
+        Array.Clear(fell,0,4);
         kills[Wild]=dealt[Wild]=0;
         for(int t=0;t<Sides;t++) kills[t]=dealt[t]=0;
         elapsed = 0;
@@ -203,6 +204,7 @@ public partial class Battle
                 economies[t].Reset();
                 if(t==Sides-1) Outfit();
             }
+        if (economies != null) Assist();
         if (economies != null) for (int t = 0; t < Sides; t++) ApplyUpgrades(t);
         ResetDefense();
         ResetSpores();

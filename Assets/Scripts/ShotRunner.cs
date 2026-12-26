@@ -37,8 +37,10 @@ public sealed class ShotRunner : MonoBehaviour
         g.Corner=0;
         g.Welcome=false;
         // Testy mają wszystkie rasy i nie ruszają Chwały gracza. Sam sklep sprawdza -only chwala.
+        g.Chronicle.sandbox=true;
         g.Treasury.sandbox=true; g.Treasury.save=Rich(); g.Treasury.news.Clear();
         if(only=="bohaterowie") { yield return Heroes(g); Application.Quit(); yield break; }
+        if(only=="wyniki") { yield return Ledgers(g); Application.Quit(); yield break; }
         if(only=="chwala") { yield return Glories(g); Application.Quit(); yield break; }
         if(Want("menu")) yield return Shot("01-menu",40);
         // -rasa grzyby robi te same zdjęcia drugą rasą.
@@ -432,6 +434,52 @@ public sealed class ShotRunner : MonoBehaviour
         g.Play(Opening.Army,false); Expect("kupiony działa w pojedynku",g.Sim.champion==buy);
         g.Learn(); Expect("samouczek ma darmowego",g.Sim.champion.Free); g.Leave(); yield return null;
         Champions.All.Remove(buy); Champions.All.Remove(rent); PlayerPrefs.SetInt("game.race",race); PlayerPrefs.Save();
+    }
+    // Wyniki prawdziwym dotykiem: zapis meczów w osobnym pliku, tabela, lista, kopiowanie i pomoc na mapie.
+    IEnumerator Ledgers(Prototype g)
+    {
+        target=g;
+        string clip=GUIUtility.systemCopyBuffer, file=Path.Combine(folder,"wyniki-test.jsonl"); File.Delete(file);
+        var log=g.Chronicle; log.Read(file); log.sandbox=false;
+        int race=PlayerPrefs.GetInt("game.race",0), land=PlayerPrefs.GetInt("game.land",0);
+        g.Leave(); yield return null; yield return null;
+        Expect("menu nic nie zapisuje",log.matches.Count==0 && !File.Exists(file)); yield return Shot("w01-menu");
+        yield return Click(BattleHud.LedgerKey); Expect("przycisk otwiera wyniki",g.Hud.Ledger); yield return Shot("w02-pusto");
+        yield return Click(BattleHud.LedgerTab(1)); yield return Shot("w03-pusta-lista");
+        yield return Click(BattleHud.ShopBack); Expect("powrót do menu",!g.Hud.Ledger);
+
+        // Wygrana, trzecie miejsce, przerwany mecz, a potem to, co ma się nie zapisać.
+        void Start(Land where) { g.Play(null,true,where); g.Pick(Race.Fungi); g.Sim.Choose(0,Races.Pick(g.Race,Perk.Order)); Advance(g.Sim,40,new Commander(0,Opening.Army)); }
+        Start(Land.Mine); for(int i=0;i<10;i++) yield return null; Expect("w trakcie meczu nic nie przybywa",log.matches.Count==0);
+        g.Sim.hp[1]=g.Sim.hp[2]=g.Sim.hp[3]=0; for(int i=0;i<30;i++) yield return null;
+        Expect("wygrana zapisana raz",log.matches.Count==1 && log.matches[0].finished && log.matches[0].map=="Mine" && log.matches[0].seats[0].place==1 && log.matches[0].seats[0].race=="Fungi");
+        g.Leave(); Expect("wyjście po meczu nie dopisuje",log.matches.Count==1);
+        Start(Land.Desert); g.Sim.hp[0]=g.Sim.hp[1]=0; for(int i=0;i<30;i++) yield return null;
+        Expect("trzecie miejsce",log.matches.Count==2 && log.matches[1].seats[0].place==3 && log.matches[1].seats[2].place==0);
+        Start(Land.Volcano); g.Restart(); Expect("od nowa zostawia przerwany",log.matches.Count==3 && !log.matches[2].finished);
+        g.Leave(); Expect("wyjście z wyboru perku nic nie zapisuje",log.matches.Count==3);
+        g.Play(Opening.Army,false); g.Sim.Choose(0,Races.Pick(g.Race,Perk.Order)); g.Sim.hp[1]=0; for(int i=0;i<30;i++) yield return null;
+        g.Learn(); g.Leave(); yield return null; Expect("pojedynek i samouczek się nie liczą",log.matches.Count==3);
+        var t=log.Table; Expect("tabela",t.counted==2 && t.abandoned==1 && t.Of(Land.Mine,Race.Fungi).wins==1 && t.Of(Land.Desert,Race.Fungi).games==1);
+
+        // Plik na dysku, uszkodzona linia i ponowne wczytanie.
+        File.AppendAllText(file,"{\"version\":1,\"id\":\"urwa"); log.Read(file); Expect("wczytanie z dysku",log.matches.Count==3 && log.Table.counted==2);
+        for(int i=0;i<40;i++)
+        {
+            var b=new Battle(g.Sim.stats,four:true,races:new[]{ (Race)(i%5),(Race)((i+1)%5),(Race)((i+2)%5),(Race)((i+3)%5) },land:(Land)(i*7%6)); b.Choose(0,Races.Pick(b.races[0],Perk.Order));
+            for(int k=i%4;k<3;k++) b.hp[k+1]=0; if(i%4!=0) b.hp[0]=0; log.Track(b);
+        }
+        log.Read(file); Expect("linia po uszkodzonej nie ginie",log.matches.Count==43);
+        MapAids.All.Add(new MapAid { land=Land.Desert,race=Race.Undead,gold=50 });
+        yield return Click(BattleHud.LedgerKey); yield return Shot("w04-tabela");
+        yield return Click(BattleHud.LedgerCopy); Expect("schowek",GUIUtility.systemCopyBuffer==log.Text() && log.Text().Split('\n').Length==44); yield return Shot("w05-skopiowane",5);
+        yield return Click(BattleHud.LedgerTab(1)); yield return Shot("w06-lista");
+        yield return Click(BattleHud.LedgerPage(1)); yield return Shot("w07-starsze"); Expect("starsze",(int)Get(g.Hud,"older")==7);
+        yield return Click(BattleHud.LedgerPage(0)); Expect("nowsze",(int)Get(g.Hud,"older")==0);
+        yield return Click(BattleHud.ShopBack);
+        g.Play(null,true,Land.Desert); g.Pick(Race.Undead); Expect("pomoc na start",g.Sim.economies[0].Gold==Economy.StartGold*3/2); yield return Shot("w08-pomoc");
+        g.Pick(Race.Humans); Expect("inna rasa bez pomocy",g.Sim.economies[0].Gold==Economy.StartGold);
+        GUIUtility.systemCopyBuffer=clip; log.sandbox=true; PlayerPrefs.SetInt("game.race",race); PlayerPrefs.SetInt("game.land",land); PlayerPrefs.Save();
     }
     // Chwała prawdziwym dotykiem: licznik, sklep, nagrody za mecz, zapis, zablokowane rasy i wieści z kampanii.
     IEnumerator Glories(Prototype g)

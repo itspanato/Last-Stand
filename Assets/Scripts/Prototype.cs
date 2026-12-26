@@ -16,6 +16,8 @@ public sealed class Prototype : MonoBehaviour, IGame
     public Tour Tour { get; private set; }
     // Chwała i odblokowane rasy.
     public Treasury Treasury { get; private set; }
+    // Wyniki wszystkich meczów Last Stand.
+    public Chronicle Chronicle { get; private set; }
     public Scene.Player Scene { get; private set; }
     // Samouczek. Welcome znika, gdy gracz raz go zacznie, skończy albo pominie.
     const string LessonKey="game.lesson";
@@ -74,6 +76,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         hud=new BattleHud();
         Tour=new Tour();
         Treasury=new Treasury(Tour.book);
+        Chronicle=new Chronicle();
         // Zapis z wersji sprzed sklepu mógł wskazywać rasę, która jest teraz zablokowana.
         if(!Treasury.Owns(Race)) Race=Race.Humans;
         board=new Battlefield(true);
@@ -111,6 +114,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     }
     void Enter(Battle battle,Battlefield view,bool stopped)
     {
+        Chronicle.Track(sim,true);
         sim=battle;
         demo=null;
         Treasury.Begin();
@@ -233,6 +237,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     public void Restart() { if(Teaching) Learn(); else if(Tour.mission!=null) Embark(Tour.Index,false); else Play(sim.opponent,sim.four,sim.land); }
     public void Leave()
     {
+        Chronicle.Track(sim,true);
         // Z misji wraca się na planszę świata.
         if(Tour.mission!=null) Tour.Finish();
         if(Teaching) { Teaching=false; Decline(); }
@@ -414,7 +419,7 @@ public sealed class Prototype : MonoBehaviour, IGame
                 if(Input.GetKeyDown(KeyCode.Escape)) { if(Tour.page==Tour.Page.Races) CloseTour(); else Tour.Show(Tour.page==Tour.Page.Map?Tour.Page.Races:Tour.Page.Map); }
                 return;
             }
-            if(Input.GetKeyDown(KeyCode.Escape)) { if(hud.Shop) hud.CloseShop(); else hud.Lands=false; }
+            if(Input.GetKeyDown(KeyCode.Escape)) { if(hud.Shop) hud.CloseShop(); else hud.Lands=hud.Ledger=false; }
             Run(demo,1);
             if(demo.Ended || demo.elapsed>420) StartDemo();
             float t=Time.unscaledTime*.05f;
@@ -436,6 +441,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         if(!paused && !confirmExit && !sim.Ended) Run(sim,speed);
         Tour.Track(sim);
         Treasury.Track(sim);
+        Chronicle.Track(sim);
         field.Sync(sim,accumulator/Tick);
     }
     void Run(Battle battle,float rate)

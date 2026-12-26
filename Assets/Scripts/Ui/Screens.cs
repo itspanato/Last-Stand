@@ -12,6 +12,7 @@ public sealed partial class BattleHud
         if(Vault.news.Count>0) { GloryNews(); return; }
         if(Shop) { ShopScreen(); return; }
         if(Lands) { LandScreen(); return; }
+        if(Ledger) { LedgerScreen(); return; }
         if(g.Welcome) { Invite(); return; }
         Dim(.18f);
         float x=Mathf.Max(24,W*.06f);
@@ -36,6 +37,8 @@ public sealed partial class BattleHud
         if(g.Tour.open) return;
         LessonButton();
         if(g.Teaching) return;
+        LedgerButton();
+        if(Ledger) return;
         Skin.Bold(Skin.At(x,282,330,24),"Pojedynek: wybierz styl rywala",15,Skin.White);
         string[] icons={ "Targ","Wrecz","Magia" };
         for(int i=0;i<3;i++)
@@ -70,7 +73,7 @@ public sealed partial class BattleHud
         if(!again && T.mission!=null) Skin.Bold(Skin.At(x+170,4,520,46),T.mission.name,22,Skin.White);
         var folk=Mine;
         if(!again && game.Teaching) Skin.Bold(Skin.At(x+160,4,546,46),"Perk to premia na całą bitwę",22,Skin.White);
-        Skin.Bold(Skin.At(x,53,836,22),!again && game.Teaching?"Na początek polecam kartę w złotej ramce, ale możesz wybrać inną.":again?"Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.":folk.motto,15,Skin.White);
+        Skin.Bold(Skin.At(x,53,836,22),!again && game.Teaching?"Na początek polecam kartę w złotej ramce, ale możesz wybrać inną.":again?"Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.":folk.motto+AidNote(),15,Skin.White);
         if(again) { if(Skin.Button(Skin.At(x+696,6,140,46),"Później",Skin.Sand)) { EndSecond(); return; } }
         else if(Skin.Button(Skin.At(x+716,8,120,44),T.mission!=null?"Mapa":"Menu",Skin.Sand)) { game.Menu(); return; }
         for(int i=0;i<6;i++)
