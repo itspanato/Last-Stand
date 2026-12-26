@@ -30,6 +30,7 @@ public sealed class MediumDamage : DamageType
 [Serializable]
 public class UnitStats
 {
+    public UnitStats Copy() => (UnitStats)MemberwiseClone();
     // Learned abilities that numbers alone cannot express.
     public enum Trait { None, Shield, Ram, Frost, Twin, Slime, Thorns, Leech, Numb, Shade }
     [NonSerialized] public Trait trait;

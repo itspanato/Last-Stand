@@ -25,7 +25,7 @@ public sealed class Hero
         growHp=growHp*percent/100;
         growDamage=growDamage*percent/100;
     }
-    public Hero(Race race=Race.Humans,bool twin=false)
+    public Hero(Race race=Race.Humans,bool twin=false,Champion pick=null)
     {
         if(race==Race.Demons)
         {
@@ -51,12 +51,19 @@ public sealed class Hero
             growHp=125;
             growDamage=9;
         }
-        if(race!=Race.Fungi) return;
-        // King Bolete fights in the first row and strikes everyone around his target.
-        Stats=new UnitStats { label="Król Borowik",maxHp=720,damage=32,moveSpeed=1.95f,attackInterval=1.2f,
-            range=1.3f,detection=6,splash=1.3f };
-        growHp=195;
-        growDamage=8;
+        if(race==Race.Fungi)
+        {
+            // King Bolete fights in the first row and strikes everyone around his target.
+            Stats=new UnitStats { label="Król Borowik",maxHp=720,damage=32,moveSpeed=1.95f,attackInterval=1.2f,
+                range=1.3f,detection=6,splash=1.3f };
+            growHp=195;
+            growDamage=8;
+        }
+        if(pick?.stats==null) return;
+        // Levels change the numbers, so every match works on its own copy.
+        Stats=pick.stats.Copy();
+        growHp=pick.growHp;
+        growDamage=pick.growDamage;
     }
 
     internal void Gain()

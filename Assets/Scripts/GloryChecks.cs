@@ -11,6 +11,8 @@ public static class GloryChecks
         Days();
         Shop();
         Story();
+        Heroes();
+        Advert();
     }
     static void Matches()
     {
@@ -58,6 +60,58 @@ public static class GloryChecks
             Need(Glory.Buy(s,race)==!free && s.Has(race) && s.glory==(free?Glory.Price(race)+7:7),"zakup "+race);
             s.glory=99999; Need(!Glory.Buy(s,race) && s.glory==99999,"drugi raz się nie kupi");
         }
+    }
+    static void Heroes()
+    {
+        foreach(var race in Races.All)
+        {
+            Need(Champions.Of(race).FindAll(c=>c.Free).Count==1,"jeden darmowy bohater: "+race);
+            Need(Glory.HeroOf(new Glory.Save(),race)==Champions.Default(race),"na początku gra darmowy: "+race);
+        }
+        for(int i=0;i<Champions.All.Count;i++) Need(Champions.All.FindIndex(c=>c.id==Champions.All[i].id)==i,"id bohatera się nie powtarza");
+        // Bohaterowie na próbę istnieją tylko w tym teście.
+        var a=new Champion { id="proba-a",race=Race.Humans,name="A",stats=new UnitStats { label="A",maxHp=100,damage=10,moveSpeed=2,attackInterval=1,range=2,detection=6 },growHp=7,growDamage=3 };
+        var c2=new Champion { id="proba-b",race=Race.Humans,name="B" };
+        var far=new Champion { id="proba-c",race=Race.Demons,name="C" };
+        var mine=new[]{ a,c2,far };
+        Champions.All.AddRange(mine);
+        try
+        {
+            var free=Champions.Default(Race.Humans);
+            var s=new Glory.Save { glory=a.price-1 };
+            Need(a.price==1000 && !Glory.BuyHero(s,a) && !Glory.Choose(s,a) && s.glory==a.price-1,"za mało na bohatera");
+            Need(!Glory.BuyHero(new Glory.Save { glory=9999 },far) && !Glory.Rent(new Glory.Save(),far),"bohater zablokowanej rasy czeka na rasę");
+            s.glory=a.price+5;
+            Need(Glory.BuyHero(s,a) && s.glory==5 && Glory.HeroOf(s,Race.Humans)==a,"kupiony od razu wybrany");
+            s.glory=9999; Need(!Glory.BuyHero(s,a) && !Glory.BuyHero(s,free) && !Glory.Rent(s,a) && s.glory==9999,"kupionego i darmowego nie kupuje się drugi raz");
+            Need(Glory.Choose(s,free) && Glory.HeroOf(s,Race.Humans)==free && Glory.Choose(s,a) && s.picks.Count==1,"wybór bohatera");
+            Need(Glory.HeroOf(s,Race.Fungi)==Champions.Default(Race.Fungi),"wybór dotyczy jednej rasy");
+            // Wypożyczenie: jeden naraz, można odłożyć, a po meczu wraca poprzedni.
+            Need(Glory.Rent(s,c2) && Glory.HeroOf(s,Race.Humans)==c2 && s.glory==9999,"wypożyczony gra i nic nie kosztuje");
+            s.gifts.Add((int)Race.Demons); Need(!Glory.Rent(s,far),"jedno wypożyczenie naraz");
+            Need(Glory.Choose(s,free) && Glory.HeroOf(s,Race.Humans)==free && s.rented==c2.id,"wypożyczony może poczekać");
+            Need(Glory.Choose(s,c2) && Glory.HeroOf(s,Race.Humans)==c2,"powrót do wypożyczonego");
+            Glory.Return(s); Need(Glory.HeroOf(s,Race.Humans)==free && !Glory.Choose(s,c2),"po meczu wraca poprzedni");
+            Need(Glory.Rent(s,c2) && Glory.BuyHero(s,c2) && s.rented=="" && Glory.HeroOf(s,Race.Humans)==c2,"zakup wypożyczonego");
+            // Bohater w bitwie: tylko po stronie gracza, z własnymi liczbami, które nie psują wzorca.
+            var b=new Battle(UnitStats.Defaults(),four:true,races:new Race[4],champion:a);
+            Need(b.heroes[0].Stats.maxHp==100 && b.heroes[1].Stats.maxHp==new Hero().Stats.maxHp && b.champion==a,"własne liczby tylko u gracza");
+            b.heroes[0].Rise(); Need(b.heroes[0].Stats.maxHp==107 && b.heroes[0].Stats.damage==13 && a.stats.maxHp==100,"poziomy nie zmieniają wzorca");
+            b.Reset(); Need(b.heroes[0].Stats.maxHp==100 && b.heroes[0].Level==1,"nowy mecz od początku");
+            Need(new Battle(UnitStats.Defaults(),four:true,races:new Race[4],champion:c2).heroes[0].Stats.maxHp==new Hero().Stats.maxHp,"bez własnych liczb bije jak darmowy");
+        }
+        finally { foreach(var x in mine) Champions.All.Remove(x); }
+        // Bohater wycofany z gry nie psuje zapisu.
+        var old=new Glory.Save { rented="nie-ma",trying=true }; old.heroes.Add("nie-ma"); old.picks.Add("nie-ma");
+        Need(Glory.HeroOf(old,Race.Humans)==Champions.Default(Race.Humans),"nieznany bohater");
+    }
+    static void Advert()
+    {
+        int prizes=0;
+        Ads.Show(10,()=>prizes++);
+        Need(Ads.Open && !Ads.Claim(10+Ads.Seconds-.1f) && prizes==0,"nagroda dopiero po reklamie");
+        Need(Ads.Claim(10+Ads.Seconds) && prizes==1 && !Ads.Open && !Ads.Claim(99) && prizes==1,"jedna nagroda za reklamę");
+        Ads.Show(20,()=>prizes++); Ads.Cancel(); Need(!Ads.Open && !Ads.Claim(99) && prizes==1,"rezygnacja bez nagrody");
     }
     static void Story()
     {

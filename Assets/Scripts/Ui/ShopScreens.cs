@@ -6,9 +6,13 @@ public sealed partial class BattleHud
     // Sklep otwiera się z menu albo z wyboru rasy przed meczem.
     public bool Shop;
     Race? offer;
+    // Zakładka z bohaterami, rasa, której dotyczy, i bohater czekający na potwierdzenie zakupu.
+    bool heroes;
+    Race heroRace;
+    Champion deal;
     Treasury Vault => game.Treasury;
     static string Sum(int n) => n.ToString("#,0",System.Globalization.CultureInfo.InvariantCulture).Replace(',','\u00a0');
-    static int Unlockable(Treasury v) { foreach(var r in Races.All) if(Glory.CanBuy(v.save,r)) return (int)r; return -1; }
+    static int Unlockable(Treasury v) { foreach(var r in Races.All) if(Glory.CanBuy(v.save,r)) return (int)r; foreach(var c in Champions.All) if(Glory.CanBuyHero(v.save,c)) return (int)c.race; return -1; }
 
     public static Rect GloryKey => Skin.At(Skin.W-212,10,200,62);
     void GloryButton()
@@ -19,10 +23,11 @@ public sealed partial class BattleHud
         Skin.Text(Skin.In(face,60,33,130,18),"Chwała  ·  sklep",13.5f,Skin.White,TextAnchor.MiddleLeft);
         if(Unlockable(Vault)>=0) Badge(face,196);
     }
-    void OpenShop() { Shop=true; offer=null; noteUntil=0; }
-    public void CloseShop() { if(offer!=null) offer=null; else Shop=false; }
+    void OpenShop(bool list=false) { Shop=true; heroes=list; heroRace=b.Choosing ? b.races[0] : game.Race; offer=null; deal=null; noteUntil=0; }
+    public void CloseShop() { if(Ads.Open) Ads.Cancel(); else if(offer!=null || deal!=null) { offer=null; deal=null; } else Shop=false; }
 
     public static Rect ShopBack => Skin.At(10,8,118,46);
+    public static Rect ShopTab(int i) => Skin.At(140+i*158,8,150,46);
     public static Rect ShopCard(int i)
     {
         float w=(Skin.W-48-(Races.Count-1)*10)/Races.Count;
@@ -34,20 +39,22 @@ public sealed partial class BattleHud
 
     void ShopScreen()
     {
+        if(Ads.Open) { AdScreen(); return; }
         Dim(.62f);
-        Skin.Cover=offer!=null ? new Rect(0,0,Screen.width,Screen.height) : default;
+        Skin.Cover=offer!=null || deal!=null ? new Rect(0,0,Screen.width,Screen.height) : default;
         if(Skin.Button(ShopBack,"Wróć",Skin.Sand)) { Shop=false; return; }
-        Skin.Bold(Skin.At(140,6,W-370,32),"Rasy za Chwałę",27,Skin.Gold);
-        Skin.Bold(Skin.At(140,38,W-370,22),"Rywale grają wszystkimi rasami od początku",14,Skin.White);
+        for(int i=0;i<2;i++)
+            if(Skin.Button(ShopTab(i),i==0?"Rasy":"Bohaterowie",heroes==(i==1)?Skin.Gold:Skin.Sand,18)) { heroes=i==1; noteUntil=0; }
         var purse=Skin.At(W-172,8,162,46);
         Skin.Pill(purse,14);
         Skin.Icon(Skin.In(purse,5,3,40,40),"Chwala");
         Skin.Text(Skin.In(purse,50,0,106,46),Sum(Vault.Amount),21,Skin.Gold,TextAnchor.MiddleLeft);
-        for(int i=0;i<Races.Count;i++) RaceOffer(i);
+        if(heroes) HeroOffers(); else for(int i=0;i<Races.Count;i++) RaceOffer(i);
         // Komunikat pokazuje się w miejscu tych dwóch linii.
         if(Time.unscaledTime>=noteUntil) Earning();
         Skin.Cover=default;
         if(offer!=null) Confirm(offer.Value);
+        else if(deal!=null) ConfirmHero(deal);
         else Notice();
     }
     void Earning()

@@ -55,7 +55,8 @@ public sealed partial class BattleHud
     {
         Dim(.55f);
         float x=(W-836)/2;
-        Skin.Bold(Skin.At(x,4,156,46),again?"Drugi perk":T.mission!=null || game.Teaching?"Wybierz perk":"Rasa i perk",23,Skin.Gold,TextAnchor.MiddleLeft);
+        if(again || T.mission!=null || game.Teaching) Skin.Bold(Skin.At(x,4,156,46),again?"Drugi perk":"Wybierz perk",23,Skin.Gold,TextAnchor.MiddleLeft);
+        else if(HeroTab()) return;
         for(int i=0;i<(again || T.mission!=null || game.Teaching?0:Races.Count);i++)
         {
             var race=(Race)i;

@@ -216,12 +216,12 @@ public sealed class Prototype : MonoBehaviour, IGame
             sides[0]=Race;
             sides[1]=match%2==0 ? others[match/2%others.Length] : Race;
         }
-        return new Battle(sim.stats,opponent,four,match%2==0,sides,Level,null,Land,turn);
+        return new Battle(sim.stats,opponent,four,match%2==0,sides,Level,null,Land,turn,opponent.HasValue || four ? Treasury.HeroOf(Race) : null);
     }
-    // Zmiana rasy na ekranie perków: ten sam mecz, inna armia.
+    // Zmiana rasy albo bohatera na ekranie perków: ten sam mecz, inna armia.
     public void Pick(Race race)
     {
-        if(!sim.Choosing || Tour.mission!=null || Teaching || !Treasury.Owns(race)) return;
+        if(menu || !sim.Choosing || Tour.mission!=null || Teaching || !Treasury.Owns(race)) return;
         Race=race;
         PlayerPrefs.SetInt(RaceKey,(int)race);
         PlayerPrefs.Save();

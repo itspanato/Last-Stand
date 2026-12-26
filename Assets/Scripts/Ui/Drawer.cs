@@ -307,7 +307,7 @@ public sealed partial class BattleHud
         if(!pair)
         {
             Skin.Card(D(12,112,140,150),Skin.Sand,14);
-            Skin.Icon(D(18,114,128,128),Mine.heroFace+"-0",h.Body==null && h.Recruited?.5f:1);
+            Skin.Icon(D(18,114,128,128),HeroFace+"-0",h.Body==null && h.Recruited?.5f:1);
         }
         else for(int i=0;i<2;i++)
         {
@@ -317,19 +317,19 @@ public sealed partial class BattleHud
             bool on=twin==(i==1);
             if(Skin.Tap(r,out _)) twin=i==1;
             Skin.Card(r,on?Skin.Gold:Skin.Sand,14);
-            Skin.Icon(Skin.In(r,2,8,64,64),(i==0?Mine.heroFace:Mine.secondFace)+"-0",one.Body==null && one.Recruited?.5f:1);
-            Skin.Text(Skin.In(r,2,76,64,22),i==0?Mine.hero:Mine.second,15,Skin.Ink);
+            Skin.Icon(Skin.In(r,2,8,64,64),(i==0?HeroFace:Mine.secondFace)+"-0",one.Body==null && one.Recruited?.5f:1);
+            Skin.Text(Skin.In(r,2,76,64,22),i==0?HeroName:Mine.second,15,Skin.Ink);
             int back=b.ReturnIn(0,i==1);
             Skin.Text(Skin.In(r,2,100,64,40),one.Body!=null?"walczy":back>0?$"za {back} s":one.Price+" złota",12.5f,one.Body!=null?new Color32(58,132,44,255):Soft,TextAnchor.UpperCenter,true);
         }
-        Skin.Text(D(162,112,198,30),twin?Mine.second:Mine.hero,22,Skin.Ink,TextAnchor.MiddleLeft);
+        Skin.Text(D(162,112,198,30),twin?Mine.second:HeroName,22,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(D(162,140,198,22),$"Poziom {h.Level}",16,new Color32(176,104,20,255),TextAnchor.MiddleLeft);
         Skin.Bar(D(162,166,196,14),h.Required==0?1:h.Xp/(float)h.Required,Skin.Gold);
         Skin.Bold(D(162,165,196,14),h.Required==0?"Poziom maksymalny":$"{h.Xp} / {h.Required}",11,Skin.White);
         Stat(162,190,"Leczenie",h.Body!=null?$"{h.Body.hp} / {h.Stats.maxHp}":h.Stats.maxHp.ToString());
         Stat(162,214,Stony?"Magia":h.Stats.projectileSpeed==0?"Wrecz":"Dystans",(h.Body!=null?h.Body.Damage:h.Stats.damage).ToString());
         Stat(162,238,"Pancerz",(h.Body!=null?h.Body.Armor:h.Stats.armor).ToString());
-        Skin.Text(D(16,268,340,40),Has(Perk.Banner)?$"Sztandar daje +{b.BannerPower(0)} ataku wojsku wokół bohatera i rośnie z poziomem.":
+        Skin.Text(D(16,268,340,40),b.champion.tip!=null?b.champion.tip:Has(Perk.Banner)?$"Sztandar daje +{b.BannerPower(0)} ataku wojsku wokół bohatera i rośnie z poziomem.":
             Stony?$"Warstwy ponad limit dla sąsiadów: {b.HeartLayers(0)}, w promieniu {b.HeartReach(0):0}. Fala rani wszystkich obok.":Has(Perk.Court)?"W kręgu króla zarodniki rosną 2× szybciej, wyrasta o 1 grzybka więcej i każdy jest silniejszy.":Has(Perk.Twins)?$"Więź: premie „blisko” i „daleko” działają cały czas, z {Battle.TwinShare}% siły.":Has(Perk.Ringer)?$"Co {Battle.WideRingerPeriod} s podnosi kości w promieniu {Battle.WideRinger} i co {Battle.RiseAgain} s może wstać z martwych.":twin?Mine.secondTip:Mine.heroTip,13,Soft,TextAnchor.MiddleLeft,true);
         var big=D(12,b.Open?364:318,DW-24,62);
         if(h.Body!=null)

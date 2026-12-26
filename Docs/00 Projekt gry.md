@@ -38,7 +38,7 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[27 Poziomy trudności]] | Średni i zaawansowany komputer: zasada, wybór i pomiary |
 | [[28 Krainy ras i wygląd ludzi]] | Warianty otoczenia baz i propozycja oprawy ludzi |
 | [[31 Tryb fabularny]] | Kampania na czas: misje, zegar, odrodzenie, talenty i miejsca do zmian |
-| [[40 Chwała i sklep]] | Waluta gracza: nagrody za mecz, premie, odblokowywanie ras i miejsca do zmian |
+| [[41 Chwała i sklep]] | Waluta gracza: nagrody za mecz, premie, odblokowywanie ras i miejsca do zmian |
 
 ## Najważniejsze ustalenia
 

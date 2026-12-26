@@ -33,6 +33,7 @@ public sealed class Treasury
             PlayerPrefs.SetString(Key+".uszkodzony",json);
         }
         save ??= new Glory.Save();
+        if(Champions.Find(save.rented)==null) Glory.Return(save);
     }
     void Store()
     {
@@ -59,10 +60,17 @@ public sealed class Treasury
     // Wywoływane po każdej klatce bitwy. Nagroda zapisuje się od razu, więc zamknięcie gry jej nie zabiera.
     public void Track(Battle b)
     {
+        // Wypożyczony bohater jest na jeden mecz: liczy się od wyboru perku, więc „od nowa” zaczyna się już bez niego.
+        if(save.rented!="" && !b.Choosing && b.champion!=null && b.champion.id==save.rented) { Glory.Return(save); Store(); }
         if(result!=null || !b.Ended || !Glory.Pays(b)) return;
         result=Glory.Finish(save,Glory.Place(b),Today);
         Store();
     }
+    public Champion HeroOf(Race race) => Glory.HeroOf(save,race);
+    bool Kept(bool done) { if(done) Store(); return done; }
+    public bool Buy(Champion c) => Kept(Glory.BuyHero(save,c));
+    public bool Rent(Champion c) => Kept(Glory.Rent(save,c));
+    public bool Choose(Champion c) => Kept(Glory.Choose(save,c));
     public bool Buy(Race race)
     {
         if(!Glory.Buy(save,race)) return false;

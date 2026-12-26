@@ -31,6 +31,10 @@ public static class Glory
         // Rasy otrzymane z kampanii i nagrodzone rozdziały.
         public List<int> gifts=new List<int>();
         public List<string> chapters=new List<string>();
+        // Bohaterowie: kupieni, wybrani (najwyżej jeden na rasę) i wypożyczony na jeden mecz. trying mówi, czy gracz chce nim zagrać.
+        public List<string> heroes=new List<string>(), picks=new List<string>();
+        public string rented="";
+        public bool trying;
 
         public bool Has(Race race) => Array.IndexOf(Starting,race)>=0 || gifts.Contains((int)race) || bought.Exists(x=>x.race==(int)race);
     }
@@ -78,6 +82,48 @@ public static class Glory
         s.glory-=price;
         s.bought.Add(new Bought { race=(int)race,paid=price });
         return true;
+    }
+
+    // ── Bohaterowie ─────────────────────────────────────────────────────
+    // Cena i spis są w Champions. Bohatera można kupić albo wypożyczyć tylko dla odblokowanej rasy.
+    public static bool HasHero(Save s,Champion c) => c.Free || s.heroes.Contains(c.id);
+    public static bool CanBuyHero(Save s,Champion c) => s.Has(c.race) && !HasHero(s,c) && s.glory>=c.price;
+    public static bool BuyHero(Save s,Champion c)
+    {
+        if(!CanBuyHero(s,c)) return false;
+        s.glory-=c.price;
+        s.heroes.Add(c.id);
+        if(s.rented==c.id) Return(s);
+        Choose(s,c);
+        return true;
+    }
+    // Naraz czeka najwyżej jeden wypożyczony bohater.
+    public static bool CanRent(Save s,Champion c) => s.Has(c.race) && !HasHero(s,c) && s.rented=="";
+    public static bool Rent(Save s,Champion c)
+    {
+        if(!CanRent(s,c)) return false;
+        s.rented=c.id;
+        s.trying=true;
+        return true;
+    }
+    // Koniec wypożyczenia. Wraca bohater wybrany wcześniej.
+    public static void Return(Save s) { s.rented=""; s.trying=false; }
+    public static bool Choose(Save s,Champion c)
+    {
+        if(s.rented==c.id) { s.trying=true; return true; }
+        if(!HasHero(s,c)) return false;
+        s.picks.RemoveAll(id=>{ var old=Champions.Find(id); return old==null || old.race==c.race; });
+        s.picks.Add(c.id);
+        if(Champions.Find(s.rented)?.race==c.race) s.trying=false;
+        return true;
+    }
+    // Kim gracz zagra tą rasą.
+    public static Champion HeroOf(Save s,Race race)
+    {
+        var rented=s.trying ? Champions.Find(s.rented) : null;
+        if(rented!=null && rented.race==race) return rented;
+        foreach(var id in s.picks) { var c=Champions.Find(id); if(c!=null && c.race==race && HasHero(s,c)) return c; }
+        return Champions.Default(race);
     }
 
     // ── Kampania ────────────────────────────────────────────────────────

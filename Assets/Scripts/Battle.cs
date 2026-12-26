@@ -135,8 +135,11 @@ public partial class Battle
     public readonly bool alternate;
     // How fast the rivals act. Both levels share one economy and one set of rules.
     public readonly Level level;
-    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null, Level level = Level.Advanced, Arena arena = null, Land land = Land.Crossroads, int turn = 0)
+    // The hero picked by the player. Rivals always bring the free one.
+    public readonly Champion champion;
+    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null, Level level = Level.Advanced, Arena arena = null, Land land = Land.Crossroads, int turn = 0, Champion champion = null)
     {
+        this.champion=champion ?? Champions.Default(races!=null ? races[0] : Race.Humans);
         this.level=level;
         this.land=four ? land : Land.Crossroads;
         this.turn=four ? turn&3 : 0;
@@ -180,7 +183,7 @@ public partial class Battle
         ClearUnits();
         for(int t=0;t<Sides;t++)
         {
-            heroes[t]=new Hero(races[t]);
+            heroes[t]=new Hero(races[t],false,t==0 ? champion : null);
             heroes[t+4]=Infernal(t) ? new Hero(Race.Demons,true) : null;
             if(arena!=null) { heroes[t].Scale(arena.sides[t].hero); heroes[t+4]?.Scale(arena.sides[t].hero); }
         }

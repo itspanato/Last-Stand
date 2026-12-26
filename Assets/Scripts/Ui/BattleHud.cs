@@ -424,7 +424,7 @@ public sealed partial class BattleHud
 
         if(Skin.Key(Skin.At(W-150,H-76+y,62,67),Skin.Sand,out face,14)) { twin=other; Open(Page.Hero); }
         int wait=b.ReturnIn(0,other);
-        Skin.Icon(Skin.In(face,5,-4,48,48),(other?Mine.secondFace:Mine.heroFace)+"-0",h.Body==null && wait>0?.4f:1);
+        Skin.Icon(Skin.In(face,5,-4,48,48),(other?Mine.secondFace:HeroFace)+"-0",h.Body==null && wait>0?.4f:1);
         if(h.Body!=null) Skin.Bar(Skin.In(face,6,47,46,9),h.Body.hp/(float)h.Stats.maxHp,Skin.Green);
         else if(wait>0) Skin.Bold(Skin.In(face,0,10,58,30),wait+" s",19,Skin.White);
         else { Price(Skin.In(face,2,43,54,18),h.Price,13,e.Gold>=h.Price); }

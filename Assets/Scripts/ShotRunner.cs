@@ -38,6 +38,7 @@ public sealed class ShotRunner : MonoBehaviour
         g.Welcome=false;
         // Testy mają wszystkie rasy i nie ruszają Chwały gracza. Sam sklep sprawdza -only chwala.
         g.Treasury.sandbox=true; g.Treasury.save=Rich(); g.Treasury.news.Clear();
+        if(only=="bohaterowie") { yield return Heroes(g); Application.Quit(); yield break; }
         if(only=="chwala") { yield return Glories(g); Application.Quit(); yield break; }
         if(Want("menu")) yield return Shot("01-menu",40);
         // -rasa grzyby robi te same zdjęcia drugą rasą.
@@ -387,6 +388,50 @@ public sealed class ShotRunner : MonoBehaviour
         var s=new Glory.Save { day=Glory.Day(System.DateTime.Now),bonuses=1 };
         foreach(var race in Races.All) s.gifts.Add((int)race);
         return s;
+    }
+    // Bohaterowie za Chwałę. Dwaj na próbę istnieją tylko w tym teście, w grze ich nie ma. Zapis jest w pamięci.
+    IEnumerator Heroes(Prototype g)
+    {
+        target=g;
+        var v=g.Treasury; v.save=new Glory.Save { day=Glory.Day(System.DateTime.Now),bonuses=1 };
+        int race=PlayerPrefs.GetInt("game.race",0);
+        g.Play(null,true); g.Pick(Race.Humans); g.Leave(); yield return null; yield return null;
+        yield return Click(BattleHud.GloryKey); yield return Click(BattleHud.ShopTab(1)); Expect("zakładka bohaterów",(bool)Get(g.Hud,"heroes"));
+        yield return Shot("h01-bez-nowych");
+        yield return Click(BattleHud.HeroRace((int)Race.Demons)); yield return Shot("h02-zablokowana-rasa");
+        var buy=new Champion { id="proba-1",race=Race.Humans,name="Bohater próbny 1",face="Rycerz",tip="Przykładowy opis mocnej strony.",weakness="przykładowy opis",stats=new UnitStats { label="Próbny 1",maxHp=700,damage=20,moveSpeed=1.95f,attackInterval=1,range=1.3f,detection=6 },growHp=100,growDamage=5 };
+        var rent=new Champion { id="proba-2",race=Race.Humans,name="Bohater próbny 2",face="Kaplan",tip="Przykładowy opis mocnej strony.",weakness="przykładowy opis" };
+        Champions.All.Add(buy); Champions.All.Add(rent);
+        v.save.glory=400;
+        yield return Click(BattleHud.HeroRace((int)Race.Humans)); yield return Shot("h03-trzech");
+        yield return Click(BattleHud.HeroKey(1,3,0)); Expect("za mało Chwały",Get(g.Hud,"deal")==null && !Glory.HasHero(v.save,buy));
+        v.save.glory=1340;
+        yield return Click(BattleHud.HeroKey(1,3,0)); Expect("zakup pyta",Get(g.Hud,"deal")==buy); yield return Shot("h04-zakup");
+        yield return Click(BattleHud.OfferKey(1)); Expect("rezygnacja",Get(g.Hud,"deal")==null && v.Amount==1340);
+        yield return Click(BattleHud.HeroKey(1,3,0)); yield return Click(BattleHud.OfferKey(0));
+        Expect("kupiony i wybrany",v.Amount==340 && v.HeroOf(Race.Humans)==buy); yield return Shot("h05-kupiony",5);
+        yield return Click(BattleHud.HeroKey(0,3,0,true)); Expect("powrót do darmowego",v.HeroOf(Race.Humans).Free);
+        yield return Click(BattleHud.HeroKey(1,3,0,true)); Expect("wybór kupionego",v.HeroOf(Race.Humans)==buy);
+        yield return Click(BattleHud.ShopBack); Expect("powrót do menu",!g.Hud.Shop);
+        // Przed meczem: bohater na karcie, wypożyczenie za reklamę i od razu inna armia.
+        g.Play(null,true); yield return null; yield return null; var sides=g.Sim.races.ToArray();
+        Expect("kupiony wchodzi do meczu",g.Sim.champion==buy && g.Sim.heroes[0].Stats.maxHp==700); yield return Shot("h06-przed-meczem");
+        yield return Click(BattleHud.HeroPick); Expect("wybór bohatera przed meczem",g.Hud.Shop && (bool)Get(g.Hud,"heroes") && g.Sim.Choosing);
+        yield return Click(BattleHud.HeroKey(2,3,1)); Expect("reklama",Ads.Open); yield return Shot("h07-reklama",5);
+        yield return Click(BattleHud.AdKey(0)); Expect("nagroda nie przed końcem",Ads.Open && v.save.rented=="");
+        yield return Click(BattleHud.AdKey(1)); Expect("rezygnacja z reklamy",!Ads.Open && v.save.rented=="");
+        yield return Click(BattleHud.HeroKey(2,3,1)); yield return new WaitForSecondsRealtime(Ads.Seconds+.2f); yield return Shot("h08-reklama-koniec",3);
+        yield return Click(BattleHud.AdKey(0)); Expect("wypożyczony w tym meczu",v.save.rented==rent.id && g.Sim.champion==rent && g.Sim.Choosing && g.Sim.races.SequenceEqual(sides)); yield return Shot("h09-wypozyczony",5);
+        yield return Click(BattleHud.ShopBack); yield return Shot("h10-karta");
+        g.Leave(); yield return null; g.Play(null,true); yield return null; Expect("wyjście przed meczem nie zużywa",g.Sim.champion==rent && v.save.rented==rent.id);
+        yield return Click(Skin.At((Skin.W-836)/2,78,276,Skin.H/2-45)); for(int i=0;i<5;i++) yield return null;
+        Expect("mecz zużywa wypożyczenie",!g.Sim.Choosing && g.Sim.champion==rent && v.save.rented=="");
+        var b=g.Sim; for(int i=0;i<200 && b.economies[0].Gold<200;i++) b.Step(1);
+        g.Hud.Show(5); yield return Shot("h11-w-bitwie"); Expect("bohater wchodzi",b.Summon(0,1)); g.Hud.Close();
+        g.Restart(); yield return null; Expect("od nowa już bez wypożyczonego",g.Sim.champion==buy && g.Sim.heroes[0].Stats.maxHp==700);
+        g.Play(Opening.Army,false); Expect("kupiony działa w pojedynku",g.Sim.champion==buy);
+        g.Learn(); Expect("samouczek ma darmowego",g.Sim.champion.Free); g.Leave(); yield return null;
+        Champions.All.Remove(buy); Champions.All.Remove(rent); PlayerPrefs.SetInt("game.race",race); PlayerPrefs.Save();
     }
     // Chwała prawdziwym dotykiem: licznik, sklep, nagrody za mecz, zapis, zablokowane rasy i wieści z kampanii.
     IEnumerator Glories(Prototype g)
