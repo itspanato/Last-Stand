@@ -65,7 +65,7 @@ public sealed class ShotRunner : MonoBehaviour
             Perk[] slots={ Perk.Order,Perk.Order,Perk.Banner,Perk.Banner,Perk.Banner,Perk.Halberds,Perk.Crossbows,Perk.Order,Perk.Priests };
             int[] kinds={ 0,1,2,3,4,0,1,2,3 };
             for(int i=0;i<9;i++)
-                m.units.Add(new Fighter { id=70000+i,race=race,kind=kinds[i],perk=Races.Pick(race,slots[i]),stats=m.stats[race==Race.Undead?(i<5?Battle.UndeadStats+i:i==5?Battle.WardenStats:i==8?Battle.LichStats:Battle.UndeadStats+i-5):race==Race.Demons?Battle.DemonStats+(i<5?i:i<8?i-5:5):race==Race.Stones?Battle.StoneStats+i:race==Race.Fungi?Battle.FungiStats+i:i],hp=999,
+                m.units.Add(new Fighter { id=70000+i,race=race,kind=kinds[i],perk=Races.Pick(race,slots[i]),stats=m.stats[race==Race.Makers?Battle.MakerStats+(i<5?i:i<8?i-5:3):race==Race.Undead?(i<5?Battle.UndeadStats+i:i==5?Battle.WardenStats:i==8?Battle.LichStats:Battle.UndeadStats+i-5):race==Race.Demons?Battle.DemonStats+(i<5?i:i<8?i-5:5):race==Race.Stones?Battle.StoneStats+i:race==Race.Fungi?Battle.FungiStats+i:i],hp=999,
                     x=i<5?-3.6f+1.8f*i:-3.6f+2.4f*(i-5),z=i<5?1:-1.6f,yaw=90 });
             m.units.Add(new Fighter { id=70010,race=race,kind=Hero.Kind,perk=Races.Pick(race,Perk.Order),stats=m.heroes[0].Stats,hp=999,x=0,z=3.6f,yaw=90 });
             if(race==Race.Fungi)
@@ -84,9 +84,17 @@ public sealed class ShotRunner : MonoBehaviour
                 m.units.Add(new Fighter { id=70015,race=race,kind=2,raised=true,colossus=true,stats=m.stats[Battle.ColossusStats],hp=999,x=-3.4f,z=3.8f,yaw=90 });
                 for(int i=0;i<6;i++) m.bones.Add(new Bones { id=i+1,team=0,x=-3.6f+1.4f*i,z=-3.4f,age=1 });
             }
+            if(race==Race.Makers)
+            {
+                // W drugim rzędzie zamiast powtórek: fanatyk i prototyp z czterema różnymi częściami.
+                m.units.RemoveAll(u=>u.id>=70005 && u.id<70009);
+                m.units.Add(new Fighter { id=70016,race=race,perk=Perk.Fanatics,stats=m.stats[Battle.FanaticStats],x=-3,z=-1.6f,yaw=90 });
+                m.units.Add(new Fighter { id=70017,race=race,parts=new[]{ 1,1,1,1 },lessons=new int[4],size=1.2f,stats=m.IdolProfile(0,4),x=2.4f,z=-2.2f,yaw=90 });
+            }
             foreach(var u in m.units) u.hp=u.stats.maxHp;
             g.Paused=false; g.Speed=0; g.Frame(0,.2f,5.2f); yield return Shot("40-portret",70);
         }
+        if(race==Race.Makers && Want("bogoroby")) yield return Makers(g);
         if(race==Race.Undead && Want("nieumarli"))
         {
             // Katedra na każdym poziomie, kości tuż przed dzwonem, samo uderzenie, zaklęcie i wstający bohater.
@@ -277,6 +285,83 @@ public sealed class ShotRunner : MonoBehaviour
     }
     static object Get(object o,string name) => o.GetType().GetField(name,System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(o);
     static void Expect(string what,bool ok) => Debug.Log("KLIK "+(ok?"OK ":"BLAD ")+what);
+    // Bogoroby: prawdziwy mecz prowadzony klikaniem. Części, wysyłka drogą, lekcja, Iskra i Dzień Stworzenia.
+    IEnumerator Makers(Prototype g)
+    {
+        target=g;
+        g.Play(null,true); g.Pick(Race.Makers); var b=g.Sim; b.Choose(0,Perk.Twitch); g.Paused=true;
+        var lead=new Commander(0,Opening.Army);
+        float dx=Skin.W-376;
+        string Page() => Get(g.Hud,"page").ToString();
+        Rect PartKey(int i) => Skin.At(dx+10+177*(i%2),4+58+134+57*(i/2),175,54);
+        Rect Way(int l) => Skin.At(dx+10+l*118,4+58+270,115,44);
+        void Hold() { for(int t=0;t<4;t++) if(b.hp[t]>0) b.hp[t]=b.CastleMax(t); }
+        void Grow(int n) { for(int i=0;i<400 && b.forges[0].shops[0].Count<n;i++) { b.Step(1); Hold(); } }
+        for(int i=0;i<30;i++) yield return null;
+        yield return Click(Skin.At(8,104,164,43)); Expect("licznik otwiera prototyp",Page()=="Forge");
+        yield return Shot("60-wybor-poczatek",20);
+        yield return Click(PartKey(2)); Expect("wybór pieca",b.forges[0].shops[0].Choice==Part.Furnace && b.NextPart(0)==Part.Furnace);
+        yield return Click(Way(1)); Expect("bez części nie rusza",b.forges[0].Launched==0 && Page()=="Forge");
+        Grow(1); Expect("powstał piec",b.forges[0].shops[0].parts[0]==Part.Furnace);
+        yield return Click(PartKey(0)); Grow(2);
+        yield return Click(PartKey(1)); Expect("wybór rąk",b.NextPart(0)==Part.Arms); Grow(3);
+        yield return Click(PartKey(3)); for(int i=0;i<18;i++) { b.Step(1); Hold(); }
+        yield return Shot("61-wybor-czesci",30); Grow(4);
+        yield return Shot("62-wybor-gotowy",30);
+        g.Hud.Close(); g.Speed=0; g.Paused=false; g.Frame(b.IdolX(0),b.IdolZ(0),5.5f); yield return Shot("63-budowa",60);
+        g.Paused=true;
+        // Dotknięcie prototypu na mapie, a potem przycisku drogi.
+        g.Hud.OpenForge(0); for(int i=0;i<30;i++) yield return null;
+        yield return Click(Way(1)); var idol=b.forges[0].shops[0].Body;
+        Expect("prototyp rusza",idol!=null && idol.parts.Sum()==4 && b.forges[0].Launched==1 && Page()=="None");
+        g.Speed=0; g.Paused=false; bool fought=false, head=false;
+        for(int i=0;i<140 && !b.Ended && idol.hp>0;i++)
+        {
+            lead.Decide(b); b.Step(1); Hold();
+            var near=b.units.Count(u=>u.team!=0 && u.hp>0 && (u.x-idol.x)*(u.x-idol.x)+(u.z-idol.z)*(u.z-idol.z)<16);
+            if(!head && i==8) { head=true; g.Frame(idol.x,idol.z,6); yield return Shot("64-prototyp-idzie",60); }
+            if(!fought && near>=3) { fought=true; b.selected=idol; g.Frame(idol.x,idol.z,6.5f); yield return Shot("65-prototyp-walczy",60); b.selected=null; g.Frame(idol.x,idol.z,11); yield return Shot("66-prototyp-bitwa",60); }
+        }
+        Expect("prototyp walczył",fought);
+        if(idol.hp>0) { idol.attacker=1; idol.harm=Harm.Arrows; idol.incoming=99999; b.Step(.04f); }
+        g.Frame(idol.x,idol.z,6); b.Step(2); yield return Shot("67-jeszcze-drga",60);
+        for(int i=0;i<14 && b.forges[0].Lost==0;i++) b.Step(1);
+        Expect("lekcja z porażki",b.forges[0].Lost>0 && b.forges[0].lessons.Sum()==1);
+        g.Hud.OpenForge(0); yield return Shot("68-lekcja",50); g.Hud.Close();
+        for(int i=0;i<200 && (b.WardWait(0)>0 || b.forges[0].shops[0].Count>0);i++) { b.Step(1); Hold(); }
+        int casts=b.wards[0], parts=b.forges[0].shops[0].Count;
+        g.Base(); for(int i=0;i<40;i++) yield return null;
+        yield return Click(Skin.At(Skin.W-150,Skin.H-220,69,59)); Expect("Iskra kończy część",b.wards[0]==casts+1 && b.forges[0].shops[0].Count>parts);
+        b.Step(.15f); yield return Shot("69-iskra",3);
+        // Wojsko i zamek na każdym poziomie w trwającym meczu.
+        int seen=-1;
+        for(int i=0;i<900 && !b.Ended && seen<3;i++)
+        {
+            lead.Decide(b); b.Step(1); Hold();
+            int level=Battlefield.CastleLevel(b,0);
+            if(level>seen) { seen=level; g.Frame(b.HomeX(0)*.93f,b.HomeZ(0)*.93f,8); yield return Shot("50-zamek-"+(level+1),60); }
+        }
+        Expect("zamek ma cztery poziomy",seen==3);
+        g.Base(); yield return Shot("70-baza",60);
+        for(int i=0;i<700 && b.WeaponWait(0)>0;i++) { lead.Decide(b); b.Step(1); Hold(); }
+        b.economies[0].Prize(Battle.WeaponCost); g.Paused=true;
+        yield return Click(Skin.At(Skin.W-77,Skin.H-220,69,59)); Expect("strona Dnia Stworzenia",Page()=="Weapon"); yield return Shot("71-dzien-stworzenia",30);
+        yield return Click(Skin.At(dx+10,4+190,352,84)); Expect("bóg się budzi",b.dooms.Any(d=>d.team==0));
+        g.Paused=false; g.Speed=0;
+        for(int i=0;i<20 && b.forges[0].God==null;i++) { b.Step(1); Hold(); }
+        var god=b.forges[0].God; Expect("bóg wstał, tron pusty",god!=null && b.Unguarded(0));
+        for(int i=0;i<4;i++) b.Step(1);
+        g.Frame(b.HomeX(0)*.85f,b.HomeZ(0)*.85f,9); yield return Shot("72-pusty-tron",60);
+        for(int i=0;i<9;i++) { b.Step(1); Hold(); }
+        g.Frame(god.x,god.z,9); yield return Shot("73-bog-w-drodze",60);
+        for(int i=0;i<45 && b.forges[0].God!=null;i++) b.Step(1);
+        Expect("bóg wrócił na tron",!b.Unguarded(0));
+        // Reszta meczu sama, bez leczenia zamków, do rozstrzygnięcia.
+        for(int i=0;i<2400 && !b.Ended;i++) { lead.Decide(b); b.Step(1); }
+        Expect("mecz skończony",b.Ended); yield return Shot("74-koniec",60);
+        Debug.Log($"BOGOROBY czas {b.elapsed:0} s, prototypy {b.forges[0].Launched}, utracone {b.forges[0].Lost}, części {b.forges[0].Sent}, pobór {b.forges[0].Drafted}");
+        g.Speed=1;
+    }
     IEnumerator Clicks(Prototype g)
     {
         target=g;
@@ -314,12 +399,15 @@ public sealed class ShotRunner : MonoBehaviour
         Expect("rasa Demony",g.Race==Race.Demons && g.Sim.races[0]==Race.Demons && Mixed());
         yield return Click(Tab(4));
         Expect("rasa Nieumarli",g.Race==Race.Undead && g.Sim.races[0]==Race.Undead && Mixed());
+        yield return Click(Tab(5));
+        Expect("rasa Bogoroby",g.Race==Race.Makers && g.Sim.races[0]==Race.Makers && Mixed());
         yield return Click(Tab(0));
         Expect("powrót do ludzi",g.Race==Race.Humans && g.Sim.races[0]==Race.Humans);
         if(Arg("-rasa","ludzie")=="grzyby") yield return Click(Tab(1));
         if(Arg("-rasa","ludzie")=="kamienie") yield return Click(Tab(2));
         if(Arg("-rasa","ludzie")=="demony") yield return Click(Tab(3));
         if(Arg("-rasa","ludzie")=="nieumarli") yield return Click(Tab(4));
+        if(Arg("-rasa","ludzie")=="bogoroby") yield return Click(Tab(5));
         b=g.Sim;
         yield return Click(Skin.At(x+280,78+Skin.H/2-39,276,Skin.H/2-45));
         Expect("perk na miejscu obozów",b.magic[0].Choice==Races.Pick(g.Race,Perk.Camps));
@@ -811,7 +899,8 @@ public sealed class ShotRunner : MonoBehaviour
         g.Base(); for(int i=0;i<40;i++) yield return null;
         Wait(()=>b.WardWait(0)==0); b.ClearUnits();
         int cast=b.wards[0];
-        yield return Click(Skin.At(Skin.W-150,Skin.H-220,69,59)); Expect("zaklęcie bez wrogów nie przepada",b.wards[0]==cast && b.WardWait(0)==0);
+        yield return Click(Skin.At(Skin.W-150,Skin.H-220,69,59)); Expect("zaklęcie bez wrogów nie przepada",g.Race==Race.Makers || b.wards[0]==cast && b.WardWait(0)==0);
+        if(g.Race==Race.Makers) { Wait(()=>b.WardWait(0)==0); b.ClearUnits(); cast=b.wards[0]; }
         b.lane=1; Foe(b,1,Battle.X(0)+Battle.DX(0,1)*4,Battle.Z(0)+Battle.DZ(0,1)*4);
         yield return Click(Skin.At(Skin.W-150,Skin.H-220,69,59)); Expect("zaklęcie zamku",b.wards[0]==cast+1);
         Wait(()=>b.WardWait(0)==0); b.ClearUnits(); Foe(b,1,Battle.X(0)+Battle.DX(0,1)*4,Battle.Z(0)+Battle.DZ(0,1)*4);
@@ -827,7 +916,7 @@ public sealed class ShotRunner : MonoBehaviour
             Expect(monster?"nagroda: potwór":"nagroda: złoto",b.PrizeTeam<0 && (monster ? b.units.Any(u=>u.beast && u.team==0) : b.economies[0].Gold>=gold+Battle.PrizeGold));
         }
         Wait(()=>b.CanChooseSecond(0));
-        float side=b.portals[0]!=null || b.bells[0]!=null?148:104; g.Paused=false; b.ClearUnits();
+        float side=b.portals[0]!=null || b.bells[0]!=null?148:b.forges[0]!=null?151:104; g.Paused=false; b.ClearUnits();
         yield return Click(Skin.At(8,side,164,50)); Expect("drugi perk zatrzymuje bitwę",(bool)Get(g.Hud,"second") && g.Paused);
         float x=(Skin.W-836)/2;
         yield return Click(Skin.At(x+696,6,140,46)); Expect("wybór można odłożyć",!(bool)Get(g.Hud,"second") && !g.Paused && b.magic[0].Second==Perk.None);

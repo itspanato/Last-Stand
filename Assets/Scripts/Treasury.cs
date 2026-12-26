@@ -13,7 +13,12 @@ public sealed class Treasury
     public bool sandbox;
 
     public int Amount => save.glory;
+#if LASTSTAND_PROBA
+    // Wersja próbna nowej rasy: wszystkie rasy od razu, zapis i ceny bez zmian.
+    public bool Owns(Race race) => true;
+#else
     public bool Owns(Race race) => save.Has(race);
+#endif
 
     public Treasury(Campaign.Book book)
     {

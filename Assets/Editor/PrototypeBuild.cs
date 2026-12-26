@@ -22,6 +22,13 @@ public static class PrototypeBuild
     public static void BuildLesson() => BuildApart("Samouczek");
     [MenuItem("Last Stand/Build APK z dźwiękiem jako osobną grę")]
     public static void BuildSound() => BuildApart("Dzwiek");
+    [MenuItem("Last Stand/Build APK Bogorobów jako osobną grę")]
+    public static void BuildMakers() => BuildApart("Bogoroby");
+    // Ta sama wersja próbna na Windows. Własna nazwa daje jej własne zapisy, z dala od zwykłej gry.
+    [MenuItem("Last Stand/Build Windows Bogorobów jako osobną grę")]
+    public static void BuildMakersWindows() => Shots.Windows("Bogoroby",Path.GetFullPath("../Builds/Bogoroby/Windows/LastStand-Bogoroby.exe"),new[]{Trial},BuildOptions.None);
+    // Definicja, z którą wszystkie rasy są od razu dostępne.
+    const string Trial="LASTSTAND_PROBA";
     // Osobna nazwa i identyfikator: taka gra instaluje się obok zwykłej i jej nie nadpisuje.
     static void BuildApart(string preview)
     {
@@ -90,7 +97,9 @@ public static class PrototypeBuild
         string folder=preview!=null?"../Builds/"+preview:"../Builds";
         Directory.CreateDirectory(folder);
         string packageName="LastStand-"+PlayerSettings.bundleVersion+(preview!=null?"-"+preview.ToLower():"")+".apk";
-        var report = BuildPipeline.BuildPlayer(new[]{path},Path.GetFullPath(Path.Combine(folder,packageName)),BuildTarget.Android, BuildOptions.None);
+        var options = new BuildPlayerOptions { scenes=new[]{path},locationPathName=Path.GetFullPath(Path.Combine(folder,packageName)),target=BuildTarget.Android,targetGroup=BuildTargetGroup.Android,
+            extraScriptingDefines=preview=="Bogoroby"?new[]{Trial}:new string[0] };
+        var report = BuildPipeline.BuildPlayer(options);
         if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
     }
 

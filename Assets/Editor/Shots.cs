@@ -25,12 +25,21 @@ public static class Shots
     // Gra na Windows, która sama robi zdjęcia wszystkich ekranów i się zamyka.
     public static void Player()
     {
+        // Własna nazwa, żeby testy nie dotykały zapisów zwykłej gry.
+        Windows("Testy",Path.Combine(Folder,"../player/LastStand.exe"),new[]{"LASTSTAND_SHOTS"},BuildOptions.Development);
+    }
+    public static void Windows(string preview,string path,string[] defines,BuildOptions options)
+    {
         PrepareScene();
         PlayerSettings.bundleVersion="0.11.0";
+        string name=PlayerSettings.productName;
+        PlayerSettings.productName="Last Stand "+preview;
         PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone,ScriptingImplementation.Mono2x);
         var o=new BuildPlayerOptions { scenes=new[]{"Assets/Prototype.unity"},target=BuildTarget.StandaloneWindows64,targetGroup=BuildTargetGroup.Standalone,
-            locationPathName=Path.Combine(Folder,"../player/LastStand.exe"),extraScriptingDefines=new[]{"LASTSTAND_SHOTS"},options=BuildOptions.Development };
-        var r=BuildPipeline.BuildPlayer(o);
+            locationPathName=path,extraScriptingDefines=defines,options=options };
+        UnityEditor.Build.Reporting.BuildReport r;
+        try { r=BuildPipeline.BuildPlayer(o); }
+        finally { PlayerSettings.productName=name; }
         Debug.Log("Shot player "+r.summary.result);
         if(r.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(3);
     }
