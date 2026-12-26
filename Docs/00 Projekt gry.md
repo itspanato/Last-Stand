@@ -35,6 +35,7 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[24 Demony]] | Czwarta rasa: portal, spaczona ziemia, para bohaterów, perki i pomiary siły |
 | [[25 Pięć mechanik 0.6.0]] | Zaklęcie zamku, superbroń, potwór w środku, drugi perk, rozkazy bohatera i balans |
 | [[26 Nieumarli]] | Piąta rasa: dzwon katedry, kości poległych, dzwonnik, perki i pomiary siły |
+| [[44 Bogoroby]] | Szósta rasa: prototyp boga z części, pobór, lekcje z porażek, perki i pomiary siły |
 | [[27 Poziomy trudności]] | Średni i zaawansowany komputer: zasada, wybór i pomiary |
 | [[28 Krainy ras i wygląd ludzi]] | Warianty otoczenia baz i propozycja oprawy ludzi |
 | [[31 Tryb fabularny]] | Kampania na czas: misje, zegar, odrodzenie, talenty i miejsca do zmian |
