@@ -348,7 +348,12 @@ public sealed class Prototype : MonoBehaviour, IGame
         float reach=Screen.height*.05f;
         Fighter nearest=null;
         foreach(var f in sim.units)
-            if(Near2(new Vector3(f.x,f.stats.flying?1.9f:.6f,f.z),p,ref reach)) nearest=f;
+        {
+            // Prastary jest wielki, więc łatwiej w niego trafić palcem.
+            float wide=f.rooted?reach*2:reach;
+            if(!Near2(new Vector3(f.x,f.rooted?1.9f:f.stats.flying?1.9f:.6f,f.z),p,ref wide)) continue;
+            nearest=f; reach=f.rooted?wide/2:wide;
+        }
         if(sim.economies!=null && !(nearest!=null && reach<Screen.height*.02f))
         {
             float size=Mathf.Max(Screen.height*.05f,Screen.height/zoom*1.05f);

@@ -71,11 +71,25 @@ def barracks(n):
    ring(R,c,s*1.32,.045,'Rift',.012,18,(rad(62),rad(20),0));ring(R,c,s*1.45,.04,'Soul',.01,18,(rad(100),rad(-28),0))
  model('Koszary-%s-%s'%(K,NUM[n-1]),f)
 for n in (1,2,3,4):castle(n);barracks(n)
+# W miejscu wieży jest wielki krąg przywołania. Z jego szczeliny wyrasta w grze Prastary, a strzelają oczy na słupach z tyłu.
 def tower(R):
- cracks(R,.95,5,4);lat('Podstawa','VoidB',R,(0,0,0),[(0,.62),(.25,.5)],6,.022,smooth=False)
- for i in range(4):g=root('Człon',(.06*(-1)**i,0,.25+.5*i),R);g.rotation_euler.z=.5*i;lat('Człon','Void' if i%2 else 'VoidB',g,(0,0,0),[(0,.34-.03*i),(.4,.3-.03*i)],4,.018,smooth=False)
- lat('Pas','Team',R,(0,0,2.2),[(0,.36),(.14,.4),(.18,.3)],6,.016,smooth=False);gaze(R,(0,0,2.72),.36,(0,-1,.5),.02)
- for i in range(5):a=2*pi*i/5+.3;path(R,[(cos(a)*.3,sin(a)*.3,2.3),(cos(a)*.56,sin(a)*.56,2.7),(cos(a)*.4,sin(a)*.4,3.2)],'Tentacle',.075,.012,.014,7)
+ cracks(R,2.75,11,4)
+ for r,h,z,k in ((2.35,.16,0,'VoidB'),(2.0,.14,.16,'Void')):lat('Stopień',k,R,(0,0,z),[(0,r,r*.92),(h,r*.96,r*.88)],10,.024,smooth=False)
+ lat('Krąg','Team',R,(0,0,.3),[(0,1.72,1.58),(.045,1.68,1.54)],20,.016,smooth=False)
+ lat('Płyta','VoidB',R,(0,0,.345),[(0,1.44,1.32),(.03,1.42,1.3)],20,.012,smooth=False)
+ lat('Otchłań','Rift',R,(0,0,.375),[(0,1.22,1.1),(.03,1.18,1.06)],13,0,smooth=False,wob=lambda i,j:1+.13*(-1)**i)
+ lat('Dno','Dark',R,(0,0,.405),[(0,.92,.82),(.02,.88,.78)],13,0,smooth=False,wob=lambda i,j:1+.13*(-1)**i)
+ # Pochylone głazy: wysokie z tyłu, niskie po bokach, przód pusty, żeby było widać, kto wychodzi.
+ for q in (-1,1):
+  for a,h,w in ((1.18,2.7,.34),(.62,1.9,.29),(.08,1.15,.25),(-.42,.62,.2)):
+   x=q*cos(a)*2.02;y=sin(a)*1.86;g=root('Głaz',(x,y,.12),R);g.rotation_euler=(-.17*sin(a),-q*.17*cos(a),q*.4)
+   lat('Głaz','VoidB' if h>1.5 else 'Void',g,(0,0,0),[(0,w),(h*.72,w*.78),(h,w*.2)],5,.022,smooth=False)
+   lat('Pas','Team',g,(0,0,h*.42),[(0,w*.98),(.12,w*.95)],5,.014,smooth=False)
+   if h>1.5:prism('Runa','Rift',g,[(0,-.24),(.07,0),(0,.24),(-.07,0)],-.02,.03,(0,-w*.86,h*.24),(rad(4),0,0),.01)
+ for q in (-1,1):
+  gaze(R,(q*.62,1.5,3.06),.27,(q*.2,-1,.4),.016)
+  path(R,[(q*.72,1.66,1.9),(q*.86,1.7,2.5),(q*.62,1.6,2.9)],'Tentacle',.1,.03,.014,7)
+  tentacle(R,q*2.3,-.35,.75,.1,.3,'Tentacle',False);tentacle(R,q*1.5,-1.75,.42,.08,.25,'VoidB',False)
 model('Wieza-'+K,tower)
 def hut(R):
  ground(R,1.2,1.05,'Void');cracks(R,1.0,5,6);lat('Obelisk','VoidB',R,(-.1,.15,0),[(0,.52),(.9,.4),(1.25,.05)],4,.024,(0,0,pi/4),False);lat('Pas','Team',R,(-.1,.15,.55),[(0,.49),(.2,.46)],4,.016,(0,0,pi/4),False);gaze(R,(-.1,-.24,.86),.14);tentacle(R,.75,.2,.8,.09,.25,cups=False);tentacle(R,-.85,.1,.6,.08,.2,'VoidB',False);crystal(R,(.6,-.5,0),.4,.1,'Rift',(0,.3,0))

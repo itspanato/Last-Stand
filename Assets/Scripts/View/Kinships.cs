@@ -239,6 +239,7 @@ public sealed partial class Battlefield
     // Bezcieleśni nabierają ciała: szepty są mniejsze i drgają, zgroza jest większa od zwykłego wojska.
     float Body(Battle b,Fighter f)
     {
+        if(f.rooted && f.team<b.Sides) return Grown(b,f);
         if(f.keeper || f.cores==null && f.race!=Race.Bodiless) return 1;
         if(f.cores!=null)
         {
@@ -250,6 +251,8 @@ public sealed partial class Battlefield
         int step=f.faint?0:b.Manifest(f.team);
         return new[]{ .8f,.92f,1.04f,1.18f }[step]*(1+(step==0?.05f:step==1?.025f:0)*Mathf.Sin(clock*17+f.id*2.1f));
     }
+    // Prastary rośnie z poziomem bohatera: od dwóch do ponad trzech rozmiarów zwykłego bohatera.
+    float Grown(Battle b,Fighter f) => 1.9f+1.3f*b.Might(f.team);
     // Ujemna liczba gasi świecenie elfa. Oczy, runy i broń ciemnieją płynnie, a nie skokiem.
     float Shine(Fighter f,View v,float frame)
     {

@@ -342,7 +342,8 @@ public sealed partial class BattleHud
         var big=D(12,b.Open?364:318,DW-24,62);
         if(h.Body!=null)
         {
-            if(b.Open) OrderTabs(314,h.Body);
+            if(h.Body.rooted) Skin.Text(D(16,318,340,40),"Ten bohater nie rusza się z bazy, więc nie zmienia drogi.",15,Skin.Ink,TextAnchor.MiddleCenter,true);
+            else if(b.Open) OrderTabs(314,h.Body);
             if(Skin.Button(big,"Pokaż bohatera",Skin.Blue,20)) { game.HeroView(twin); b.selected=h.Body; page=Page.None; }
             return;
         }

@@ -316,6 +316,17 @@ public sealed class ShotRunner : MonoBehaviour
         float hx=b.HomeX(0), hz=b.HomeZ(0);
         bool own=race<=Race.Bodiless;
         if(own) { yield return Click(Skin.At(8,104,164,43)); Expect("licznik otwiera stronę rasy",Page()=="Own"); yield return Shot("60-strona-poczatek",20); g.Hud.Close(); }
+        if(race==Race.Bodiless)
+        {
+            // Prastary: puste miejsce przywołania, zaraz po przywołaniu i na ostatnim zwykłym poziomie.
+            float sx=(hx+b.SeatX(0))/2, sz=(hz+b.SeatZ(0))/2; var ancient=b.heroes[0];
+            yield return Look("51-prastary-puste-miejsce",sx,sz,6.5f);
+            b.economies[0].Aid(1000); Expect("Prastary przywołany",b.Summon(0,1)); b.Step(.1f);
+            yield return Look("52-prastary-poziom-1",sx,sz,6.5f);
+            while(ancient.Level<Hero.MaxLevel) ancient.Rise(); ancient.Body.hp=ancient.Stats.maxHp; b.Step(.1f);
+            yield return Look("53-prastary-poziom-8",sx,sz,6.5f); yield return Look("54-prastary-z-daleka",hx*.93f,hz*.93f,12);
+            typeof(Prototype).GetMethod("Pick",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic,null,new[]{ typeof(Vector2) },null).Invoke(g,new object[]{ (Vector2)g.View.WorldToScreenPoint(new Vector3(b.SeatX(0),1.9f,b.SeatZ(0))) }); Expect("dotknięcie Prastarego",b.selected==ancient.Body);
+        }
         int seen=-1; bool fought=false, special=false, cast=false;
         for(int i=0;i<900 && !b.Ended && (seen<3 || !fought || !cast);i++)
         {
@@ -1011,7 +1022,7 @@ public sealed class ShotRunner : MonoBehaviour
             Expect(monster?"nagroda: potwór":"nagroda: złoto",b.PrizeTeam<0 && (monster ? b.units.Any(u=>u.beast && u.team==0) : b.economies[0].Gold>=gold+Battle.PrizeGold));
         }
         Wait(()=>b.CanChooseSecond(0));
-        float side=b.portals[0]!=null || b.bells[0]!=null?148:b.forges[0]!=null?151:104; g.Paused=false; b.ClearUnits();
+        float side=b.portals[0]!=null || b.bells[0]!=null?148:b.forges[0]!=null || Kin.New(g.Race) && g.Race<=Race.Bodiless?151:104; g.Paused=false; b.ClearUnits();
         yield return Click(Skin.At(8,side,164,50)); Expect("drugi perk zatrzymuje bitwę",(bool)Get(g.Hud,"second") && g.Paused);
         float x=(Skin.W-836)/2;
         yield return Click(Skin.At(x+696,6,140,46)); Expect("wybór można odłożyć",!(bool)Get(g.Hud,"second") && !g.Paused && b.magic[0].Second==Perk.None);
@@ -1024,7 +1035,7 @@ public sealed class ShotRunner : MonoBehaviour
         var hero=b.heroes[0].Body; int line=hero.lane, other=(line+1)%3;
         g.Hud.Show(5); for(int i=0;i<30;i++) yield return null;
         if(b.heroes[4]!=null) yield return Click(Skin.At(dx+12,130,68,130));
-        yield return Click(Skin.At(dx+10+other*118,4+314,115,44)); Expect("rozkaz zmiany linii",hero.lane==other);
+        yield return Click(Skin.At(dx+10+other*118,4+314,115,44)); Expect("rozkaz zmiany linii",hero.rooted ? hero.lane==line : hero.lane==other);
         g.Hud.Close(); for(int i=0;i<30;i++) yield return null;
 
         Wait(()=>b.WeaponWait(0)==0); Safe(); b.economies[0].Prize(Battle.WeaponCost); int purse=b.economies[0].Gold;

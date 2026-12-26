@@ -78,4 +78,11 @@ W centrum zamku jest ogromna studnia z błękitną energią.
 **Superbroń, Zaćmienie.** Nad wrogą bazą zapada ciemność, a po uderzeniu obrońcy przez chwilę atakują wolniej.
 
 ## Zmiany po balansie
-Na razie brak.
+Komputer rozegrał tysiące meczów dwunastu ras. Te liczby różnią się od opisu wyżej:
+
+| Co | Było | Jest | Dlaczego |
+|---|---|---|---|
+| Pełnia | +10 many | +15 many | perk wygrywał za rzadko |
+| Przypływ | 10 many | 20 many | najsłabszy perk rasy |
+
+Reszta liczb z opisu jest bez zmian. W opisie nie było liczb dla zdrowia i ataku wojska, więc dobrał je balans.

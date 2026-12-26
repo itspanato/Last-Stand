@@ -11,8 +11,8 @@ Mroczne elfy z puszczy. **Jest ich mało, ale trofea z poległych wrogów zamien
 
 ## Mechaniki
 
-- **Trofea.** Poległy wróg zostawia trofeum z szansą 34%. Żołnierz musi je podnieść i donieść do bazy. Leży 45 s.
-- **Wymiana.** Za punkty kupuje się Łuki (+9% ataku łuczników), Ostrza (+11% ataku katów) i Płaszcze (8% mniej obrażeń od pocisków). Każde ma pięć poziomów.
+- **Trofea.** Poległy wróg zostawia trofeum z szansą 28%. Żołnierz musi je podnieść i donieść do bazy. Leży 45 s.
+- **Wymiana.** Za punkty kupuje się Łuki (+7% ataku łuczników), Ostrza (+8% ataku katów) i Płaszcze (7% mniej obrażeń od pocisków). Każde ma pięć poziomów. Łowcy zaczynają z 8 punktami, więc pierwszy poziom kupią od razu.
 - **Zwierzyna.** Gracz wskazuje wroga. Jeśli padnie w 35 s, daje dużo punktów. Jeśli ucieknie, łowcy przez chwilę biją słabiej.
 - **Strażnik kniei** broni bazy i nigdy z niej nie wychodzi. Wraca po 80 s albo od razu za 12 punktów.
 - Zamek obrasta trofeami razem z liczbą zebranych punktów.

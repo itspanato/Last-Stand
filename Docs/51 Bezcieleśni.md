@@ -21,7 +21,7 @@ Przybysze z Pustki. **Zaczynają jako słabe szepty, a każdy stopień manifesta
 | Zgroza | 134% | 142% | 0% |
 
 - **Urny.** Koszary to urny, które zbierają dusze poległych. Rozbita urna zostawia Wyrwę, z której wychodzą szepty.
-- **Prastary z Pustki** nie rusza się z bazy. Co 10 s wysysa życie z każdego wroga na mapie.
+- **Prastary z Pustki** nie rusza się z bazy. Stoi za zamkiem, w miejscu wieży innych ras, w wielkim kręgu przywołania. Krąg widać od początku meczu, a Prastary rośnie w nim z każdym poziomem. Co 10 s wysysa życie z każdego wroga na mapie.
 - **Sny za dusze:** Koszmar osłabia wrogów na drodze (10), Bestia wychodzi walczyć (16), Dominacja przejmuje do czterech żołnierzy (28).
 
 ## Wojsko
@@ -42,7 +42,7 @@ Przybysze z Pustki. **Zaczynają jako słabe szepty, a każdy stopień manifesta
 | Głodna Pustka | wysysanie co 7 s |
 | Długi sen | sny tańsze o 35% |
 | Cienka zasłona | o 12 punktów większa szansa, że cios przejdzie na wylot |
-| Stado bestii | do sześciu bestii naraz |
+| Stado bestii | do sześciu bestii naraz, każda tańsza o 30% |
 
 Zaklęcie zamku: **Szept Otchłani**. Superbroń: **Wizja Imperium**. Armia przez 14 s jest Zgrozą, a potem przez 20 s o stopień słabsza.
 

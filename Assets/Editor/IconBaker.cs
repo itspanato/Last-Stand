@@ -33,9 +33,11 @@ public static class IconBaker
         {
             var i=(TextureImporter)AssetImporter.GetAtPath(f.Replace('\\','/'));
             bool map=f.Contains("Minimapa");
-            if(i.mipmapEnabled!=map && i.isReadable==map) continue;
+            // Tysiąc ikon bez kompresji zajmowałoby ponad 130 MB pamięci telefonu, a z nią zajmuje około 30.
+            var pack=map?TextureImporterCompression.Uncompressed:TextureImporterCompression.CompressedHQ;
+            if(i.mipmapEnabled!=map && i.isReadable==map && i.textureCompression==pack) continue;
             i.mipmapEnabled=!map; i.isReadable=map; i.alphaIsTransparency=!map; i.wrapMode=TextureWrapMode.Clamp;
-            i.npotScale=TextureImporterNPOTScale.None; i.textureCompression=TextureImporterCompression.Uncompressed; i.filterMode=map?FilterMode.Bilinear:FilterMode.Trilinear;
+            i.npotScale=TextureImporterNPOTScale.None; i.textureCompression=pack; i.filterMode=map?FilterMode.Bilinear:FilterMode.Trilinear;
             i.SaveAndReimport();
         }
         art.icons=Directory.GetFiles(Folder,"*.png").OrderBy(f=>f,System.StringComparer.Ordinal).Select(f=>AssetDatabase.LoadAssetAtPath<Texture2D>(f.Replace('\\','/'))).ToArray();

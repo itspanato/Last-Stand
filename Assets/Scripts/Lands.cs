@@ -20,8 +20,8 @@ public partial class Battle
     // some races, so a small correction brings the chances back together. Heroes and castles stay the same.
     public static readonly int[][] Climate={
         null, null, null,
-        new[]{ 103,100,97,101,95,100,100,100,100,100,100,100 },
-        new[]{ 103,100,96,100,99,100,100,100,100,100,100,100 },
+        new[]{ 103,102,98,103,94,101,98,101,101,100,100,99 },
+        new[]{ 103,100,98,100,95,100,94,102,100,101,101,100 },
         new[]{ 99,101,106,101,96,100,100,100,100,100,100,100 },
     };
     // Damage in percent, only where health alone was not enough.

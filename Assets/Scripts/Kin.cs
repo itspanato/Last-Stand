@@ -94,7 +94,7 @@ public static class Kin
             S("Cichy strzelec",74,23,1.95f,1.7f,7.8f,18), S("Wilczy jeździec",165,20,3.1f,.9f,1.1f), S("Strażnik kniei",900,36,2.2f,1.3f,1.7f,0,1.4f,false,2) },
         // The Bodiless in full body. The stage of manifestation scales health and attack.
         new[]{ S("Łaknący",112,15,2,.9f,1), S("Szepczący",72,13,1.85f,1.15f,5.8f,11), S("Bezkształtny",330,27,1.6f,1.5f,1.3f),
-            S("Śniący",60,29,1.8f,2.2f,5,7,1.6f), S("Płaszcznik",215,29,2.5f,1.35f,1.6f,0,0,true), S("Prastary z Pustki",900,38,0,1.6f,8,12,1.2f),
+            S("Śniący",60,29,1.8f,2.2f,5,7,1.6f), S("Płaszcznik",215,29,2.5f,1.35f,1.6f,0,0,true), S("Prastary z Pustki",900,38,0,1.6f,12,13,1.2f),
             S("Marionetkarz",95,18,1.75f,2.2f,5,7), S("Bestia spoza świata",330,34,2.1f,1.4f,1.4f,0,1) },
         // The Paladins of Dawn: every blow may shine and heal.
         new[]{ S("Giermek",140,12,1.95f,.7f,1), S("Oszczepniczka",80,17,1.85f,1.5f,5.4f,12), S("Brat Młotnik",345,32,1.6f,1.7f,1.25f),
@@ -105,7 +105,7 @@ public static class Kin
     };
     // Health and attack of the soldiers in percent, found by playing thousands of matches against all other races.
     // Heroes, castles and barracks keep their own numbers.
-    static readonly int[] strength={ 100,87,85,91,117,108 };
+    static readonly int[] strength={ 104,87,85,88,116,110 };
     // Called once by UnitStats.Defaults. Unused places keep an empty profile, so numbers never move.
     public static UnitStats[] Extend(UnitStats[] old)
     {

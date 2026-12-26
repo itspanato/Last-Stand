@@ -175,6 +175,8 @@ public static partial class BattleChecks
         // Prastary stoi w bazie i wysysa życie na całej mapie.
         Require(b,b.Summon(0,1) && b.heroes[0].Body.rooted && !b.CanOrder(0,2),"Prastary zostaje w bazie");
         var old=b.heroes[0].Body; float px=old.x, pz=old.z;
+        Require(b,px*px+pz*pz>b.HomeX(0)*b.HomeX(0)+b.HomeZ(0)*b.HomeZ(0)+25,"Prastary stoi za zamkiem");
+        Require(b,b.Might(0)==0,"Prastary zaczyna mały");
         b.units.RemoveAll(u=>u!=old);
         var foe=Put(b,1,19,19); foe.stun=999;
         for(int i=0;i<30*(Battle.DrainPeriod+1);i++) { foe.stun=9; b.units.RemoveAll(u=>u!=old && u!=foe); b.Step(Dt); }

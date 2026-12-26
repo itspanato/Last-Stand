@@ -580,7 +580,7 @@ public partial class Battle
         float tx = target != null ? target.x : gate ? (u.team==0 ? GateX : -GateX) : BaseX(u.team);
         float tz = target != null ? target.z : gate ? GateZ : 0;
         bool waypoint;
-        if (target==null && (u.keeper || u.rooted)) { waypoint = true; gate = false; tx = PostX(u.team); tz = PostZ(u.team); }
+        if (target==null && (u.keeper || u.rooted)) { waypoint = true; gate = false; tx = u.rooted ? SeatX(u.team) : PostX(u.team); tz = u.rooted ? SeatZ(u.team) : PostZ(u.team); }
         else waypoint = Open && target==null && Route(u,out tx,out tz,out gate);
         int slot = four ? Slot(u.dest,u.entry) : arena!=null ? Slot(1-u.team,u.lane) : 1-u.team;
         float x = tx - u.x, z = tz - u.z;

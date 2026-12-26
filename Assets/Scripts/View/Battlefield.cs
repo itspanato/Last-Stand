@@ -597,6 +597,8 @@ public sealed partial class Battlefield
                 v.lastAttack=f.attack;
             }
             float want=b.Open?Turn(Dir(f.yaw)):side;
+            // Prastary zawsze pokazuje twarz: odwraca się do wroga tylko trochę.
+            if(f.rooted) want=Mathf.Clamp(Mathf.DeltaAngle(0,want),-35,35);
             v.yaw=Mathf.LerpAngle(v.yaw,want,1-Mathf.Exp(-12*frame));
             pos=Vector3.Lerp(v.from,v.to,alpha);
             if(!Sees(view,pos,2)) continue;
@@ -612,12 +614,14 @@ public sealed partial class Battlefield
                 else if(f.targetId!=-1 && aim>Guard && aim<m.hit) pose=(int)aim;
             }
             float lift=flying?Altitude+.12f*Mathf.Sin(3*b.elapsed+f.id):0;
+            // Prastary wynurza się ze szczeliny w kręgu, a nie z trawy.
+            if(f.rooted) lift=.36f;
             pos.y=lift;
             // Dzwonnik wstaje z martwych: najpierw klęczy, potem się prostuje.
             float kneel=f.rising>0?Mathf.Clamp01(f.rising/Battle.RiseTime*1.6f):0;
             if(f.parts!=null) Marching(b,f,pos,v.yaw,pose,Mathf.Clamp01(f.hit*.12f),right,up);
             else stage.Draw(m,Matrix4x4.TRS(pos,Quaternion.Euler(0,v.yaw,0)*Quaternion.Euler(-22*kneel,0,0),new Vector3(body,body*(1-.3f*kneel),body)),f.wild?4:f.team,Mathf.Clamp(pose,0,m.frames-1),Mathf.Clamp01(f.hit*(f.beast?.12f:.5f)+.55f*f.glare),Shine(f,v,frame));
-            if(f.parts==null) stage.Shadow(pos.x,pos.z,f.beast?1.65f:flying?.75f:hero?.62f:f.Knight?.7f:f.colossus?.8f:big?.5f:f.sprout?.28f:.38f);
+            if(f.parts==null) stage.Shadow(pos.x,pos.z,f.beast?1.65f:flying?.75f:f.rooted?.62f*Grown(b,f):hero?.62f:f.Knight?.7f:f.colossus?.8f:big?.5f:f.sprout?.28f:.38f);
             pos.y=0;
 
             if(f.race==Race.Stones && !hero)
@@ -631,7 +635,7 @@ public sealed partial class Battlefield
             if(f.gloom>0) marks.Disc(pos.x,pos.z,.45f,new Color32(74,40,120,(byte)(50+25*f.gloom)),.028f);
             if(hero)
             {
-                marks.Ring(pos.x,pos.z,.92f,.13f,Gold,.03f);
+                marks.Ring(pos.x,pos.z,f.rooted?2.6f:.92f,.13f,Gold,.03f);
                 if(f.race==Race.Stones)
                 {
                     var soft=Rune; soft.a=150;
@@ -646,7 +650,7 @@ public sealed partial class Battlefield
             bool selected=b.selected==f;
             if(selected)
             {
-                float r=(f.parts!=null?1.4f*f.size:.86f)+.05f*Mathf.Sin(6*clock);
+                float r=(f.parts!=null?1.4f*f.size:f.rooted?2.35f:.86f)+.05f*Mathf.Sin(6*clock);
                 marks.Ring(pos.x,pos.z,r+.07f,.27f,Ink,.04f);
                 marks.Ring(pos.x,pos.z,r,.14f,Mint,.045f);
             }
@@ -679,7 +683,7 @@ public sealed partial class Battlefield
             if(f.Fortified) marks.Ring(pos.x,pos.z,.66f,.1f,Sky,.035f);
             if(f.buff>0) marks.Ring(pos.x,pos.z,.6f,.1f,Gold,.036f,1,3);
             if(f.slow>0) marks.Disc(pos.x,pos.z,.5f,new Color32(170,226,255,150));
-            float height=f.parts!=null?IdolHeight(f.parts)*Size*f.size*.88f:Heights[f.Model];
+            float height=f.parts!=null?IdolHeight(f.parts)*Size*f.size*.88f:Heights[f.Model]*(f.rooted?Grown(b,f):1);
             Trinkets(b,f,pos,right,up);
             Tokens(b,f,v,pos,height,zoom,selected,right,up);
             var head=pos+up*height;

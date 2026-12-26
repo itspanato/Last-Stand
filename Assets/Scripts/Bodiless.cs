@@ -23,7 +23,7 @@ public partial class Fighter
 {
     // A stolen soldier of another race.
     public bool thrall;
-    // Never moves from its place in front of the castle.
+    // Never moves from its summoning place behind the castle.
     public bool rooted;
     // Without a body for good: it came out of a rift.
     public bool faint;
@@ -181,10 +181,15 @@ public partial class Battle
     {
         if(abysses[f.team]==null) return;
         f.rooted=true;
-        f.x=PostX(f.team); f.z=PostZ(f.team);
+        f.x=SeatX(f.team); f.z=SeatZ(f.team);
         f.viaCenter=false;
         abysses[f.team].drainReady=ticks+30*DrainEvery(f.team);
     }
+    // The great summoning place stands where other races have their tower.
+    public float SeatX(int t) => HomeX(t)+(HomeX(t)<0 ? -1 : 1)*(four ? 5.1f : arena!=null ? 5.6f : 4.6f);
+    public float SeatZ(int t) => four ? HomeZ(t)+(HomeZ(t)<0 ? -1.2f : 1.2f) : arena!=null ? 2.2f : 2.6f;
+    // From 0 for a fresh hero to 1 at the last ordinary level. The picture grows with it.
+    public float Might(int t) => Math.Min(1,(heroes[t].Level-1)/(Hero.MaxLevel-1f));
     public int DrainEvery(int t) => Has(t,Perk.HungryVoid) ? DrainHungry : DrainPeriod;
     // Weak when the urns are empty.
     public int DrainPower(int t) => DrainDamage+heroes[t].Level/3+2*economies[t].Tech(Upgrade.Souls)+abysses[t].Souls/16;
