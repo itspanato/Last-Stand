@@ -30,7 +30,7 @@ public sealed partial class BattleHud
         if(Skin.Key(Skin.At(x,198,330,78),Skin.Green,out var face,20)) { Lands=true; return; }
         Skin.Icon(Skin.In(face,8,3,64,64),Folk.Of(g.Race).Castle(3)+"-0");
         Skin.Bold(Skin.In(face,78,5,240,38),"Graj",32,Skin.White);
-        Skin.Text(Skin.In(face,78,43,240,22),"4 strony, 6 map, 5 ras",15,Skin.Ink);
+        Skin.Text(Skin.In(face,78,43,240,22),$"4 strony, 6 map, {Races.Count} ras",15,Skin.Ink);
         GloryButton();
         if(Shop) return;
         TourButton();
@@ -94,7 +94,7 @@ public sealed partial class BattleHud
                 Skin.Fill(p,Skin.Ink,6); Skin.Fill(Skin.Grow(p,-1.5f),on?Skin.Green:new Color32(196,166,126,255),6);
             }
             Skin.Text(Skin.In(r,116,84,152,34),open?"Najmocniejszy: "+folk.phases[i]:mine?"Już go masz":"Tylko na 4 strony",12,Soft,TextAnchor.UpperLeft);
-            Skin.Text(Skin.In(r,14,122,252,r.height/Skin.U-126),folk.effects[i],15,Skin.Ink,TextAnchor.UpperLeft,true);
+            Skin.Text(Skin.In(r,14,122,252,r.height/Skin.U-126),b.four?folk.effects[i]:folk.effects[i].Replace("Prastarego","bohatera wroga"),15,Skin.Ink,TextAnchor.UpperLeft,true);
             if(!open) Skin.Fill(r,new Color(.2f,.15f,.1f,.45f),16);
             if(game.Teaching && !again && i==1) Skin.Frame(Skin.Grow(r,1+2*(.5f+.5f*Mathf.Sin(Time.unscaledTime*6))),Skin.Gold,4,17);
             if(!hit || !open) continue;

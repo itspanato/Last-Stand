@@ -77,7 +77,7 @@ public sealed partial class BattleHud
         if(!mine) Skin.Icon(Skin.In(r,w-44,14,32,32),"Klodka");
         float y=big+22;
         Skin.Text(Skin.In(r,8,y,w-16,24),folk.name,18.5f,Skin.Ink);
-        Skin.Text(Skin.In(r,12,y+25,w-24,54),folk.motto,12.5f,Soft,TextAnchor.UpperCenter,true);
+        Skin.Text(Skin.In(r,8,y+24,w-16,54),folk.motto,11.5f,Soft,TextAnchor.UpperCenter,true);
         if(mine)
         {
             Skin.Text(ShopBuy(i),"Odblokowana",16,new Color32(62,128,34,255));
