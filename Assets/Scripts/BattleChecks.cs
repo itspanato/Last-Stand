@@ -8,6 +8,7 @@ public static class BattleChecks
         CampaignChecks.Run();
         LandChecks.Run();
         LessonChecks.Run();
+        GloryChecks.Run();
         CheckDefense();
         CheckFronts();
         CheckCommanders();

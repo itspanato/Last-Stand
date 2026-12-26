@@ -14,6 +14,8 @@ public sealed class Prototype : MonoBehaviour, IGame
     public int? Corner;
     // Kampania: zapisy, otwarty ekran i trwająca misja.
     public Tour Tour { get; private set; }
+    // Chwała i odblokowane rasy.
+    public Treasury Treasury { get; private set; }
     public Scene.Player Scene { get; private set; }
     // Samouczek. Welcome znika, gdy gracz raz go zacznie, skończy albo pominie.
     const string LessonKey="game.lesson";
@@ -71,6 +73,9 @@ public sealed class Prototype : MonoBehaviour, IGame
         sim=new Battle(UnitProfile.Read());
         hud=new BattleHud();
         Tour=new Tour();
+        Treasury=new Treasury(Tour.book);
+        // Zapis z wersji sprzed sklepu mógł wskazywać rasę, która jest teraz zablokowana.
+        if(!Treasury.Owns(Race)) Race=Race.Humans;
         board=new Battlefield(true);
         field=board;
         StartDemo();
@@ -108,6 +113,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     {
         sim=battle;
         demo=null;
+        Treasury.Begin();
         Teaching=false;
         Scene=null;
         field=view;
@@ -146,7 +152,7 @@ public sealed class Prototype : MonoBehaviour, IGame
 
     // ── Kampania ────────────────────────────────────────────────────────
     public void OpenTour() { Tour.open=true; Tour.Show(Tour.Page.Races); }
-    public void CloseTour() => Tour.open=false;
+    public void CloseTour() { Tour.open=false; Treasury.Sync(Tour.book); }
     // Misja: mapa z zasobów, opcjonalna scenka, potem wybór perku i bitwa. replay pokazuje obejrzaną scenkę jeszcze raz.
     public void Embark(int mission,bool replay)
     {
@@ -215,7 +221,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     // Zmiana rasy na ekranie perków: ten sam mecz, inna armia.
     public void Pick(Race race)
     {
-        if(!sim.Choosing || Tour.mission!=null || Teaching) return;
+        if(!sim.Choosing || Tour.mission!=null || Teaching || !Treasury.Owns(race)) return;
         Race=race;
         PlayerPrefs.SetInt(RaceKey,(int)race);
         PlayerPrefs.Save();
@@ -231,6 +237,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         if(Tour.mission!=null) Tour.Finish();
         if(Teaching) { Teaching=false; Decline(); }
         Scene=null;
+        Treasury.Visit();
         menu=true; confirmExit=false; hud.Dispose(); hud=new BattleHud(); field=board; DropLand(); StartDemo();
     }
     public void Menu()
@@ -407,7 +414,7 @@ public sealed class Prototype : MonoBehaviour, IGame
                 if(Input.GetKeyDown(KeyCode.Escape)) { if(Tour.page==Tour.Page.Races) CloseTour(); else Tour.Show(Tour.page==Tour.Page.Map?Tour.Page.Races:Tour.Page.Map); }
                 return;
             }
-            if(hud.Lands && Input.GetKeyDown(KeyCode.Escape)) hud.Lands=false;
+            if(Input.GetKeyDown(KeyCode.Escape)) { if(hud.Shop) hud.CloseShop(); else hud.Lands=false; }
             Run(demo,1);
             if(demo.Ended || demo.elapsed>420) StartDemo();
             float t=Time.unscaledTime*.05f;
@@ -415,7 +422,7 @@ public sealed class Prototype : MonoBehaviour, IGame
             field.Sync(demo,accumulator/Tick);
             return;
         }
-        if(Input.GetKeyDown(KeyCode.Escape)) { if(confirmExit) Resume(); else { Menu(); if(menu) return; } }
+        if(Input.GetKeyDown(KeyCode.Escape)) { if(hud.Shop) hud.CloseShop(); else if(confirmExit) Resume(); else { Menu(); if(menu) return; } }
         if(Scene!=null) { Act(); Look(focus); field.Sync(sim); return; }
         if(!sim.Choosing && !confirmExit) CameraControls();
         if(gliding)
@@ -428,6 +435,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         else Look(focus);
         if(!paused && !confirmExit && !sim.Ended) Run(sim,speed);
         Tour.Track(sim);
+        Treasury.Track(sim);
         field.Sync(sim,accumulator/Tick);
     }
     void Run(Battle battle,float rate)

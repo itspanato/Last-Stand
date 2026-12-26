@@ -9,6 +9,8 @@ public sealed partial class BattleHud
     {
         Setup(g);
         if(g.Tour.open) { TourScreen(); return; }
+        if(Vault.news.Count>0) { GloryNews(); return; }
+        if(Shop) { ShopScreen(); return; }
         if(Lands) { LandScreen(); return; }
         if(g.Welcome) { Invite(); return; }
         Dim(.18f);
@@ -28,6 +30,8 @@ public sealed partial class BattleHud
         Skin.Icon(Skin.In(face,8,3,64,64),Folk.Of(g.Race).Castle(3)+"-0");
         Skin.Bold(Skin.In(face,78,5,240,38),"Graj",32,Skin.White);
         Skin.Text(Skin.In(face,78,43,240,22),"4 strony, 6 map, 5 ras",15,Skin.Ink);
+        GloryButton();
+        if(Shop) return;
         TourButton();
         if(g.Tour.open) return;
         LessonButton();
@@ -56,9 +60,10 @@ public sealed partial class BattleHud
         {
             var race=(Race)i;
             var tab=RaceTab(i);
-            bool on=b.races[0]==race;
-            if(Skin.Key(tab,on?Skin.Green:Skin.Sand,out var face) && !on) { game.Pick(race); return; }
-            Skin.Icon(Skin.In(face,2,4,33,33),Folk.Of(race).heroFace+"-0");
+            bool on=b.races[0]==race, mine=Vault.Owns(race);
+            // Zablokowana rasa prowadzi do sklepu.
+            if(Skin.Key(tab,on?Skin.Green:mine?Skin.Sand:Skin.Grey,out var face) && !on) { if(mine) game.Pick(race); else OpenShop(); return; }
+            Skin.Icon(Skin.In(face,2,4,33,33),mine?Folk.Of(race).heroFace+"-0":"Klodka");
             Skin.Text(Skin.In(face,36,0,68,42),Folk.Of(race).name,13,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft,true);
         }
         if(!again && T.mission!=null) Skin.Bold(Skin.At(x+170,4,520,46),T.mission.name,22,Skin.White);
@@ -115,7 +120,8 @@ public sealed partial class BattleHud
     {
         Dim(.45f);
         int n=b.Sides;
-        float h=204+n*44;
+        bool paid=Vault.result!=null;
+        float h=204+n*44+(paid?46:0);
         var r=Skin.At(W/2-330,(H-h)/2,660,h);
         Skin.Sheet(r,20);
         bool won=b.hp[0]>0;
@@ -138,6 +144,7 @@ public sealed partial class BattleHud
             Skin.Text(Skin.In(row,410,0,104,41),b.captures[t].ToString(),17,Skin.Ink);
             Skin.Text(Skin.In(row,518,0,104,41),b.campGold[t].ToString(),17,Skin.Ink);
         }
+        if(paid) GloryRow(Skin.In(r,16,108+n*44,628,42));
         float y=h-86;
         if(Skin.Button(Skin.In(r,20,y+6,306,62),"Zagraj ponownie",Skin.Green,21)) { game.Restart(); return; }
         if(Skin.Button(Skin.In(r,334,y+6,306,62),"Menu główne",Skin.Sand,19)) game.Leave();

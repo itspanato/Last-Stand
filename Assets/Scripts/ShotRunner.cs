@@ -36,6 +36,9 @@ public sealed class ShotRunner : MonoBehaviour
         // Zdjęcia i klikanie liczą współrzędne od lewego dolnego narożnika. Miejsca startu mają osobny test.
         g.Corner=0;
         g.Welcome=false;
+        // Testy mają wszystkie rasy i nie ruszają Chwały gracza. Sam sklep sprawdza -only chwala.
+        g.Treasury.sandbox=true; g.Treasury.save=Rich(); g.Treasury.news.Clear();
+        if(only=="chwala") { yield return Glories(g); Application.Quit(); yield break; }
         if(Want("menu")) yield return Shot("01-menu",40);
         // -rasa grzyby robi te same zdjęcia drugą rasą.
         var race=Arg("-rasa","ludzie") switch { "grzyby"=>Race.Fungi, "kamienie"=>Race.Stones, "demony"=>Race.Demons, "nieumarli"=>Race.Undead, _=>Race.Humans };
@@ -377,6 +380,79 @@ public sealed class ShotRunner : MonoBehaviour
         g.Resume(); b.Step(12); for(int i=0;i<30 && !b.units.Any(u=>u.team==0);i++) b.Step(1); b.selected=b.units.First(u=>u.team==0); b.lane=2; g.Paused=true; yield return null;
         yield return Click(Skin.At(230,Skin.H-60,40,40)); Expect("karta zasłania",b.lane==2 && b.selected!=null);
         yield return Click(Skin.At(6+286-54,Skin.H-254+8,46,44)); Expect("zamknięcie karty",b.selected==null);
+    }
+
+    static Glory.Save Rich()
+    {
+        var s=new Glory.Save { day=Glory.Day(System.DateTime.Now),bonuses=1 };
+        foreach(var race in Races.All) s.gifts.Add((int)race);
+        return s;
+    }
+    // Chwała prawdziwym dotykiem: licznik, sklep, nagrody za mecz, zapis, zablokowane rasy i wieści z kampanii.
+    IEnumerator Glories(Prototype g)
+    {
+        target=g;
+        const string key="chwala.v1", raceKey="game.race";
+        string kept=PlayerPrefs.GetString(key,""); int keptRace=PlayerPrefs.GetInt(raceKey,0);
+        var v=g.Treasury; int demons=(int)Race.Demons, undead=(int)Race.Undead;
+        // Od tej chwili zapis jest prawdziwy, a stary wraca na końcu.
+        v.sandbox=false; v.save=new Glory.Save(); v.Visit();
+        g.Leave(); yield return null; yield return null;
+        yield return Shot("c01-menu");
+        yield return Click(BattleHud.GloryKey); Expect("licznik otwiera sklep",g.Hud.Shop && (bool)Get(g,"menu"));
+        yield return Shot("c02-sklep-pusty");
+        yield return Click(BattleHud.ShopBuy(demons)); Expect("bez Chwały nie ma zakupu",Get(g.Hud,"offer")==null && !v.Owns(Race.Demons));
+        yield return Shot("c03-brakuje",5);
+        yield return Click(BattleHud.ShopBack); Expect("powrót ze sklepu",!g.Hud.Shop && (bool)Get(g,"menu"));
+
+        // Zablokowana rasa przed meczem prowadzi do sklepu, a rywale i tak nią grają.
+        g.Play(null,true); g.Pick(Race.Humans); yield return null;
+        yield return Shot("c04-rasy");
+        g.Pick(Race.Demons); Expect("zablokowanej rasy nie da się wybrać",g.Race==Race.Humans && g.Sim.races[0]==Race.Humans);
+        yield return Click(BattleHud.RaceTab(demons)); Expect("kłódka otwiera sklep",g.Hud.Shop && g.Sim.Choosing);
+        yield return Click(BattleHud.ShopBack); Expect("powrót do wyboru perku",!g.Hud.Shop && g.Sim.Choosing);
+        yield return Click(BattleHud.RaceTab((int)Race.Stones)); Expect("rasa na start działa",g.Race==Race.Stones);
+        bool foes=false; for(int i=0;i<4;i++) { g.Restart(); foes|=g.Sim.races.Skip(1).Any(r=>!v.Owns(r)); } Expect("rywale mają zablokowane rasy",foes);
+
+        // Cztery miejsca. Dotknięcia liczą się po zapisie, więc sprawdzamy też to, co trafiło na dysk.
+        int[] prizes={ Glory.Places[0]+Glory.DailyWin,Glory.Places[1],Glory.Places[2],Glory.Places[3] };
+        for(int place=1;place<=4;place++)
+        {
+            g.Play(null,true); var b=g.Sim; b.Choose(0,Races.Pick(g.Race,Perk.Order)); Advance(b,40,new Commander(0,Opening.Army));
+            int before=v.Amount; for(int i=0;i<10;i++) yield return null; Expect("w trakcie meczu nic nie przybywa",v.result==null && v.Amount==before);
+            if(place==1) b.hp[1]=b.hp[2]=b.hp[3]=0; else { b.hp[0]=0; for(int t=1;t<4;t++) if(t>=place) b.hp[t]=0; }
+            for(int i=0;i<30;i++) yield return null;
+            Expect($"miejsce {place}: +{v.Amount-before}",v.result!=null && v.result.place==place && v.Amount==before+prizes[place-1]);
+            Expect("nagroda jest na dysku",JsonUtility.FromJson<Glory.Save>(PlayerPrefs.GetString(key)).glory==v.Amount);
+            yield return Shot("c05-miejsce-"+place);
+        }
+        int sum=v.Amount;
+        g.Play(Opening.Army,false); g.Sim.Choose(0,Races.Pick(g.Race,Perk.Order)); g.Sim.hp[1]=0; for(int i=0;i<30;i++) yield return null;
+        Expect("pojedynek nie płaci",g.Sim.Ended && v.result==null && v.Amount==sum); yield return Shot("c06-pojedynek");
+
+        // Zakup z potwierdzeniem.
+        g.Leave(); v.save.glory=Glory.Price(Race.Demons)+340; yield return null; yield return null;
+        yield return Shot("c07-menu-stac");
+        yield return Click(BattleHud.GloryKey); yield return Shot("c08-sklep-stac");
+        yield return Click(BattleHud.ShopBuy(demons)); Expect("zakup pyta",Get(g.Hud,"offer")!=null && !v.Owns(Race.Demons));
+        yield return Shot("c09-potwierdzenie");
+        yield return Click(BattleHud.ShopBack); Expect("okno zasłania sklep",g.Hud.Shop && Get(g.Hud,"offer")!=null);
+        yield return Click(BattleHud.OfferKey(1)); Expect("rezygnacja",Get(g.Hud,"offer")==null && !v.Owns(Race.Demons));
+        yield return Click(BattleHud.ShopBuy(demons)); yield return Click(BattleHud.OfferKey(0));
+        Expect("rasa kupiona",v.Owns(Race.Demons) && v.Amount==340 && !v.Owns(Race.Undead)); yield return Shot("c10-kupione",5);
+        yield return Click(BattleHud.ShopBuy(demons)); yield return Click(BattleHud.ShopBuy(undead)); Expect("drugi raz nie zabiera Chwały",v.Amount==340);
+        yield return Click(BattleHud.ShopBack);
+        g.Play(null,true); yield return null; yield return Click(BattleHud.RaceTab(demons)); Expect("kupiona rasa gra",g.Race==Race.Demons && g.Sim.races[0]==Race.Demons);
+        g.Leave(); v.Read(); Expect("zapis przetrwał wczytanie",v.Amount==340 && v.Owns(Race.Demons) && v.save.bonuses==0 && v.save.matches==4);
+
+        // Kampania daje kupioną rasę i kończy rozdział. Księga jest osobna, więc zapis kampanii zostaje nietknięty.
+        var book=new Campaign.Book(); book.Of(Race.Demons).unlocked=book.Of(Race.Undead).unlocked=true; book.Of(Race.Humans).wins=1;
+        v.news.Clear(); v.Sync(book); Expect("zwrot, rasa i rozdział",v.news.Count==3 && v.Amount==340+Glory.Price(Race.Demons)+Glory.Chapter && v.Owns(Race.Undead));
+        for(int i=0;i<3;i++) { yield return Shot("c11-wiesci-"+i); yield return Click(BattleHud.NewsKey); Expect("zamknięcie wieści",v.news.Count==2-i); }
+        yield return Click(BattleHud.GloryKey); yield return Shot("c12-sklep-wszystko");
+
+        if(kept=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,kept);
+        PlayerPrefs.SetInt(raceKey,keptRace); PlayerPrefs.Save(); v.sandbox=true;
     }
 
     // Cały samouczek prawdziwym dotykiem: propozycja, perk, każdy krok, wygrana, powtórka z menu i pominięcie.

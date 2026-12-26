@@ -1,0 +1,72 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Skarbiec gracza: zapis Chwały na urządzeniu i wynik ostatniego meczu. Zasady i liczby są w Glory.
+public sealed class Treasury
+{
+    const string Key="chwala.v1";
+    public Glory.Save save;
+    // Nagroda za właśnie skończony mecz. Null, dopóki trwa albo gdy nie płaci.
+    public Glory.Result result;
+    public readonly List<Glory.News> news=new List<Glory.News>();
+    // Automatyczne testy ekranów grają na zapisie w pamięci i nie ruszają zapisu gracza.
+    public bool sandbox;
+
+    public int Amount => save.glory;
+    public bool Owns(Race race) => save.Has(race);
+
+    public Treasury(Campaign.Book book)
+    {
+        Read();
+        Visit();
+        Sync(book);
+    }
+    public void Read()
+    {
+        string json=PlayerPrefs.GetString(Key,"");
+        save=null;
+        try { save=json=="" ? null : JsonUtility.FromJson<Glory.Save>(json); }
+        catch(System.Exception e)
+        {
+            // Uszkodzony zapis zostaje pod osobnym kluczem, żeby dało się go odzyskać.
+            Debug.LogError("Zapis Chwały jest uszkodzony: "+e.Message);
+            PlayerPrefs.SetString(Key+".uszkodzony",json);
+        }
+        save ??= new Glory.Save();
+    }
+    void Store()
+    {
+        if(sandbox) return;
+        PlayerPrefs.SetString(Key,JsonUtility.ToJson(save));
+        PlayerPrefs.Save();
+    }
+    static int Today => Glory.Day(System.DateTime.Now);
+    // Nowy dzień dolicza premię. Wołane przy starcie i przy każdym wejściu do menu.
+    public void Visit()
+    {
+        if(save.day==Today) return;
+        Glory.Visit(save,Today);
+        Store();
+    }
+    public void Sync(Campaign.Book book)
+    {
+        int known=save.gifts.Count;
+        var fresh=Glory.Sync(save,book);
+        news.AddRange(fresh);
+        if(fresh.Count>0 || save.gifts.Count!=known) Store();
+    }
+    public void Begin() => result=null;
+    // Wywoływane po każdej klatce bitwy. Nagroda zapisuje się od razu, więc zamknięcie gry jej nie zabiera.
+    public void Track(Battle b)
+    {
+        if(result!=null || !b.Ended || !Glory.Pays(b)) return;
+        result=Glory.Finish(save,Glory.Place(b),Today);
+        Store();
+    }
+    public bool Buy(Race race)
+    {
+        if(!Glory.Buy(save,race)) return false;
+        Store();
+        return true;
+    }
+}

@@ -25,6 +25,8 @@ public interface IGame
     void HeroView(bool twin=false);
     void Jump(Vector2 point);
     void Overview();
+    // Chwała i odblokowane rasy.
+    Treasury Treasury { get; }
     // Kampania.
     Tour Tour { get; }
     Scene.Player Scene { get; }
@@ -91,7 +93,7 @@ public sealed partial class BattleHud
     {
         Setup(g);
         if(g.Scene!=null) { ScenePanel(); return; }
-        if(b.Choosing) { ChoosePerk(); return; }
+        if(b.Choosing) { if(Shop) ShopScreen(); else ChoosePerk(); return; }
         if(second)
         {
             if(b.CanChooseSecond(0)) { ChoosePerk(true); return; }
