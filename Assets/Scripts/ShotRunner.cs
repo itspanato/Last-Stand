@@ -479,7 +479,21 @@ public sealed class ShotRunner : MonoBehaviour
         yield return Click(BattleHud.ShopBack);
         g.Play(null,true,Land.Desert); g.Pick(Race.Undead); Expect("pomoc na start",g.Sim.economies[0].Gold==Economy.StartGold*3/2); yield return Shot("w08-pomoc");
         g.Pick(Race.Humans); Expect("inna rasa bez pomocy",g.Sim.economies[0].Gold==Economy.StartGold);
-        GUIUtility.systemCopyBuffer=clip; log.sandbox=true; PlayerPrefs.SetInt("game.race",race); PlayerPrefs.SetInt("game.land",land); PlayerPrefs.Save();
+        // Wysyłka z udawanym serwerem i zgodą trzymaną tylko w pamięci.
+        log.sandbox=true; typeof(Chronicle).GetField("outbox",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(log,null);
+        Expect("gra nie ma dokąd wysyłać",Chronicle.Courier==null && !log.Agreed);
+        var post=new System.Collections.Generic.List<string>(); bool online=false;
+        Chronicle.Courier=(json,done)=>{ post.Add(json); done(online); };
+        Battle Won() { var b=new Battle(g.Sim.stats,four:true,races:new Race[4]); b.Choose(0,Perk.Order); b.hp[1]=b.hp[2]=b.hp[3]=0; return b; }
+        log.Track(Won()); Expect("bez zgody nic nie wychodzi",post.Count==0 && log.Waiting==0);
+        log.Agree(true); log.Send(); Expect("stare mecze zostają",post.Count==0);
+        log.Track(Won()); Expect("bez sieci mecz czeka",post.Count==1 && log.Waiting==1);
+        online=true; log.Track(Won()); var sent=JsonUtility.FromJson<Outbox.Package>(post[1]);
+        Expect("dwa mecze w jednej paczce",post.Count==2 && log.Waiting==0 && sent.matches.Length==2 && sent.player.Length==32 && sent.matches.All(Scores.Sane));
+        File.WriteAllText(Path.Combine(folder,"paczka.jsonl"),post[1]+"\n");
+        log.Agree(false); log.Track(Won()); Expect("po cofnięciu zgody cisza",post.Count==2 && !log.Agreed);
+        Chronicle.Courier=null;
+        GUIUtility.systemCopyBuffer=clip; PlayerPrefs.SetInt("game.race",race); PlayerPrefs.SetInt("game.land",land); PlayerPrefs.Save();
     }
     // Chwała prawdziwym dotykiem: licznik, sklep, nagrody za mecz, zapis, zablokowane rasy i wieści z kampanii.
     IEnumerator Glories(Prototype g)

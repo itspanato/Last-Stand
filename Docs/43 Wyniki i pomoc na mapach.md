@@ -64,17 +64,36 @@ Złoto działa mocno: dwa razy więcej robi z najsłabszej rasy najsilniejszą. 
 |---|---|
 | `MapAids.cs` | Lista pomocy |
 | `Scores.cs` | Zapis meczu, liczenie i ocena, bez Unity |
-| `Chronicle.cs` | Plik na urządzeniu |
+| `Chronicle.cs` | Plik na urządzeniu i wysyłka, dziś wyłączona |
+| `Outbox.cs` | Zgoda, numer gracza i kolejka, bez Unity |
 | `Ui/ScoreScreens.cs` | Ekran Wyniki: tabela, ostatnie mecze, kopiowanie |
 | `ScoreChecks.cs` | Testy zasad, w zestawie `Tools/Testy` |
 | `Tools/Wyniki` | Zestawienie i podpowiedzi |
 
 Test klikania: `Shots.Player`, potem gra z `-only wyniki`. Używa osobnego pliku i nie rusza wyników gracza.
 
+## Dane innych graczy
+
+Gra jest przygotowana na wspólną bazę wyników, ale **niczego nie wysyła**: nie ma serwera ani pytania o zgodę, a `Chronicle.Courier` jest pusty.
+
+Gotowe:
+
+- **Zgoda:** bez niej nic nie trafia do kolejki. Mecze sprzed zgody nigdy nie są wysyłane. Cofnięcie zgody czyści kolejkę.
+- **Losowy numer gracza:** powstaje przy zgodzie i nie pochodzi od telefonu ani konta. Po cofnięciu zgody znika, a nowa zgoda daje nowy.
+- **Kolejka:** mecz czeka, aż serwer potwierdzi odbiór, więc brak internetu niczego nie gubi. Paczka ma najwyżej 50 meczów, a zamiast godziny gry zawiera sam dzień.
+- **Kontrola danych:** `Scores.Sane` odrzuca zapisy uszkodzone i niemożliwe. Zręcznego fałszerstwa nie wykryje, to da dopiero mecz rozegrany na serwerze.
+- **Zestawienie:** `Tools/Wyniki` czyta paczki wielu graczy, pomija powtórzone mecze i liczy najwyżej 100 ostatnich meczów jednej osoby (`limit=`). Poniżej 20 graczy ostrzega, że to za mało. Obie liczby to propozycja.
+
+Zostaje do zrobienia:
+
+1. Serwer, który przyjmuje paczkę (`Outbox.Package` jako JSON), sprawdza ją, pomija znane `id` i usuwa mecze gracza na jego prośbę.
+2. Funkcja wysyłająca podpięta do `Chronicle.Courier`. Ma zgłosić odpowiedź w głównym wątku.
+3. Ekran z pytaniem o zgodę i wyłącznik w ustawieniach. Oba wołają `Chronicle.Agree`.
+4. Polityka prywatności i formularz o danych w Google Play.
+5. Lista pomocy pobierana z serwera, żeby poprawka nie wymagała nowej wersji gry.
+
 ## Gdy powstanie multiplayer
 
-- Zapis jest gotowy na kilku ludzi w meczu: `Scores.Of` przyjmuje listę ich miejsc. Serwer może przyjmować te same linie, a `id` meczu chroni przed policzeniem go dwa razy.
+- `Scores.Of` przyjmuje listę miejsc zajętych przez ludzi, więc zapis pasuje też do meczu kilku osób.
 - Wynik powinien wtedy zapisywać serwer po upadku trzech zamków, żeby znać wszystkie miejsca.
-- Listę pomocy warto wtedy pobierać z serwera, żeby poprawka nie wymagała nowej wersji gry.
-- Wysyłanie danych z telefonów wymaga zgody gracza i polityki prywatności.
 - Wyboru jednej z trzech ras jeszcze nie ma.

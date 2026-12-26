@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-// Kronika: zapis wyników Last Stand na urządzeniu, jeden mecz w jednej linii pliku. Nic nie jest wysyłane.
-// Ten sam plik czyta Tools/Wyniki, a później może go odebrać serwer. Co jest w meczu, opisuje Scores.
+// Kronika: zapis wyników Last Stand na urządzeniu, jeden mecz w jednej linii pliku. Nic nie jest wysyłane, bo Courier jest pusty.
+// Ten sam plik czyta Tools/Wyniki. Co jest w meczu, opisuje Scores.
 public sealed class Chronicle
 {
     // Tyle ostatnich meczów trzymamy. Plik skraca się dopiero, gdy urośnie dwa razy.
@@ -16,6 +16,45 @@ public sealed class Chronicle
     Battle done;
     Scores.Table table;
     public Scores.Table Table => table ??= Scores.Count(matches);
+
+    // ── Wspólna baza graczy, na później ─────────────────────────────────
+    // Kto dostarcza paczkę na serwer: dostaje JSON i w głównym wątku zgłasza, czy serwer ją przyjął. Null znaczy, że gra nic nie wysyła.
+    public static Action<string,Action<bool>> Courier;
+    const string OutboxKey="wyniki.wysylka.v1";
+    Outbox.State outbox;
+    bool sending;
+    Outbox.State Out
+    {
+        get
+        {
+            if(outbox!=null) return outbox;
+            // Uszkodzony zapis oznacza brak zgody.
+            try { outbox=sandbox ? null : JsonUtility.FromJson<Outbox.State>(PlayerPrefs.GetString(OutboxKey,"")); } catch(ArgumentException) { }
+            return outbox ??= new Outbox.State();
+        }
+    }
+    public bool Agreed => Out.agreed;
+    public int Waiting => Out.waiting.Count;
+    void StoreOutbox() { if(sandbox) return; PlayerPrefs.SetString(OutboxKey,JsonUtility.ToJson(Out)); PlayerPrefs.Save(); }
+    // Wywoła to dopiero ekran z pytaniem o zgodę, którego jeszcze nie ma.
+    public void Agree(bool yes) { if(yes) Outbox.Agree(Out); else Outbox.Withdraw(Out); StoreOutbox(); }
+    // Próba po każdym meczu i przy starcie gry. Nieudana paczka czeka na następną próbę.
+    public void Send()
+    {
+        if(Courier==null || sending || !Out.agreed) return;
+        var package=Outbox.Pack(Out,matches);
+        if(package==null) return;
+        sending=true;
+        Courier(JsonUtility.ToJson(package),taken=>
+        {
+            sending=false;
+            // Zgoda cofnięta w trakcie wysyłania wyczyściła już kolejkę.
+            if(!taken || Out.player!=package.player) return;
+            Outbox.Confirm(Out,package);
+            StoreOutbox();
+            Send();
+        });
+    }
 
     public Chronicle() => Read(Path.Combine(Application.persistentDataPath,"wyniki.jsonl"));
     public void Read(string file)
@@ -59,9 +98,11 @@ public sealed class Chronicle
         matches.Add(m);
         if(matches.Count>Keep) matches.RemoveAt(0);
         table=null;
-        if(sandbox) return;
+        if(Outbox.Add(Out,m)) StoreOutbox();
+        if(sandbox) { Send(); return; }
         // Nowa linia także z przodu: oddziela mecz od niedokończonej linii po nagłym wyłączeniu telefonu. Puste linie nic nie znaczą.
         try { File.AppendAllText(path,"\n"+JsonUtility.ToJson(m)+"\n"); }
         catch(Exception e) when(e is IOException || e is UnauthorizedAccessException) { Debug.LogWarning("Wyniki meczów: "+e.Message); }
+        Send();
     }
 }

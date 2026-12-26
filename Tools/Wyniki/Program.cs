@@ -1,6 +1,8 @@
 // Zestawienie wyników Last Stand: jak radzi sobie każda rasa na każdej mapie i komu przyda się pomoc w MapAids.cs.
-//   dotnet run -c Release --project Tools/Wyniki -- plik.jsonl [kolejne pliki] [wersja=0.12.0] [poziom=Medium]
+//   dotnet run -c Release --project Tools/Wyniki -- plik.jsonl [kolejne pliki] [wersja=0.12.0] [poziom=Medium] [limit=100]
 // Plik pochodzi z gry (przycisk „Kopiuj dane” w Wynikach) albo z symulatora (zapis=plik.jsonl).
+// Czyta też paczki od wielu graczy (Outbox.Package), po jednej w linii. Od jednego gracza liczy najwyżej limit ostatnich meczów,
+// żeby jeden zapalony gracz nie decydował o sile ras.
 // Mecze ludzi i mecze samych komputerów mają osobne tabele.
 using System;
 using System.Collections.Generic;
@@ -17,19 +19,30 @@ static class Program
         Console.OutputEncoding=System.Text.Encoding.UTF8;
         string Option(string name) => a.FirstOrDefault(x=>x.StartsWith(name+"="))?.Substring(name.Length+1);
         string version=Option("wersja"), level=Option("poziom");
-        var files=a.Where(x=>!x.StartsWith("wersja=") && !x.StartsWith("poziom=")).ToArray();
+        var files=a.Where(x=>!x.StartsWith("wersja=") && !x.StartsWith("poziom=") && !x.StartsWith("limit=")).ToArray();
         if(files.Length==0) { Console.WriteLine("Podaj plik z wynikami."); return 1; }
-        var all=new Dictionary<string,Scores.Match>();
+        int limit=int.Parse(Option("limit") ?? "100");
+        var all=new Dictionary<string,(string player,Scores.Match match)>();
         int bad=0;
         var options=new JsonSerializerOptions { IncludeFields=true };
         foreach(var line in files.SelectMany(File.ReadLines).Where(x=>x.Trim()!=""))
         {
             // Ten sam mecz w dwóch plikach liczy się raz.
-            try { var m=JsonSerializer.Deserialize<Scores.Match>(line,options); if(m.id==null || m.seats==null) bad++; else all[m.id]=m; }
-            catch(JsonException) { bad++; }
+            try
+            {
+                var p=JsonSerializer.Deserialize<Outbox.Package>(line,options);
+                bool single=p.matches==null;
+                foreach(var m in single ? new[]{ JsonSerializer.Deserialize<Scores.Match>(line,options) } : p.matches)
+                    if(!Scores.Sane(m) || !single && string.IsNullOrEmpty(p.player)) bad++; else all.TryAdd(m.id,(single ? "" : p.player,m));
+            }
+            catch(Exception e) when(e is JsonException || e is NullReferenceException) { bad++; }
         }
-        if(bad>0) Console.WriteLine($"Pominięte uszkodzone linie: {bad}");
-        var chosen=all.Values.Where(m=>(version==null || m.game==version) && (level==null || m.level==level)).ToList();
+        if(bad>0) Console.WriteLine($"Odrzucone błędne zapisy: {bad}");
+        var fitting=all.Values.Where(x=>{ var m=x.match; return (version==null || m.game==version) && (level==null || m.level==level); }).ToList();
+        var players=fitting.Where(x=>x.player!="").GroupBy(x=>x.player).ToList();
+        // Zapisy bez numeru gracza to plik z jednego telefonu albo z symulatora, więc limit ich nie dotyczy.
+        var chosen=fitting.Where(x=>x.player=="").Concat(players.SelectMany(g=>g.OrderByDescending(x=>x.match.time,StringComparer.Ordinal).Take(limit))).Select(x=>x.match).ToList();
+        if(players.Count>0) Console.WriteLine($"Gracze: {players.Count}. Pominięte mecze ponad limit {limit} na gracza: {fitting.Count-chosen.Count}."+(players.Count<20 ? " Za mało graczy, żeby na tej podstawie zmieniać rasy." : ""));
         bool Human(Scores.Match m) => m.seats.Any(s=>s.who==Scores.Human);
         Report("Mecze ludzi",chosen.Where(Human).ToList());
         Report("Mecze samych komputerów",chosen.Where(m=>!Human(m)).ToList());

@@ -29,7 +29,25 @@ public static class Scores
         // Fałsz, gdy gracz wyszedł przed końcem. Taki mecz zostaje w zapisie, ale nie liczy się do siły ras.
         public bool finished;
         public Seat[] seats;
+        public Match Copy() => (Match)MemberwiseClone();
     }
+    // Czy zapis ma sens. Dane od innych graczy trzeba sprawdzać, bo mogą być uszkodzone albo zmyślone.
+    // Zręcznego fałszerstwa to nie wykryje: pewny wynik da dopiero mecz rozegrany na serwerze.
+    public static bool Sane(Match m)
+    {
+        if(m==null || m.version!=1 || m.id==null || m.id.Length!=32 || m.seats==null || m.seats.Length!=4 || m.seconds<0 || m.seconds>7200) return false;
+        if(!Named(typeof(Land),m.map) || !Named(typeof(Level),m.level)) return false;
+        int first=0;
+        foreach(var s in m.seats)
+        {
+            if(s==null || !Named(typeof(Race),s.race) || s.who!=Human && s.who!=Computer) return false;
+            if(s.place<0 || s.place>4 || s.fell<0 || s.fell>m.seconds+1 || s.place==1 && s.castle<=0) return false;
+            if(!m.finished && s.place!=0) return false;
+            if(s.place==1) first++;
+        }
+        return first<=1;
+    }
+    static bool Named(Type kind,string name) => Array.IndexOf(Enum.GetNames(kind),name)>=0;
 
     // Ile zamków stało dłużej. Kto padł w tej samej chwili, dzieli miejsce. Przy kilku stojących zamkach ich kolejność jest nieznana.
     public static int Place(Battle b,int t)

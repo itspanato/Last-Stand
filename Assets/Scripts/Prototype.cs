@@ -77,6 +77,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         Tour=new Tour();
         Treasury=new Treasury(Tour.book);
         Chronicle=new Chronicle();
+        Chronicle.Send();
         // Zapis z wersji sprzed sklepu mógł wskazywać rasę, która jest teraz zablokowana.
         if(!Treasury.Owns(Race)) Race=Race.Humans;
         board=new Battlefield(true);

@@ -12,6 +12,36 @@ public static class ScoreChecks
         Record();
         Counting();
         Judging();
+        Sending();
+        Doubt();
+    }
+    static void Sending()
+    {
+        var s=new Outbox.State();
+        var list=new System.Collections.Generic.List<Scores.Match>();
+        Scores.Match New() { var m=Scores.Of(Four(),Scores.Game,"x",Noon,0); list.Add(m); return m; }
+        Need(!Outbox.Add(s,New()) && s.waiting.Count==0 && s.player=="" && Outbox.Pack(s,list)==null,"bez zgody nic nie czeka");
+        Outbox.Agree(s); string player=s.player; Outbox.Agree(s);
+        Need(player.Length==32 && s.player==player && Outbox.Pack(s,list)==null,"mecze sprzed zgody zostają na telefonie");
+        for(int i=0;i<Outbox.Batch+5;i++) Need(Outbox.Add(s,New()),"mecz po zgodzie czeka");
+        var p=Outbox.Pack(s,list);
+        Need(p.matches.Length==Outbox.Batch && p.player==player && p.matches[0].id==list[1].id && s.waiting.Count==Outbox.Batch+5,"paczka czeka na potwierdzenie");
+        Need(p.matches[0].time=="2026-12-26" && list[1].time.Length>10,"wysyłamy dzień bez godziny");
+        Outbox.Confirm(s,p); Need(s.waiting.Count==5 && Outbox.Pack(s,list).matches.Length==5,"reszta w kolejnej paczce");
+        list.RemoveRange(0,list.Count-2); Need(Outbox.Pack(s,list).matches.Length==2,"usunięte mecze nie blokują kolejki");
+        Outbox.Withdraw(s); Need(!s.agreed && s.player=="" && Outbox.Pack(s,list)==null,"cofnięcie zgody");
+        Outbox.Agree(s); Need(s.player!=player && s.waiting.Count==0,"nowa zgoda, nowy numer");
+    }
+    static void Doubt()
+    {
+        var b=Four(); b.hp[1]=b.hp[2]=b.hp[3]=0;
+        Scores.Match New() => Scores.Of(b,Scores.Game,"x",Noon,0);
+        Need(Scores.Sane(New()) && Scores.Sane(Scores.Of(Four(),Scores.Game,"x",Noon,0)),"prawdziwy mecz");
+        void Bad(string what,Action<Scores.Match> spoil) { var m=New(); spoil(m); Need(!Scores.Sane(m),what); }
+        Bad("obca rasa",m=>m.seats[1].race="Smoki"); Bad("numer zamiast rasy",m=>m.seats[1].race="1"); Bad("obca mapa",m=>m.map="");
+        Bad("dwóch zwycięzców",m=>{ m.seats[1].place=1; m.seats[1].castle=9; }); Bad("zwycięzca bez zamku",m=>m.seats[0].castle=0);
+        Bad("wynik przerwanego meczu",m=>m.finished=false); Bad("za długi mecz",m=>m.seconds=99999); Bad("bez numeru",m=>m.id=null);
+        Bad("brak strony",m=>m.seats=new Scores.Seat[3]); Need(!Scores.Sane(null),"nic");
     }
     static Battle Four(Land land=Land.Crossroads,Race mine=Race.Humans) =>
         new Battle(UnitStats.Defaults(),four:true,races:new[]{ mine,Race.Fungi,Race.Stones,Race.Undead },land:land);
