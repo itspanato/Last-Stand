@@ -44,7 +44,7 @@ public sealed class ShotRunner : MonoBehaviour
         if(only=="chwala") { yield return Glories(g); Application.Quit(); yield break; }
         if(Want("menu")) yield return Shot("01-menu",40);
         // -rasa grzyby robi te same zdjęcia drugą rasą.
-        var race=Arg("-rasa","ludzie") switch { "grzyby"=>Race.Fungi, "kamienie"=>Race.Stones, "demony"=>Race.Demons, "nieumarli"=>Race.Undead, _=>Race.Humans };
+        var race=Arg("-rasa","ludzie") switch { "grzyby"=>Race.Fungi, "kamienie"=>Race.Stones, "demony"=>Race.Demons, "nieumarli"=>Race.Undead, "bogoroby"=>Race.Makers, _=>Race.Humans };
         void New(Opening? rival,bool four) { g.Play(rival,four); g.Pick(race); }
         if(Want("zblizenia"))
         {

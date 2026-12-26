@@ -56,7 +56,7 @@ public sealed partial class BattleHud
     float W, H;
 
     // Szuflada z prawej: 0 zamknięta … 1 otwarta.
-    enum Page { None, Army, Units, Gate, Defence, Hero, Camps, Rival, Weapon }
+    enum Page { None, Army, Units, Gate, Defence, Hero, Camps, Rival, Weapon, Forge }
     Page page, shown;
     float slide;
     int unit=-1, rival=1;
@@ -193,6 +193,7 @@ public sealed partial class BattleHud
         if(b.land!=Land.Crossroads) { LandChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.portals[0]!=null) { PortalChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.bells[0]!=null) { BellChip(Skin.At(8,side,164,40)); side+=44; }
+        if(b.forges[0]!=null) { ForgeChip(Skin.At(8,side,164,43)); side+=47; }
         if(b.CanChooseSecond(0))
         {
             r=Skin.At(8,side,164,50);
@@ -290,7 +291,7 @@ public sealed partial class BattleHud
     void CastWard()
     {
         int wait=b.WardWait(0), foes=b.WardTargets(0);
-        if(b.Ward(0)) { Say($"{Mine.spell}! Trafia wrogów: {foes}",Skin.Mint); return; }
+        if(b.Ward(0)) { Say(b.Making(0)?foes>0?$"Iskra! Część gotowa, trafia wrogów: {foes}":"Iskra! Piorun ożywia prototyp":$"{Mine.spell}! Trafia wrogów: {foes}",Skin.Mint); return; }
         Say(wait>0?$"{Mine.spell} za {wait} s":"Brak wrogów przy zamku",Skin.Violet);
     }
     // Wybór perku zatrzymuje bitwę i oddaje tempo po zamknięciu.
@@ -329,10 +330,11 @@ public sealed partial class BattleHud
         var gate=b.portals[0];
         if(gate!=null && gate.Breaking) { Toast(mid,$"Demon zrywa pęta! Wyjdzie za {Mathf.Max(1,gate.Wait)} s",Skin.Red); return; }
         if(gate!=null && b.elapsed-gate.EscapeTime<4) { Toast(mid,$"Niespętany demon atakuje twoją bazę! Wypali się po {Battle.WildLife} s",Skin.Red); return; }
+        if(MakerNews(mid)) return;
         Doom doom=null;
         foreach(var d in b.dooms) if((d.target==0 || d.time>Battle.WeaponFlight-4) && (doom==null || d.target==0 && (doom.target!=0 || d.time<doom.time))) doom=d;
         if(doom!=null && doom.target==0 && (doom.time>Battle.WeaponFlight-4 || doom.time<4))
-        { Toast(mid,$"{Folk.Of(b,doom.team).weapon} uderzy w twój zamek za {Mathf.CeilToInt(doom.time)} s!",Skin.Red); return; }
+        { Toast(mid,b.Making(doom.team)?$"{Teams[doom.team]} budzą boga! Ruszy na ciebie za {Mathf.CeilToInt(doom.time)} s":$"{Folk.Of(b,doom.team).weapon} uderzy w twój zamek za {Mathf.CeilToInt(doom.time)} s!",Skin.Red); return; }
         if(b.Threat(0))
         {
             int l=b.Open?b.Danger(0):0;
@@ -351,7 +353,7 @@ public sealed partial class BattleHud
             return;
         }
         if(LandNews(mid)) return;
-        if(doom!=null && doom.target!=0) Toast(mid,doom.team==0?$"{Mine.weapon} leci w cel: {Teams[doom.target].ToLower()}":$"{Teams[doom.team]} strzelają z superbroni w cel: {Teams[doom.target].ToLower()}",Skin.Side(doom.team));
+        if(doom!=null && doom.target!=0) Toast(mid,b.Making(doom.team)?$"{(doom.team==0?"Twój bóg":Teams[doom.team]+": bóg")} rusza za {Mathf.CeilToInt(doom.time)} s, cel: {Teams[doom.target].ToLower()}":doom.team==0?$"{Mine.weapon} leci w cel: {Teams[doom.target].ToLower()}":$"{Teams[doom.team]} strzelają z superbroni w cel: {Teams[doom.target].ToLower()}",Skin.Side(doom.team));
         else if(b.elapsed-b.BeastTime<5) Toast(mid,"Prastary obudził się w środku mapy!",Skin.Gold);
         else if(b.elapsed-b.WinTime<4 && b.BeastWinner>0) Toast(mid,$"{Teams[b.BeastWinner]} pokonali Prastarego",Skin.Side(b.BeastWinner));
         else if(b.four && b.beast==null && b.PrizeTeam<0 && b.BeastWait>0 && b.BeastWait<=6) Toast(mid,$"Prastary zbudzi się w środku za {b.BeastWait} s",Skin.Gold);
@@ -383,7 +385,9 @@ public sealed partial class BattleHud
             bool mine=b.lane==l, stands=b.gateHp[b.Slot(0,l)]>0;
             if(Skin.Tap(r,out bool down))
             {
-                if(mine || page==Page.Gate) { if(mine && page==Page.Gate) Close(); else { b.lane=l; Open(Page.Gate); game.Front(l); } }
+                if(Sending && b.Shops(0)==1 && b.CanLaunch(0,l)) { b.lane=l; SendTo(l); }
+                else if(Sending && b.Shops(0)>1) b.lane=l;
+                else if(mine || page==Page.Gate) { if(mine && page==Page.Gate) Close(); else { b.lane=l; Open(Page.Gate); game.Front(l); } }
                 else b.lane=l;
                 b.selected=null;
                 mine=b.lane==l;

@@ -129,7 +129,7 @@ public sealed class Sound : MonoBehaviour
         if(theme==race) return;
         theme=race;
         deck=1-deck;
-        decks[deck].Load(Folder+"Muzyka/muzyka-"+race switch { Race.Fungi=>"grzyby", Race.Stones=>"kamienie", Race.Demons=>"demony", Race.Undead=>"nieumarli", _=>"ludzie" });
+        decks[deck].Load(Folder+"Muzyka/muzyka-"+race switch { Race.Fungi=>"grzyby", Race.Stones=>"kamienie", Race.Demons=>"demony", Race.Undead=>"nieumarli", Race.Makers=>"bogoroby", _=>"ludzie" });
     }
 
     void LateUpdate()

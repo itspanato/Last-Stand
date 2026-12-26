@@ -5,8 +5,8 @@ using UnityEngine;
 public sealed class Homelands
 {
     const int Width=(int)GameArt.Width*2, Height=(int)GameArt.Depth*2;
-    // Cztery pierwsze rasy mieszczą się w kanałach RGBA, piąta ma osobną maskę.
-    readonly Texture2D mask, fifth;
+    // Cztery pierwsze rasy mieszczą się w kanałach RGBA, piąta i szósta dzielą drugą maskę.
+    readonly Texture2D mask, rest;
     readonly bool four, tight;
     public readonly MaterialPropertyBlock ground=new MaterialPropertyBlock();
 
@@ -67,18 +67,18 @@ public sealed class Homelands
         mask=new Texture2D(Width,Height,TextureFormat.RGBA32,false,true) {
             name="Krainy",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear,hideFlags=HideFlags.DontSave
         };
-        fifth=new Texture2D(Width,Height,TextureFormat.R8,false,true) {
-            name="Kraina piąta",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear,hideFlags=HideFlags.DontSave
+        rest=new Texture2D(Width,Height,TextureFormat.RG16,false,true) {
+            name="Krainy piąta i szósta",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear,hideFlags=HideFlags.DontSave
         };
         ground.SetFloat("_TerrainOn",1);
-        ground.SetTexture("_Realm5",fifth);
+        ground.SetTexture("_Realm5",rest);
         ground.SetTexture("_Realms",mask);
         ground.SetTexture("_Grain",Resources.Load<Texture2D>("LandGrain"));
     }
 
     public void Release()
     {
-        foreach(var t in new[]{mask,fifth})
+        foreach(var t in new[]{mask,rest})
             if(Application.isPlaying) Object.Destroy(t);
             else Object.DestroyImmediate(t);
     }
@@ -87,7 +87,7 @@ public sealed class Homelands
     public void Paint(Race[] races)
     {
         var pixels=mask.GetRawTextureData<Color32>();
-        var last=fifth.GetRawTextureData<byte>();
+        var last=rest.GetRawTextureData<byte>();
         for(int j=0;j<Height;j++)
         for(int i=0;i<Width;i++)
         {
@@ -97,15 +97,15 @@ public sealed class Homelands
             byte weight=(byte)Mathf.RoundToInt(255*zone.weight);
             if(race<4) pixel[race]=weight;
             pixels[i+j*Width]=pixel;
-            last[i+j*Width]=race==4?weight:(byte)0;
+            for(int k=0;k<2;k++) last[2*(i+j*Width)+k]=race==4+k?weight:(byte)0;
         }
-        mask.Apply(false); fifth.Apply(false);
+        mask.Apply(false); rest.Apply(false);
     }
     // Siła krainy danej rasy w punkcie mapy, odczytana z tych samych masek co w shaderze.
     public float Weight(Race race,float x,float z)
     {
         float u=.5f+x/GameArt.Width, v=.5f+z/GameArt.Depth;
-        return (int)race<4 ? mask.GetPixelBilinear(u,v)[(int)race] : fifth.GetPixelBilinear(u,v).r;
+        return (int)race<4 ? mask.GetPixelBilinear(u,v)[(int)race] : rest.GetPixelBilinear(u,v)[(int)race-4];
     }
 
     // Postrzępiona granica lasu. Dąb pozostaje w miejscu dębu także po
@@ -122,12 +122,13 @@ public sealed class Homelands
             {
                 case "Drzewo-A": case "Drzewo-B": case "Drzewo-Jesien":
                 case "Swierk-A": case "Swierk-B": case "Swierk-Maly":
-                    if(race==Race.Undead) tint=(int)race+.55f*zone.weight;
+                    if(race==Race.Undead || race==Race.Makers) tint=(int)race+.55f*zone.weight;
                     return Grove.Tree(art,race,name);
                 case "Krzak": case "Krzak-Kwiaty":
                     if(race==Race.Demons) model=art[sample<.58f?"Pniak":"Skala-B"];
                     if(race==Race.Stones) model=art["Skala-C"];
                     if(race==Race.Undead) model=art[sample<.5f?"Pniak":"Skala-C"];
+                    if(race==Race.Makers && sample<.6f) model=art["Pniak"];
                     break;
                 case "Kwiaty": case "Grzyby":
                     if(race==Race.Fungi) return art["Grzyby"];

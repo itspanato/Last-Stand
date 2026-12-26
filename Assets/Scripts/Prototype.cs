@@ -343,6 +343,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     void Pick(Vector2 p)
     {
         // Najpierw żołnierz dokładnie pod palcem, potem budynek, na końcu żołnierz w pobliżu.
+        if(hud.Sending && hud.SendAlong(Ground(p))) return;
         float reach=Screen.height*.05f;
         Fighter nearest=null;
         foreach(var f in sim.units)
@@ -357,11 +358,14 @@ public sealed class Prototype : MonoBehaviour, IGame
                 if(sim.hp[t]>0 && Near2(new Vector3(sim.HomeX(t),1.6f,sim.HomeZ(t)),p,ref size)) pick=10+t;
             if(sim.four) for(int i=0;i<4;i++)
                 if(Near2(new Vector3(sim.camps[i].TentX,.8f,sim.camps[i].TentZ),p,ref size)) pick=20;
+            if(sim.forges[0]!=null && sim.hp[0]>0) for(int i=0;i<sim.Shops(0);i++)
+                if(Near2(new Vector3(sim.IdolX(0,i),1.1f,sim.IdolZ(0,i)),p,ref size)) pick=30+i;
             if(pick>=0)
             {
                 sim.selected=null;
                 if(pick<10) { sim.lane=pick; hud.OpenGate(); }
                 else if(pick==10) hud.OpenCastle();
+                else if(pick>=30) hud.OpenForge(pick-30);
                 else if(pick<20) hud.OpenRival(pick-10);
                 else hud.OpenCamps();
                 return;

@@ -347,6 +347,45 @@ def defeat(s):
     return tail(lay(5.4, *parts, (2.55, bell(midi_hz("A3"), 3, .7, s), .3)), 2.6, .55, bright=3500)
 
 
+# ── Bogoroby: nity, blacha, dzwonki i piorun ─────────────────────────────
+def cast_rivet(s):
+    # Nitownica: krótki syk pary i metaliczny strzał.
+    return tail(lay(.34, (0, sweep(noise(.1, s), lambda u: 4200 - 2600 * u, .7) * decay(secs(.1), .1, .003), .6), (.004, wood(260 + 60 * rng(s).random(), .06, s), .8), (.012, metal(2300 + 500 * rng(s).random(), .16, s, 9, 2.), .35)), .3, .15)
+
+
+def hit_rivet(s):
+    return tail(lay(.42, (0, metal(1500 + 500 * rng(s).random(), .22, s, 11, 2.4), .7), (0, drum(150, .1, 1.6, .5, seed=s), .6), (.03, metal(3200, .12, s + 1, 8, 1.6), .2)), .35, .18)
+
+
+def ward_makers(s):
+    # Iskra: trzask pioruna, elektryczny bzyk i dzwon, który od niego zadzwonił.
+    n = secs(1.1)
+    u = np.arange(n) / n
+    buzz = np.tanh(4 * np.sin(TAU * np.cumsum(96 + 40 * np.sin(TAU * 11 * u)) / SR)) * (rng(s).random(n // 400 + 1).repeat(400)[:n] > .35) * decay(n, .7, .004)
+    crack = np.tanh(5 * sweep(noise(.9, s), lambda v: 5200 * (1 - v) ** 3 + 200, 1.3) * decay(secs(.9), .5, .002))
+    return tail(lay(2.8, (0, crack, 1.), (.02, low(noise(1.8, s + 1), 140) * decay(secs(1.8), 1.8, .02), 3.), (.05, high(buzz, 700), .16), (.16, crack[: secs(.4)], .5), (.09, bell(midi_hz("D4"), 2.4, .9, s), .4), (.12, bell(midi_hz("A4"), 1.8, .9, s + 1), .2)), 1.7, .45)
+
+
+def part_done(s):
+    # Trzy uderzenia młotem i dzwonek: część na miejscu.
+    return tail(lay(1.1, *[(.12 * i, metal(1250 + 90 * i, .2, s + i, 12, 2.4), .5) for i in range(3)], *[(.12 * i, wood(300, .07, s + i), .6) for i in range(3)], (.4, bell(midi_hz("D6"), .9, .8, s), .35), (.46, bell(midi_hz("F#6"), .8, .8, s + 1), .22)), .9, .3)
+
+
+def idol_down(s):
+    # Prototyp się rozpada: deski, blacha i toczące się dzwonki.
+    g = rng(s)
+    parts = [(1.1 * g.random() ** 1.4, wood(150 + 330 * g.random(), .12, s + i), .5) for i in range(14)]
+    parts += [(.1 + 1.2 * g.random(), metal(900 + 1700 * g.random(), .3, s + i, 10, 2.2), .22) for i in range(8)]
+    parts += [(.35 + .24 * i, bell(midi_hz(n), .9, .8, s + i), .22) for i, n in enumerate(["A5", "F#5", "D5", "B4"])]
+    return tail(lay(2.2, (0, drum(58, .7, 2.1, 1.1, seed=s), 1.2), *parts), 1.1, .35)
+
+
+def god_rises(s):
+    # Dzień Stworzenia: skrzypiące drewno, dwa wielkie kroki i chór dzwonów.
+    creak = np.tanh(3 * glide(1.1, lambda u: 90 + 60 * u + 16 * np.sin(TAU * 13 * u))) * np.hanning(secs(1.1))
+    return tail(lay(4.2, (0, creak, .3), (.9, drum(40, 1.3, 2.4, 1.3, seed=s), 1.5), (1.7, drum(38, 1.4, 2.4, 1.3, seed=s + 1), 1.6), *[(.9 + .16 * i, bell(midi_hz(n), 2.8, .85, s + i), .3) for i, n in enumerate(["D3", "A3", "D4", "F#4", "A4"])], (.9, choir(midi_hz("D3"), 2.2, "a", 6, .3, 1., s), .4), (.9, choir(midi_hz("A3"), 2.2, "a", 6, .3, 1., s + 1), .3)), 2.4, .5)
+
+
 # nazwa: (funkcja, liczba wariantów, głośność LUFS)
 RECIPES = {
     "klik": (click, 1, -24), "panel": (panel, 1, -26), "zakup": (buy, 1, -21), "brak": (deny, 1, -23), "perk": (perk, 1, -19), "zloto": (coin, 1, -20),
@@ -361,6 +400,8 @@ RECIPES = {
     "przyplyw": (tide, 1, -21), "lawina": (slide, 1, -15), "ostrzezenie": (warn, 1, -21), "alarm": (alarm, 1, -20),
     "bohater": (hero, 1, -18), "bohater-pada": (hero_down, 1, -19), "oboz": (camp, 1, -20), "oboz-stracony": (camp_lost, 1, -21), "fala": (wave, 1, -25),
     "zwyciestwo": (victory, 1, -15), "porazka": (defeat, 1, -17),
+    "czar-bogoroby": (cast_rivet, 2, -26), "traf-bogoroby": (hit_rivet, 2, -25), "zaklecie-bogoroby": (ward_makers, 1, -16),
+    "czesc": (part_done, 1, -21), "prototyp-pada": (idol_down, 1, -17), "bog": (god_rises, 1, -15),
 }
 
 

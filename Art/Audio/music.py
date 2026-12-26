@@ -348,7 +348,63 @@ def undead(battle):
     return s.finish(-19 if not battle else -17, 2.7, .6, 4200)
 
 
-SONGS = {"ludzie": humans, "grzyby": fungi, "kamienie": stones, "demony": demons, "nieumarli": undead}
+# ── Bogoroby: marsz warsztatu, tykające młotki, piszczałki i dzwony ──────
+def makers(battle):
+    A = "D D G D C G A D".split()
+    B = "Bm F#m G D Em Bm C A".split()
+    a = line("D5:1 F#5:.5 G5:.5 A5:1 F#5:1 | D5:1 E5:.5 F#5:.5 D5:2 | B4:1 D5:.5 E5:.5 G5:1 B4:1 | A4:3 r:1 | C5:1 E5:1 G5:1.5 E5:.5 | D5:1 B4:1 G4:1 B4:1 | C#5:1 E5:1 A4:1 C#5:1 | D5:3 r:1")
+    b = line("F#5:2 D5:1 B4:1 | C#5:2 A4:1 F#4:1 | B4:1 D5:1 G5:2 | F#5:3 E5:1 | G5:1 E5:1 B4:2 | D5:1 F#5:1 B4:2 | C5:1 E5:1 G5:1 E5:1 | C#5:2 E5:2")
+    s = Song("bogoroby", 114, 4, 48, .06)
+    for k, (harm, tune) in enumerate([(A, a), (A, a), (B, b), (A, a), (B, b), (A, a)]):
+        for i, ch in enumerate(harm):
+            at = 4 * (8 * k + i)
+            root = bass(ch, 38)
+            t4 = tones(ch, 57, 4)
+            if not battle:
+                # Bas i akord na przemian, jak miech i tłok.
+                for j in (0, 2):
+                    s.play("low", at + j, root + (7 if j else 0), 1, .42, -.1, .25)
+                    s.hit("wood", at + j, .12, 420, 0, -.35, .4)
+                    for q in t4[:3]:
+                        s.play("pizz", at + j + 1, q, .5, .15, .25, .35)
+                    s.hit("wood", at + j + 1, .09, 760, 0, .35, .4)
+                for j in (.5, 1.5, 2.5, 3.5):
+                    s.hit("wood", at + j, .035, 1700, 0, .5, .5)
+                if i % 2:
+                    s.hit("anvil", at + 3, .05, 1900, .5, .45, .7); s.hit("anvil", at + 3.5, .03, 2300, .4, -.45, .7)
+                if k:
+                    for q in t4[:2]:
+                        s.play("reed", at, q, 3.6, .035, -.3, .6)
+                if i in (0, 4):
+                    s.play("bell", at, 62, 4, .1, .1, .8)
+            else:
+                for j, v, f in ((0, .85, 50), (1.5, .35, 66), (2, .65, 50), (3, .4, 66), (3.5, .3, 72)):
+                    s.hit("taiko", at + j, v, f, .7 if f == 50 else .45, 0, .25)
+                s.hit("snare", at + 1, .18, .18); s.hit("snare", at + 3, .2, .18)
+                for j, f in ((0, 1300), (1, 1750), (2, 1300), (2.5, 2100), (3, 1750)):
+                    s.hit("anvil", at + j, .09, f, .4, -.4 if f == 1300 else .4, .35)
+                for j in range(8):
+                    s.play("shortlow", at + j / 2, root + (0, 0, 7, 0, 12, 0, 7, 0)[j], .5, .3 if j % 4 == 0 else .18, -.25, .2)
+                    s.play("short", at + j / 2, t4[(0, 1, 2, 1, 3, 2, 1, 2)[j]] + 12, .5, .12, .35, .3)
+                for q in t4[:3]:
+                    s.play("stab", at + 1, q, .4, .07, .15, .4); s.play("stab", at + 3, q, .4, .07, .15, .4)
+                if i % 4 == 0:
+                    s.play("bell", at, 50, 4, .2, 0, .6)
+                if i == 0:
+                    s.hit("cymbal", at, .16, far=.6)
+        if not battle:
+            s.tune("reed" if k % 2 == 0 else "glass", 8 * k, tune, .13 if k % 2 == 0 else .19, .1, .5)
+            if k in (3, 5):
+                s.tune("marimba", 8 * k, tune, .13, -.25, .4, -12)
+        else:
+            s.tune("horn" if k % 2 == 0 else "brass", 8 * k, tune, .16, .1, .45, -12)
+            if k >= 2:
+                s.tune("ah", 8 * k, tune, .1, -.1, .6, -12)
+            s.tune("glass", 8 * k, tune, .08, .3, .5, 12)
+    return s.finish(-19 if not battle else -17, 1.9, .5, 5000)
+
+
+SONGS = {"ludzie": humans, "grzyby": fungi, "kamienie": stones, "demony": demons, "nieumarli": undead, "bogoroby": makers}
 
 
 def render(job):

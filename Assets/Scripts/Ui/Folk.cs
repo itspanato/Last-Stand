@@ -18,8 +18,9 @@ public sealed class Folk
         "Opienka","Kurka","Huba","Muchomor","Kania","Borowik","Purchawka","Pniak-Wojak","Smardz","Sromotnik","Grzybek",
         "Okruch","Miotacz","Glaz","Runiarz","Kometa","Serce-Kregu","Magnetyt","Dolmen","Rezonator","Gasiciel",
         "Chochlik","Podpalacz","Rogacz","Czarnoksieznik","Gargulec","Azar","Nerga","Przywolywacz","Demon-Portalu","Prastary",
-        "Ghul","Kosciany-Lucznik","Plugawiec","Nekromanta","Zjawa","Dzwonnik","Wieczny-Straznik","Lisz","Kosciotrup","Kosciany-Olbrzym" };
-    public static Folk Of(Race race) => race==Race.Undead ? Undead : race==Race.Demons ? Demons : race==Race.Stones ? Stones : race==Race.Fungi ? Fungi : Humans;
+        "Ghul","Kosciany-Lucznik","Plugawiec","Nekromanta","Zjawa","Dzwonnik","Wieczny-Straznik","Lisz","Kosciotrup","Kosciany-Olbrzym",
+        "Pomagier","Nitownik","Kociol","Kaznodzieja","Aniol","Matka-Nit","Fanatyk","Prototyp" };
+    public static Folk Of(Race race) => race==Race.Makers ? Makers : race==Race.Undead ? Undead : race==Race.Demons ? Demons : race==Race.Stones ? Stones : race==Race.Fungi ? Fungi : Humans;
     public static Folk Of(Battle b,int team) => Of(b.races[team]);
     public static string PerkName(Perk perk) => perk==Perk.None ? "—" : Of(Races.Of(perk)).perks[(int)Races.Slot(perk)-1];
 
@@ -34,6 +35,7 @@ public sealed class Folk
         // Perki demonów zmieniają sposób gry. Jednostkę podmienia tylko Przywoływacz.
         if(Races.Of(perk)==Race.Demons) return perk==Perk.Summoner && kind==3 ? 1 : 0;
         if(Races.Of(perk)==Race.Undead) return perk==Perk.Wardens && kind==0 ? 1 : perk==Perk.Liches && kind==3 ? 2 : 0;
+        if(Races.Of(perk)==Race.Makers) return perk==Perk.Fanatics && kind==0 ? 1 : 0;
         var slot=Races.Slot(perk);
         return slot==Perk.Halberds && kind==0 ? 1 : slot==Perk.Order && kind==2 ? 2 : slot==Perk.Crossbows && kind==1 ? 3 : slot==Perk.Priests && kind==3 ? 4 : 0;
     }
@@ -58,6 +60,12 @@ public sealed class Folk
             case Upgrade.Melee: return ("Wrecz","Kości","+2–4 ataku, bez nekromantów");
             case Upgrade.Raise: return ("Nekromancja","Nekromancja",$"Podniesieni +10%, {(perk.Has(Perk.Liches)?"lisze":"magowie")} +4 ataku");
             case Upgrade.Bell: return ("Dzwon","Dzwon",$"Bije co {Battle.BellStep} s częściej"+(perk.Has(Perk.Knell)?$", +{Battle.KnellStep} obrażeń":""));
+        }
+        if(this==Makers) switch(item)
+        {
+            case Upgrade.Melee: return ("Wrecz","Narzędzia","+2–3 ataku, bez kaznodziejów");
+            case Upgrade.Idol: return ("Prototyp-0","Prototyp",$"+{Battle.IdolStep}% HP i siły prototypu");
+            case Upgrade.Magic: return ("Magia","Plany","+4 ataku i tarczy kaznodziejów");
         }
         switch(item)
         {
@@ -216,5 +224,32 @@ public sealed class Folk
             {"Echo opoki","Niesie o 1 warstwę pancerza więcej"}, {"Taran","Podwójne obrażenia budynkom"},
             {"Pieśń życia","O 1 warstwę leczenia więcej i szersza aura"}, {"Mróz","Trafieni idą o 40% wolniej przez 2 s"},
             {"Deszcz skał","Rani wszystkich wokół celu"}, {"Żelazny rdzeń","+40% HP"} }
+    };
+    static readonly Folk Makers=new Folk {
+        name="Bogoroby", motto="Żaden bóg nie chciał ich wysłuchać, więc budują sobie własnego. Każda porażka czegoś ich uczy.", castle="Zamek-Bogoroby-", barracks="Koszary-Bogoroby-",
+        hero="Matka Nit", heroFace="Matka-Nit", finished="Ukończone: cała armia +4% ataku",
+        heroTip="Naprawia prototyp na swojej drodze. Gdy padnie blisko niej, następny zaczyna z jedną gotową częścią.",
+        phases=new[]{ "początek","koniec","środek","początek","koniec","środek" },
+        army=new[]{ "Pomagierzy","Nitownicy","Kroczące Kotły","Kaznodzieje Planów","Blaszane Anioły","Fanatycy" },
+        faces=new[]{ "Pomagier","Nitownik","Kociol","Kaznodzieja","Aniol","Fanatyk" },
+        join=new[]{ "kroczący kocioł","kaznodzieja planów","latający anioł" },
+        reinforcements=new[]{ "Dołącza kocioł","Dołącza kaznodzieja","Dołącza anioł","Dołącza drugi kocioł","Dołącza drugi kaznodzieja" },
+        perks=new[]{ "Trzy bożki","Skradziona boskość","Jeszcze drga","Fanatycy","Łupy na ołtarz","Królik doświadczalny" },
+        perkFaces=new[]{ "Prototyp-0","Prastary-4","Kociol-0","Fanatyk-0","Ruiny-Koszary-Bogoroby","Prototyp-Nogi-0" },
+        effects=new[]{
+            "Każde koszary budują własnego, słabszego bożka na swoją drogę. Gdy ma choć jedną część, fala z tych koszar jest o połowę mniejsza.",
+            $"Prototyp, który dobije Prastarego, zabiera mu mackę. Odtąd każdy co {Battle.PullPeriod} s przyciąga wrogów. W pojedynku wystarczy bohater wroga.",
+            $"Pokonany prototyp czołga się jeszcze {Battle.CrawlTime} s, nic go nie zatrzyma, a na końcu wybucha.",
+            $"Fanatycy zamiast pomagierów. Przykuci do prototypu biorą na siebie {Battle.FanaticShare}% zadanych mu obrażeń.",
+            "Każdy zburzony budynek wroga od razu daje prototypowi jedną część. Gdy brak miejsca, naprawia ten w polu.",
+            "Nogi powstają 2× szybciej, ale prototyp z nogami sam rusza i pędzi w największy tłum." },
+        key="Bogoroby", spell="Iskra", spellTip="Piorun od razu kończy budowaną część, naprawia prototyp w polu i razi wrogów wokół zamku.",
+        weapon="Dzień Stworzenia", weaponTip="Twój zamek w tym czasie się nie broni.",
+        skills=new[,]{
+            {"Skrzynka narzędzi","Naprawiają prototyp 2× szybciej, +15% HP"}, {"Pobór","+1 pomagier w każdej fali"},
+            {"Długie nity","Unieruchamia co drugi strzał, nie co trzeci"}, {"Ciężki młot","+5 obrażeń"},
+            {"Zawór bezpieczeństwa","Wybuch pary 2× silniejszy i szerszy"}, {"Podwójna blacha","+35% HP"},
+            {"Długie kazanie","Tarcza mocniejsza o 60%"}, {"Drobny druk","Trafieni biją o 25% słabiej przez 3 s"},
+            {"Większe bomby","Bomba rani szerzej wokół celu"}, {"Kamikadze z przypadku","Spadając, rani 2× mocniej"} }
     };
 }

@@ -53,7 +53,7 @@ public sealed partial class BattleHud
     }
 
     public static Rect LevelTab(int i) => Skin.At(Mathf.Max(24,Skin.W*.06f)+(i==0?76:182),148,i==0?102:148,42);
-    public static Rect RaceTab(int i) => Skin.At((Skin.W-836)/2+154+i*111,5,108,46);
+    public static Rect RaceTab(int i) => Skin.At((Skin.W-836)/2+154+i*(560f/Races.Count),5,560f/Races.Count-3,46);
     void ChoosePerk(bool again=false)
     {
         Dim(.55f);
@@ -67,8 +67,8 @@ public sealed partial class BattleHud
             bool on=b.races[0]==race, mine=Vault.Owns(race);
             // Zablokowana rasa prowadzi do sklepu.
             if(Skin.Key(tab,on?Skin.Green:mine?Skin.Sand:Skin.Grey,out var face) && !on) { if(mine) game.Pick(race); else OpenShop(); return; }
-            Skin.Icon(Skin.In(face,2,4,33,33),mine?Folk.Of(race).heroFace+"-0":"Klodka");
-            Skin.Text(Skin.In(face,36,0,68,42),Folk.Of(race).name,13,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft,true);
+            Skin.Icon(Skin.In(face,1,6,29,29),mine?Folk.Of(race).heroFace+"-0":"Klodka");
+            Skin.Text(Skin.In(face,31,0,58,42),Folk.Of(race).name,11.5f,on?Skin.White:Skin.Ink,TextAnchor.MiddleLeft,true);
         }
         if(!again && T.mission!=null) Skin.Bold(Skin.At(x+170,4,520,46),T.mission.name,22,Skin.White);
         var folk=Mine;

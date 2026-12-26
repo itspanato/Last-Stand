@@ -10,7 +10,7 @@ public sealed class BattleEar
     Battle b;
     HashSet<Impact> impacts=new HashSet<Impact>(), nextImpacts=new HashSet<Impact>();
     HashSet<Shot> shots=new HashSet<Shot>(), nextShots=new HashSet<Shot>();
-    readonly int[] hp=new int[4], wards=new int[4], fired=new int[4], tolls=new int[4], summoned=new int[4], owners=new int[4];
+    readonly int[] hp=new int[4], wards=new int[4], fired=new int[4], tolls=new int[4], built=new int[4], lost=new int[4], gods=new int[4], summoned=new int[4], owners=new int[4];
     readonly int[] gates=new int[12];
     readonly bool[] heroes=new bool[2];
     int casts, wealth, wave, line, prize, tideWait, slideWait, stormWait, lavaWait, lavaRoads, miner, aimed;
@@ -22,7 +22,7 @@ public sealed class BattleEar
 
     public BattleEar(Sound sound) => this.sound=sound;
 
-    static readonly string[] Names={ "ludzie","grzyby","kamienie","demony","nieumarli" };
+    static readonly string[] Names={ "ludzie","grzyby","kamienie","demony","nieumarli","bogoroby" };
     static string Of(Race r) => Names[(int)r];
 
     public void Listen()
@@ -52,6 +52,7 @@ public sealed class BattleEar
             hp[t]=b.hp[t]; wards[t]=b.wards[t]; fired[t]=b.fired[t];
             tolls[t]=b.bells[t]?.Tolls ?? 0;
             summoned[t]=b.portals[t]?.Summoned ?? 0;
+            built[t]=Built(t); lost[t]=b.forges[t]?.Lost ?? 0; gods[t]=b.Unguarded(t) ? 1 : 0;
             owners[t]=b.four ? b.camps[t].Owner : -1;
         }
         for(int i=0;i<12;i++) gates[i]=b.gateHp[i];
@@ -159,6 +160,14 @@ public sealed class BattleEar
                 if(b.portals[t].Summoned>summoned[t]) At("portal",b.PortalX(t),b.PortalZ(t),.8f,3,.5f,0,t==0 ? .4f : 0);
                 summoned[t]=b.portals[t].Summoned;
             }
+            if(b.forges[t]!=null)
+            {
+                int now_=Built(t), god=b.Unguarded(t) ? 1 : 0;
+                if(now_>built[t]) At("czesc",b.IdolX(t),b.IdolZ(t),.8f,2,.4f,.04f,t==0 ? .4f : 0);
+                if(b.forges[t].Lost>lost[t]) At("prototyp-pada",b.IdolX(t),b.IdolZ(t),.9f,3,.5f,0,t==0 ? .55f : .1f);
+                if(god>gods[t]) { sound.Duck(.35f,3); At("bog",x,z,1,5,1,0,.6f); }
+                built[t]=now_; lost[t]=b.forges[t].Lost; gods[t]=god;
+            }
             for(int l=0;l<b.Lanes;l++)
             {
                 int i=b.Slot(t,l);
@@ -182,6 +191,15 @@ public sealed class BattleEar
         tide=b.TideLevel;
         if(b.SlideTime!=slideTime) sound.Play("lawina",.9f,0,4,3);
         slideTime=b.SlideTime;
+    }
+    // Wszystkie części, które strona kiedykolwiek przykręciła.
+    int Built(int t)
+    {
+        var f=b.forges[t];
+        if(f==null) return 0;
+        int n=f.Sent;
+        foreach(var w in f.shops) n+=w.Count;
+        return n;
     }
     static bool Crossed(int before,int now,int limit) => before>limit && now>0 && now<=limit;
     int Aimed() { int n=0; foreach(var d in b.dooms) if(d.target==0 && d.team!=0) n++; return n; }

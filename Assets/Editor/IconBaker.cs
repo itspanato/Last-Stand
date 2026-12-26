@@ -16,8 +16,11 @@ public static class IconBaker
         foreach(var m in art.models)
         {
             if(m.name.StartsWith("Ikona-")) Shoot(m,m.name.Substring(6),0,0,0,0);
+            else if(m.name=="Prototyp-Woz") continue;
+            // Same części prototypu to ikony przycisków, zawsze w barwie gracza.
+            else if(m.name.StartsWith("Prototyp-")) Shoot(m,m.name+"-0",0,14,24,24);
             else if(m.frames>0) for(int t=0;t<(m.name=="Prastary"?5:4);t++) Shoot(m,m.name+"-"+t,t,14,m.name=="Gryf"?0:24,24);
-            else if(m.name.StartsWith("Zamek") || m.name.StartsWith("Koszary") || m.name=="Oboz" || m.name=="Wieza" || m.name=="Wieza-Krag") for(int t=0;t<5;t++) Shoot(m,m.name+"-"+t,t,34,0,0);
+            else if(m.name.StartsWith("Zamek") || m.name.StartsWith("Koszary") || m.name=="Oboz" || m.name=="Wieza" || m.name=="Wieza-Krag" || m.name=="Wieza-Bogoroby") for(int t=0;t<5;t++) Shoot(m,m.name+"-"+t,t,34,0,0);
             else if(m.name=="Portal-Demony") Shoot(m,"Portal",0,20,0,0);
             else if(m.name=="Zarodnik") Shoot(m,"Zarodnik-0",0,30,20,0);
             else if(m.name=="Grzybnia") Shoot(m,m.name,4,75,0,0);
@@ -61,6 +64,18 @@ public static class IconBaker
             h.AddComponent<MeshFilter>().sharedMesh=heart.mesh;
             var q=h.AddComponent<MeshRenderer>(); q.sharedMaterial=heart.material; q.SetPropertyBlock(p);
         }
+        // Tak samo głowa zamku Bogorobów oraz części prototypu.
+        void Join(string part,Vector3 at)
+        {
+            var add=GameArt.Load()[part];
+            var h=new GameObject(part);
+            h.transform.SetParent(o.transform);
+            h.transform.localPosition=at; h.transform.localRotation=Quaternion.identity;
+            h.AddComponent<MeshFilter>().sharedMesh=add.mesh;
+            var q=h.AddComponent<MeshRenderer>(); q.sharedMaterial=add.material; q.SetPropertyBlock(p);
+        }
+        if(m.name=="Zamek-Bogoroby-IV") Join("Glowa-Bogoroby",new Vector3(0,3.1f,.42f));
+        if(m.name=="Prototyp") foreach(var part in new[]{ "Prototyp-Woz","Prototyp-Rece","Prototyp-Piec","Prototyp-Glowa" }) Join(part,Vector3.zero);
         var cam=new GameObject("Kamera").AddComponent<Camera>();
         cam.orthographic=true; cam.nearClipPlane=.1f; cam.farClipPlane=60;
         cam.transform.rotation=Quaternion.Euler(pitch,0,0);

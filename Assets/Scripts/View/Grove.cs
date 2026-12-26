@@ -23,6 +23,7 @@ public static class Grove
             case Race.Fungi: shape.Colony(variant); break;
             case Race.Stones: shape.Tor(variant); break;
             case Race.Undead: if(variant<3) shape.Willow(variant); else shape.Spire(variant); break;
+            case Race.Makers: if(variant<3) shape.Pollard(variant); else shape.Mast(variant); break;
             default: return source;
         }
         string name=originalName+"-"+race;
@@ -35,7 +36,7 @@ public static class Grove
     // indeksy przy dodawaniu kolorów. Zero jest zastrzeżone dla barwy strony.
     const int Dark=5, Coral=9, Ochre=20, Violet=32, Flame=46, Char=50, Granite=51, Pine=53,
         Root=58, Stem=59, Venom=61, Cream=62, Gill=63, Basalt=65, Rune=66, Slate=67,
-        Bark=60, Ashen=38, Tomb=77, TombDark=78;
+        Bark=60, Ashen=38, Tomb=77, TombDark=78, Plank=7, Timber=16, Gilt=10, Moss=21;
     static readonly Vector3 Up=Vector3.up;
     static Vector3 Radial(float a) => new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
 
@@ -225,6 +226,62 @@ public static class Grove
                 at-side*(w*s)-front*(d*s)+Up*y, at+side*(w*s)-front*(d*s)+Up*y };
             var top=Edge(h,.86f);
             Band(Edge(0,1),top,color); Tip(top,at+Up*(h+d*.7f),color);
+        }
+
+        // Drzewo przy warsztacie: przycięte konary, świeże deski na pniu i dzwonek na gałęzi.
+        public void Pollard(int v)
+        {
+            float turn=.8f*v;
+            var lean=Radial(turn)*.1f;
+            var foot=Ring(Up*-.04f,.36f,7,turn,.14f);
+            var low=Ring(Up*.34f,.23f,7,turn);
+            var top=Ring(Up*1.5f+lean,.17f,7,turn);
+            Band(foot,low,Bark,Timber); Band(low,top,Bark); Tip(top,Up*1.56f+lean,Cream);
+            int leaf=v==2?Ochre:Moss;
+            for(int i=0;i<4;i++)
+            {
+                float a=turn+i*1.57f+.3f;
+                var end=Radial(a)*.62f+Up*(1.62f+.16f*((i+v)%3));
+                Limb(Up*(1.1f+.08f*i)+lean*.6f,Radial(a)*.42f+Up*(1.36f+.06f*i),end,.1f,false,Bark);
+                Tuft(end,.44f-.04f*((i+v)%3),leaf,a);
+            }
+            Tuft(Up*1.98f+lean,.5f,leaf,turn);
+            // Deski przybite na krzyż.
+            for(int i=0;i<2;i++) Slab(Radial(-Mathf.PI/2)*.25f+Up*(.55f+.38f*i),i==0?.5f:-.4f,.34f,.045f,.12f,i==0?Plank:Timber);
+            Chime(Radial(turn-1.1f)*.6f+Up*1.32f,.15f);
+        }
+        // Świerk przerobiony na maszt: same piętra z desek i złota gałka na szczycie.
+        public void Mast(int v)
+        {
+            float turn=.6f*v;
+            var foot=Ring(Up*-.04f,.24f,6,turn,.1f);
+            var high=Ring(Up*2.4f,.07f,6,turn);
+            Band(foot,high,Bark,Timber); Tip(high,Up*2.5f,Bark);
+            int tiers=v==5?2:3;
+            for(int i=0;i<tiers;i++)
+            {
+                float y=.62f+.62f*i, r=.82f-.2f*i;
+                var rim=Ring(Up*y,r,9,turn+i*.35f,.16f);
+                Band(Ring(Up*(y-.09f),r*.6f,9,turn+i*.35f),rim,Pine);
+                Tip(rim,Up*(y+.86f-.08f*i),(i+v)%2==0?Pine:Moss);
+            }
+            for(int i=0;i<3;i++) Slab(Radial(turn+2.1f*i)*.12f+Up*(.2f+.62f*i),turn+2.1f*i,.42f-.08f*i,.05f,.07f,Plank);
+            var ball=Ring(Up*2.6f,.13f,7,turn);
+            Tip(Reverse(ball),Up*2.46f,Gilt); Tip(ball,Up*2.78f,Gilt);
+            Chime(Radial(turn+.7f)*.66f+Up*.44f,.13f);
+        }
+        static Vector3[] Reverse(Vector3[] ring) { var r=(Vector3[])ring.Clone(); System.Array.Reverse(r); return r; }
+        void Tuft(Vector3 c,float r,int color,float phase)
+        {
+            var mid=Ring(c,r,7,phase,.08f);
+            var up=Ring(c+Up*(r*.52f),r*.68f,7,phase+.3f);
+            Tip(Reverse(mid),c-Up*(r*.5f),color); Band(mid,up,color); Tip(up,c+Up*(r*.86f),color);
+        }
+        void Chime(Vector3 c,float r)
+        {
+            var rim=Ring(c-Up*(1.1f*r),r,8);
+            var neck=Ring(c,r*.55f,8);
+            Tip(Reverse(rim),c-Up*r,Dark); Band(rim,neck,Gilt); Tip(neck,c+Up*(.4f*r),Gilt);
         }
 
         public void Colony(int v)

@@ -38,7 +38,7 @@ public sealed partial class BattleHud
     // ── Wybór rasy ──────────────────────────────────────────────────────
     public static Rect TourRace(int i)
     {
-        float w=(Skin.W-48-4*10)/5;
+        float w=(Skin.W-48-(Races.Count-1)*10)/Races.Count;
         return Skin.At(24+i*(w+10),84,w,Skin.H-108);
     }
     void TourRaces()

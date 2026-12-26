@@ -119,6 +119,16 @@ for x,z,h in ((-.62,.55,.42),(0,1.0,.0),(.62,.55,.42)):
  if h:rod('Smuga','Ghost',o,(x,.1,z),(x,.1,z+h),.055,.02,6,.01)
 for i in range(7):
  a=pi*i/6;plate('Odprysk','Ghost' if i%2 else 'GothicB',o,[(cos(a)*.62-.09*sin(a),sin(a)*.3-.72-.06),(cos(a)*1.0,sin(a)*.42-.72),(cos(a)*.62+.09*sin(a),sin(a)*.3-.72+.06)][::1],.1,.24,.025)
+o=icon('Zaklecie-Bogoroby')
+plate('Błyskawica','Gold',o,[(.18,1.0),(-.55,-.05),(-.08,-.05),(-.3,-1.0),(.58,.2),(.1,.2),(.5,1.0)][::-1],-.16,.1,.045);plate('Błyskawica jasna','Light',o,[(.2,.78),(-.24,.08),(.06,.08),(-.08,-.5),(.32,.1),(.0,.1),(.3,.78)][::-1],-.2,-.16,0)
+for a in range(20,380,60):
+ g=root('p',(0,.12,0),o);g.rotation_euler.y=rad(a);box('Promień','Thatch',g,(.82,0,0),(.24,.09,.1),line=.03)
+o=icon('Bron-Bogoroby')
+for i in range(12):
+ a=i*pi/6;w=.13;plate('Promień','Gold' if i%2 else 'Thatch',o,[(cos(a)*.6-w*sin(a),sin(a)*.6+w*cos(a)+.12),(cos(a)*.6+w*sin(a),sin(a)*.6-w*cos(a)+.12),(cos(a)*(1.0 if i%2 else .88),sin(a)*(1.0 if i%2 else .88)+.12)],.1,.2,.03)
+disc('Aureola','Gold',o,(0,.12,.12),.66,.06,.04,22);ball('Maska','Gold',o,(0,-.08,.08),(.42,.3,.54),.045,16);box('Szczelina','Dark',o,(0,-.37,.16),(.5,.05,.075),line=0);box('Szczelina','Dark',o,(0,-.34,-.1),(.06,.05,.34),line=0)
+box('Kołnierz','Team',o,(0,-.02,-.62),(.95,.42,.26),line=.04,bev=.07);bell(o,-.62,.26);
+for s in (-1,1):bell(root('d',(s*.66,-.05,-.22),o),0,.24)
 WHO=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 for r in made:
  if not WHO or any(w in r.name for w in WHO):static(r,r.name)

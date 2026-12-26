@@ -14,7 +14,7 @@ public sealed partial class BattleHud
         Skin.Zone(box);
         Skin.Sheet(box);
         bool tabs=shown<=Page.Hero;
-        string title=shown==Page.Weapon?Mine.weapon:shown==Page.Camps?"Obozy i środek":shown==Page.Rival?Teams[rival]:shown==Page.Army?"Ulepszenia armii":shown==Page.Units?"Jednostki":shown==Page.Defence?"Obrona":shown==Page.Hero?"Bohater":"Koszary";
+        string title=shown==Page.Forge?"Prototyp boga":shown==Page.Weapon?Mine.weapon:shown==Page.Camps?"Obozy i środek":shown==Page.Rival?Teams[rival]:shown==Page.Army?"Ulepszenia armii":shown==Page.Units?"Jednostki":shown==Page.Defence?"Obrona":shown==Page.Hero?"Bohater":"Koszary";
         Skin.Text(D(16,9,190,42),title,22,Skin.Ink,TextAnchor.MiddleLeft);
         var purse=D(206,13,104,34);
         Skin.Fill(purse,Skin.Ink,12);
@@ -37,6 +37,7 @@ public sealed partial class BattleHud
             case Page.Camps: CampsPage(); break;
             case Page.Rival: RivalPage(); break;
             case Page.Weapon: WeaponPage(); break;
+            case Page.Forge: ForgePage(); break;
         }
     }
     void Tab(int i,Page p,string name,string icon)
@@ -229,7 +230,7 @@ public sealed partial class BattleHud
         // Zaklęcie jest darmowe i stoi pierwsze, bo alarm o ataku otwiera właśnie tę stronę.
         float y=b.Open?158:112, h=b.Open?61:70;
         int calm=b.WardWait(0), foes=b.WardTargets(0);
-        if(Free(y,h-3,Mine.SpellIcon,Mine.spell,calm>0?$"{b.WardPower(0)} obrażeń, omija pancerz":$"{b.WardPower(0)} obrażeń  ·  cele: {foes}",calm>0?$"Za {calm} s":foes>0?"Rzuć":"Brak celu",calm==0 && foes>0)) CastWard();
+        if(Free(y,h-3,Mine.SpellIcon,Mine.spell,calm>0?$"{b.WardPower(0)} obrażeń, omija pancerz":$"{b.WardPower(0)} obrażeń  ·  cele: {foes}",calm>0?$"Za {calm} s":b.CanWard(0)?"Rzuć":"Brak celu",calm==0 && b.CanWard(0))) CastWard();
         y+=h;
         Help(y,h-4,Aid.Castle,OwnCastle,"Napraw zamek",$"HP {b.hp[0]} / {b.CastleMax(0)}  ·  +{b.RepairPower}");
         Help(y+h,h-4,Aid.Barracks,OwnBarracks(b.lane),"Napraw koszary",$"HP {b.gateHp[b.Active]} / {b.BarracksMax(0)}  ·  +{b.RepairPower}");
@@ -260,9 +261,9 @@ public sealed partial class BattleHud
         int wait=b.WeaponWait(0), gold=b.economies[0].Gold, power=b.WeaponPower;
         Skin.Card(D(12,58,96,96),Skin.Sand,14);
         Skin.Icon(D(16,62,88,88),Mine.WeaponIcon);
-        Skin.Text(D(118,56,242,44),"Leci "+Battle.WeaponFlight+" s i wszyscy widzą, w kogo celuje. "+Mine.weaponTip,13,Soft,TextAnchor.MiddleLeft,true);
-        Skin.Text(D(118,104,242,20),$"Zamek −{power}%  ·  koszary −{(b.races[0]==Race.Humans?Battle.HumanBarracks:Battle.WeaponBarracks)}%",15,Skin.Ink,TextAnchor.MiddleLeft);
-        Skin.Text(D(118,124,242,20),power<Battle.WeaponLimit?$"Wojsko −{Battle.WeaponDamage} HP  ·  co minutę mocniejsza":$"Wojsko −{Battle.WeaponDamage} HP",13,Soft,TextAnchor.MiddleLeft);
+        Skin.Text(D(118,56,242,44),(b.Making(0)?"Bóg wstaje po "+Battle.WeaponFlight+" s i walczy "+Battle.GodTime+" s. Wszyscy widzą cel. ":"Leci "+Battle.WeaponFlight+" s i wszyscy widzą, w kogo celuje. ")+Mine.weaponTip,13,Soft,TextAnchor.MiddleLeft,true);
+        Skin.Text(D(118,104,242,20),b.Making(0)?$"Zamek −{power}% w {Battle.GodBlows} ciosach  ·  koszary −{Battle.WeaponBarracks}%":$"Zamek −{power}%  ·  koszary −{(b.races[0]==Race.Humans?Battle.HumanBarracks:Battle.WeaponBarracks)}%",15,Skin.Ink,TextAnchor.MiddleLeft);
+        Skin.Text(D(118,124,242,20),b.Making(0)?power<Battle.WeaponLimit?"Depcze i pali  ·  co minutę silniejszy":"Depcze i pali wojsko po drodze":power<Battle.WeaponLimit?$"Wojsko −{Battle.WeaponDamage} HP  ·  co minutę mocniejsza":$"Wojsko −{Battle.WeaponDamage} HP",13,Soft,TextAnchor.MiddleLeft);
         int early=b.WeaponFrom-(int)b.elapsed;
         Skin.Text(D(16,160,340,24),early>0?$"Gotowa od {Clock(b.WeaponFrom)}, jeszcze {Clock(early)}":wait>0?$"Następny strzał za {wait} s":"Wybierz zamek, w który uderzy",15.5f,Skin.Ink,TextAnchor.MiddleLeft);
         float y=190;
@@ -280,14 +281,14 @@ public sealed partial class BattleHud
             var bar=Skin.In(r,82,36,146,15);
             Skin.Bar(bar,b.hp[t]/(float)max,Skin.White);
             if(after>0) { var rest=Skin.Grow(bar,-1.5f); rest.width=Mathf.Max(rest.height,rest.width*after/max); Skin.Fill(rest,Skin.Side(t),20); }
-            Skin.Text(Skin.In(r,82,54,150,22),after>0?$"HP {b.hp[t]} → {after}":"Ten strzał go zburzy!",14,after>0?Soft:new Color32(190,50,36,255),TextAnchor.MiddleLeft);
+            Skin.Text(Skin.In(r,82,54,150,22),after>0?$"HP {b.hp[t]} → {after}":b.Making(0)?"Bóg może go zburzyć!":"Ten strzał go zburzy!",14,after>0?Soft:new Color32(190,50,36,255),TextAnchor.MiddleLeft);
             var tag=Skin.In(r,240,18,104,48);
             Skin.Fill(tag,Skin.Ink,11); Skin.Fill(Skin.Grow(tag,-1.8f),open?Skin.Gold:Skin.Grey,9);
             if(ready) Price(tag,Battle.WeaponCost,19,open); else Skin.Text(tag,Clock(Mathf.Max(wait,shield)),19,Skin.Ink);
             if(!hit) continue;
             if(!ready) Say(wait>=shield?$"Superbroń gotowa za {Clock(wait)}":$"W ten zamek można strzelić za {shield} s",Skin.Gold);
             else if(!open) Say($"Brakuje {Battle.WeaponCost-gold} złota",Skin.Gold);
-            else if(b.Fire(0,t)) { Say($"{Mine.weapon} leci: {Teams[t].ToLower()}!",Skin.Gold); Close(); game.Rival(t); }
+            else if(b.Fire(0,t)) { Say(b.Making(0)?$"Bóg budzi się! Cel: {Teams[t].ToLower()}":$"{Mine.weapon} leci: {Teams[t].ToLower()}!",Skin.Gold); Close(); game.Rival(t); }
         }
     }
     void Help(float y,float h,Aid aid,string icon,string name,string effect)
@@ -386,7 +387,7 @@ public sealed partial class BattleHud
         if(b.beast!=null) Skin.Bar(Skin.In(lair,170,11,170,13),b.beast.hp/(float)b.beast.stats.maxHp,Skin.Red);
         string bonus=Has(Perk.Menhirs)?"Kolejne obozy dają armii po warstwie: życie, atak, pancerz, tempo.":b.CampZeal>0?$"Każdy obóz daje całej armii +{b.CampZeal}% ataku.":Has(Perk.Crypts)?$"Stare Krypty: z każdego obozu wychodzą {Battle.CryptSkeletons} kościotrupy przy każdym biciu dzwonu.":Has(Perk.Rings)?$"Czarcie Kręgi: obóz co {Battle.RingPeriod} s wypuszcza {Battle.RingSprouts} grzybki.":Has(Perk.Camps)?
             (b.CampBonus(0)==0?"Zdobądź obóz, żeby wzmocnić posiłki.":$"Posiłki: +{10*b.CampBonus(0)}% siły, co {b.GuardPeriod(0):0.0} s.".Replace('.',',')):$"Od {Battle.ZealStart/60}. minuty każdy obóz wzmacnia atak armii.";
-        Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(b.races[0]==Race.Undead?"plugawiec, kościany olbrzym":b.races[0]==Race.Demons?"rogacz, demon z portalu":Stony?(Has(Perk.Dolmens)?"dolmen":"głaz"):!Fungal?"ciężka piechota":Has(Perk.Stumps)?"pniak":"huba")+" albo bohater po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
+        Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(b.races[0]==Race.Makers?"kroczący kocioł, prototyp":b.races[0]==Race.Undead?"plugawiec, kościany olbrzym":b.races[0]==Race.Demons?"rogacz, demon z portalu":Stony?(Has(Perk.Dolmens)?"dolmen":"głaz"):!Fungal?"ciężka piechota":Has(Perk.Stumps)?"pniak":"huba")+" albo bohater po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
     }
 
     void RivalPage()
@@ -401,7 +402,7 @@ public sealed partial class BattleHud
         Skin.Bar(D(142,92,212,14),b.hp[rival]/(float)b.CastleMax(rival),Skin.Side(rival));
         Skin.Text(D(142,112,216,22),Folk.Of(b,rival).name+", plan: "+Openings[(int)c.style].ToLower(),15,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(D(142,134,216,22),(m.Second==Perk.None?"Perk: ":"Perki: ")+Folk.PerkNames(m),15,Skin.Ink,TextAnchor.MiddleLeft);
-        Skin.Text(D(142,156,216,22),$"Złoto {e.Gold}, dochód {e.Income}/s",14,Soft,TextAnchor.MiddleLeft);
+        Skin.Text(D(142,156,216,22),$"Złoto {e.Gold}, dochód {e.Income}/s"+(b.forges[rival]!=null?$", prototyp {b.forges[rival].shops[0].Count}/{Battle.PartsLimit}":""),14,Soft,TextAnchor.MiddleLeft);
         if(!live) return;
         for(int k=0;k<4;k++)
         {
