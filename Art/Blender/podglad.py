@@ -10,7 +10,7 @@ L.fresh();sc=b.context.scene
 def flat(n,h):
  m=b.data.materials.new(n);m.use_nodes=True;t=m.node_tree;t.nodes.clear();o=t.nodes.new('ShaderNodeOutputMaterial');e=t.nodes.new('ShaderNodeEmission');e.inputs[0].default_value=lin(h);t.links.new(e.outputs[0],o.inputs[0]);return m
 ink=flat('kontur','2a1a12');ink.use_backface_culling=True
-def put(name,f,x,y):
+def put(name,f,x,y,z=0):
  d=json.load(open(OUT+name+'.json',encoding='utf8'));n=len(d['w']);M=[]
  if d['bones']:
   q=d['frames'][f*d['bones']*12:]
@@ -26,12 +26,14 @@ def put(name,f,x,y):
   c=d['mats'][k*9:k*9+9];me.materials.append(material(nm,' '.join('%02x%02x%02x'%tuple(c[j:j+3]) for j in (0,3,6))))
  for p,t in zip(me.polygons,F):p.material_index=d['m'][t[0]];p.use_smooth=True
  me.normals_split_custom_set([no[v] for t in F for v in t])
- o=b.data.objects.new(name,me);L.col.objects.link(o);o.location=(x,y,0)
+ o=b.data.objects.new(name,me);L.col.objects.link(o);o.location=(x,y,z)
  G=[t for t in F if d['w'][t[0]]>0]
- s=b.data.meshes.new('k');s.from_pydata([c+h*w*1.25 for c,h,w in zip(co,hu,d['w'])],[],[t[::-1] for t in G]);s.materials.append(ink);k=b.data.objects.new('k',s);L.col.objects.link(k);k.location=(x,y,0)
+ s=b.data.meshes.new('k');s.from_pydata([c+h*w*1.25 for c,h,w in zip(co,hu,d['w'])],[],[t[::-1] for t in G]);s.materials.append(ink);k=b.data.objects.new('k',s);L.col.objects.link(k);k.location=(x,y,z)
  print(name,len(d['t'])//3,'kości',d['bones'])
 for j,f in enumerate(fr):
- for i,n in enumerate(names):put(n,f,(i-(len(names)-1)/2)*gap,-j*gap*1.35)
+ for i,n in enumerate(names):
+  # Kilka modeli w jednym miejscu: Prototyp-Nogi+Prototyp@0.56+Prototyp-Glowa@0.56 (liczba to wysokość)
+  for q in n.split('+'):m,_,h=q.partition('@');put(m,f,(i-(len(names)-1)/2)*gap,-j*gap*1.35,float(h or 0))
 g=b.data.meshes.new('g');g.from_pydata([(-99,-99,-.01),(99,-99,-.01),(99,99,-.01),(-99,99,-.01)],[],[(0,1,2,3)]);g.materials.append(flat('trawa','8fbf3f'));L.col.objects.link(b.data.objects.new('g',g))
 cam=b.data.objects.new('cam',b.data.cameras.new('cam'));L.col.objects.link(cam);sc.camera=cam;cam.data.type='ORTHO'
 a=rad(48);wide=len(names)*gap;tall=((len(fr)-1)*gap*1.35)*cos(a)+gap*1.45
