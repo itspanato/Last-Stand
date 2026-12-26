@@ -27,12 +27,15 @@ Liczby są w `Assets/Scripts/Lands.cs`, testy w `LandChecks.cs` (`Rift`).
 
 ## Balans
 
-Komputer przeciw komputerowi, poziom zaawansowany, `Symulacja 400 piec 11 "rozdarcie skrót"`. Równy wynik to 25%, niepewność ±2 punkty.
+Komputer przeciw komputerowi, poziom zaawansowany. Równy wynik to 25%. Ziarna 77 nie używałem przy strojeniu, więc jest bliższe prawdy.
 
-| Ludzie | Grzyby | Kamienie | Demony | Nieumarli |
-|---|---|---|---|---|
-| 26% | 26% | 27% | 24% | 23% |
+| Próba | Ludzie | Grzyby | Kamienie | Demony | Nieumarli |
+|---|---|---|---|---|---|
+| strojenie, 400 meczów, ziarno 11, ±2 punkty | 26% | 26% | 27% | 24% | 23% |
+| sprawdzenie, 300 meczów, ziarno 77, ±3 punkty | 22% | 21% | 28% | 24% | 30% |
 
 Mediana meczu to 9,3 min (na Rozdrożu 14,5), a 8 na 10 meczów trwa od 8,5 do 10,2 min. Pierwszy zamek pada po 7,6 min. Ziemia burzy średnio 2,9 z 12 koszar.
 
 Próby innych liczb bez zmiany kodu: `"rozdarcie skrót tempo=70 wstrząs=150"` (procent zwykłego czasu i procent siły trzęsień).
+
+![Rozdarcie w grze](Rozdarcie-gra.png)
