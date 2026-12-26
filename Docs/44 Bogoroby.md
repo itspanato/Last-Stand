@@ -116,3 +116,36 @@ Rasa kosztuje w sklepie 2500 Chwały, tyle co inne płatne. Wersja próbna ma de
 - Testy zasad: `dotnet run -c Release --project Tools/Testy`.
 - Test klikania: `Shots.Player`, potem gra z `-rasa bogoroby -only bogoroby` albo `-only klik`.
 - Wersja próbna: `PrototypeBuild.BuildMakers` (telefon) i `PrototypeBuild.BuildMakersWindows`.
+
+## Co zmienić przy kolejnej rasie
+
+**Zasady** (`Assets/Scripts`)
+
+- `Fungi.cs`: `Race`, `Races.Count`, `Races.All` i wyjątki `WarCamps` oraz `Heroic`.
+- `Abilities.cs`: sześć perków na końcu `Perk` i górna granica w dwóch miejscach wyboru perku.
+- `UnitStats.cs`: profile oddziałów na końcu listy. Numer pierwszego profilu to stała w pliku rasy.
+- `Battle.cs`: numery modeli w `Fighter`, własność `Model` i wybór profilu oddziału.
+- `RaceTree.cs`, `Economy.cs`: drzewko ulepszeń, `Upgrades` i premie do ataku.
+- `Hero.cs`, `Champions.cs`: bohater i jego cena.
+- `Powers.cs`: zaklęcie zamku i superbroń.
+- `Commander.cs`: ulepszenia, nazwy oddziałów i decyzje komputera.
+- `Lands.cs`: kolumna w tabelach zdrowia na mapach.
+- `Campaign/Campaign.cs`: `foeEdge`, warunek odblokowania i lista możliwych wrogów.
+
+**Interfejs i dźwięk**
+
+- `Ui/Folk.cs`: wszystkie nazwy i opisy rasy. `Ui/Drawer.cs`, `Ui/UnitPanel.cs`: teksty zależne od rasy.
+- `Ui/Screens.cs`: zakładki ras dzielą 560 punktów. Przy sześciu są już ciasne, przy dziesięciu potrzebny jest inny układ.
+- `Sound/Sound.cs`, `Sound/BattleEar.cs`, `Art/Audio/sfx.py`, `music.py`, `check.py`. Nowe odgłosy dopisywać na końcu listy.
+
+**Wygląd**
+
+- `View/Battlefield.cs`: `Heights`, wieże, chaty i rysunek rasy.
+- `View/Homelands.cs`, `Realm.hlsl` i dwa shadery ziemi: druga maska ma dwa kanały i oba są zajęte. Siódma rasa potrzebuje w niej trzeciego kanału.
+- `View/Grove.cs`: kształty drzew. `Editor/HomelandChecks.cs`: lista nazw. `Editor/IconBaker.cs`: ikony wieży i modeli złożonych.
+- `Art/Blender/UI/ikony.py`: ikony zaklęcia i superbroni.
+
+**Narzędzia**
+
+- Nowy plik zasad trzeba dopisać do czterech projektów: `Tools/Symulacja`, `Testy`, `Kampania`, `Wyniki`.
+- `Tools/Symulacja/Program.cs`: polska nazwa rasy. `BattleChecks.cs`, `ShotRunner.cs`: testy zasad i klikania.
