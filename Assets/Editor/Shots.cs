@@ -25,8 +25,8 @@ public static class Shots
     // Gra na Windows, która sama robi zdjęcia wszystkich ekranów i się zamyka.
     public static void Player()
     {
-        // Własna nazwa, żeby testy nie dotykały zapisów zwykłej gry.
-        Windows("Testy",Path.Combine(Folder,"../player/LastStand.exe"),new[]{"LASTSTAND_SHOTS"},BuildOptions.Development);
+        // Własna nazwa z folderem kopii: testy nie dotykają zapisów zwykłej gry ani testów z innej kopii.
+        Windows("Testy "+Path.GetFileName(Path.GetFullPath(".")),Path.Combine(Folder,"../player/LastStand.exe"),new[]{"LASTSTAND_SHOTS"},BuildOptions.Development);
     }
     public static void Windows(string preview,string path,string[] defines,BuildOptions options)
     {

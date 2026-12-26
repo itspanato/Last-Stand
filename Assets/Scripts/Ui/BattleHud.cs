@@ -291,7 +291,9 @@ public sealed partial class BattleHud
     void CastWard()
     {
         int wait=b.WardWait(0), foes=b.WardTargets(0);
-        if(b.Ward(0)) { Say(b.Making(0)?foes>0?$"Iskra! Część gotowa, trafia wrogów: {foes}":"Iskra! Piorun ożywia prototyp":$"{Mine.spell}! Trafia wrogów: {foes}",Skin.Mint); return; }
+        bool part=false, body=false;
+        if(b.Making(0)) for(int q=0;q<b.Shops(0);q++) { var w=b.forges[0].shops[q]; part|=w.Count<Battle.PartsLimit && !b.Stalled(0,q); body|=w.Body!=null; }
+        if(b.Ward(0)) { Say(b.Making(0)?"Iskra! "+(part?"Część gotowa":body?"Prototyp naprawiony":"Piorun uderza")+(foes>0?$", trafia wrogów: {foes}":""):$"{Mine.spell}! Trafia wrogów: {foes}",Skin.Mint); return; }
         Say(wait>0?$"{Mine.spell} za {wait} s":"Brak wrogów przy zamku",Skin.Violet);
     }
     // Wybór perku zatrzymuje bitwę i oddaje tempo po zamknięciu.

@@ -295,11 +295,12 @@ public sealed class ShotRunner : MonoBehaviour
         string Page() => Get(g.Hud,"page").ToString();
         Rect PartKey(int i) => Skin.At(dx+10+177*(i%2),4+58+134+57*(i/2),175,54);
         Rect Way(int l) => Skin.At(dx+10+l*118,4+58+270,115,44);
-        void Hold() { for(int t=0;t<4;t++) if(b.hp[t]>0) b.hp[t]=b.CastleMax(t); }
+        void Hold() { for(int t=0;t<4;t++) if(b.hp[t]>0) b.hp[t]=b.CastleMax(t); for(int l=0;l<b.Lanes;l++) { int q=b.Slot(0,l); if(b.gateHp[q]>0) b.gateHp[q]=b.BarracksMax(0); } }
         void Grow(int n) { for(int i=0;i<400 && b.forges[0].shops[0].Count<n;i++) { b.Step(1); Hold(); } }
         for(int i=0;i<30;i++) yield return null;
         yield return Click(Skin.At(8,104,164,43)); Expect("licznik otwiera prototyp",Page()=="Forge");
         yield return Shot("60-wybor-poczatek",20);
+        g.Hud.Close(); g.Speed=0; g.Paused=false; g.Frame(b.HomeX(0)*.93f,b.HomeZ(0)*.93f,8); yield return Shot("50-zamek-1",60); g.Paused=true; g.Hud.OpenForge(0); for(int i=0;i<30;i++) yield return null;
         yield return Click(PartKey(2)); Expect("wybór pieca",b.forges[0].shops[0].Choice==Part.Furnace && b.NextPart(0)==Part.Furnace);
         yield return Click(Way(1)); Expect("bez części nie rusza",b.forges[0].Launched==0 && Page()=="Forge");
         Grow(1); Expect("powstał piec",b.forges[0].shops[0].parts[0]==Part.Furnace);
@@ -315,7 +316,7 @@ public sealed class ShotRunner : MonoBehaviour
         yield return Click(Way(1)); var idol=b.forges[0].shops[0].Body;
         Expect("prototyp rusza",idol!=null && idol.parts.Sum()==4 && b.forges[0].Launched==1 && Page()=="None");
         g.Speed=0; g.Paused=false; bool fought=false, head=false;
-        for(int i=0;i<140 && !b.Ended && idol.hp>0;i++)
+        for(int i=0;i<200 && !b.Ended && idol.hp>0 && idol.crawl<=0;i++)
         {
             lead.Decide(b); b.Step(1); Hold();
             var near=b.units.Count(u=>u.team!=0 && u.hp>0 && (u.x-idol.x)*(u.x-idol.x)+(u.z-idol.z)*(u.z-idol.z)<16);
@@ -323,18 +324,19 @@ public sealed class ShotRunner : MonoBehaviour
             if(!fought && near>=3) { fought=true; b.selected=idol; g.Frame(idol.x,idol.z,6.5f); yield return Shot("65-prototyp-walczy",60); b.selected=null; g.Frame(idol.x,idol.z,11); yield return Shot("66-prototyp-bitwa",60); }
         }
         Expect("prototyp walczył",fought);
-        if(idol.hp>0) { idol.attacker=1; idol.harm=Harm.Arrows; idol.incoming=99999; b.Step(.04f); }
-        g.Frame(idol.x,idol.z,6); b.Step(2); yield return Shot("67-jeszcze-drga",60);
+        if(idol.crawl<=0 && idol.hp>0) { idol.attacker=1; idol.harm=Harm.Arrows; idol.incoming=99999; b.Step(.04f); }
+        g.Frame(idol.x,idol.z,6); b.Step(1); Expect("prototyp jeszcze drga",idol.crawl>0); yield return Shot("67-jeszcze-drga",60);
         for(int i=0;i<14 && b.forges[0].Lost==0;i++) b.Step(1);
         Expect("lekcja z porażki",b.forges[0].Lost>0 && b.forges[0].lessons.Sum()==1);
         g.Hud.OpenForge(0); yield return Shot("68-lekcja",50); g.Hud.Close();
-        for(int i=0;i<200 && (b.WardWait(0)>0 || b.forges[0].shops[0].Count>0);i++) { b.Step(1); Hold(); }
+        for(int i=0;i<200 && b.WardWait(0)>0;i++) { b.Step(1); Hold(); }
+        if(b.forges[0].shops[0].Count==Battle.PartsLimit) { b.Launch(0,1); b.Step(5); }
         int casts=b.wards[0], parts=b.forges[0].shops[0].Count;
         g.Base(); for(int i=0;i<40;i++) yield return null;
         yield return Click(Skin.At(Skin.W-150,Skin.H-220,69,59)); Expect("Iskra kończy część",b.wards[0]==casts+1 && b.forges[0].shops[0].Count>parts);
         b.Step(.15f); yield return Shot("69-iskra",3);
         // Wojsko i zamek na każdym poziomie w trwającym meczu.
-        int seen=-1;
+        int seen=Battlefield.CastleLevel(b,0)-1;
         for(int i=0;i<900 && !b.Ended && seen<3;i++)
         {
             lead.Decide(b); b.Step(1); Hold();
