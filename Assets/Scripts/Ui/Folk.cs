@@ -236,7 +236,7 @@ public sealed partial class Folk
             {"Deszcz skał","Rani wszystkich wokół celu"}, {"Żelazny rdzeń","+40% HP"} }
     };
     static readonly Folk Makers=new Folk {
-        name="Bogoroby", motto="Żaden bóg nie chciał ich wysłuchać, więc budują sobie własnego. Każda porażka czegoś ich uczy.", castle="Zamek-Bogoroby-", barracks="Koszary-Bogoroby-",
+        name="Bogoroby", motto="Budują własnego boga z części. Każda porażka czegoś ich uczy.", castle="Zamek-Bogoroby-", barracks="Koszary-Bogoroby-",
         hero="Matka Nit", heroFace="Matka-Nit", finished="Ukończone: cała armia +4% ataku",
         heroTip="Naprawia prototyp na swojej drodze. Gdy padnie blisko niej, następny zaczyna z jedną gotową częścią.",
         phases=new[]{ "początek","koniec","środek","początek","koniec","środek" },
@@ -247,11 +247,11 @@ public sealed partial class Folk
         perks=new[]{ "Trzy bożki","Skradziona boskość","Jeszcze drga","Fanatycy","Łupy na ołtarz","Królik doświadczalny" },
         perkFaces=new[]{ "Prototyp-0","Prastary-4","Kociol-0","Fanatyk-0","Ruiny-Koszary-Bogoroby","Prototyp-Nogi-0" },
         effects=new[]{
-            "Każde koszary budują własnego, słabszego bożka na swoją drogę. Gdy ma choć jedną część, fala z tych koszar jest o połowę mniejsza.",
-            $"Prototyp, który dobije Prastarego, zabiera mu mackę. Odtąd każdy co {Battle.PullPeriod} s przyciąga wrogów. W pojedynku wystarczy bohater wroga.",
+            "Każde koszary budują słabszego bożka na swoją drogę, ale ich fale są o połowę mniejsze.",
+            $"Prototyp, który dobije Prastarego, zdobywa mackę. Przyciąga nią wrogów co {Battle.PullPeriod} s.",
             $"Pokonany prototyp czołga się jeszcze {Battle.CrawlTime} s, nic go nie zatrzyma, a na końcu wybucha.",
             $"Fanatycy zamiast pomagierów. Przykuci do prototypu biorą na siebie {Battle.FanaticShare}% zadanych mu obrażeń.",
-            "Każdy zburzony budynek wroga od razu daje prototypowi jedną część. Gdy brak miejsca, naprawia ten w polu.",
+            "Każdy zburzony budynek wroga od razu daje jedną część albo naprawia prototyp w polu.",
             "Nogi powstają 2× szybciej, ale prototyp z nogami sam rusza i pędzi w największy tłum." },
         key="Bogoroby", spell="Iskra", spellTip="Piorun od razu kończy budowaną część, naprawia prototyp w polu i razi wrogów wokół zamku.",
         weapon="Dzień Stworzenia", weaponTip="Twój zamek w tym czasie się nie broni.",
