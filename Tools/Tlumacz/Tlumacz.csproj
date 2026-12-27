@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Czytnik kodu C# jest częścią zainstalowanego .NET, więc niczego nie pobieramy. -->
+    <Roslyn>$(MSBuildToolsPath)/Roslyn/bincore</Roslyn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs;../../Assets/Scripts/Words.cs" />
+    <Reference Include="$(Roslyn)/Microsoft.CodeAnalysis.dll" />
+    <Reference Include="$(Roslyn)/Microsoft.CodeAnalysis.CSharp.dll" />
+  </ItemGroup>
+</Project>
