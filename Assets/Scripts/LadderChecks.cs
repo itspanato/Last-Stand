@@ -63,7 +63,7 @@ public static class LadderChecks
     }
     static void Rests()
     {
-        Need(Ladder.Rest(1,Land.Rift)<Ladder.Rest(1,Land.Crossroads),"na szybkiej mapie krótsze przerwy");
+        for(int s=1;s<=Ladder.Steps;s++) Need(Ladder.Rest(s,Land.Rift)<Ladder.Rest(s,Land.Crossroads),"na szybkiej mapie krótsze przerwy, stopień "+s);
         foreach(var land in new[]{ Land.Crossroads,Land.Rift }) for(int s=1;s<=Ladder.Steps;s++)
         {
             var b=At(s,Race.Humans,land);

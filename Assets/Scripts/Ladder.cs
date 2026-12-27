@@ -10,19 +10,21 @@ public static class Ladder
 {
     // Stopnie po kolei. Każdy różni się od poprzedniego jedną rzeczą.
     // rest: ile sekund rywal czeka po każdym rozkazie. W zwykłym meczu średni czeka 15, a zaawansowany wcale.
+    // fast: to samo na Rozdarciu, gdzie cały mecz trwa krócej. Stopnie 1–5 są tam dobrane do słabszego gracza, a 6–10 do mocnego,
+    // bo jedna liczba nie pasuje obu. Przy zmianie trzeba zmierzyć obu: "gracz=10x1 rozdarcie" i "gracz=10x3 rozdarcie".
     // cards: z ilu kart gracz wybiera rasę. Zero znaczy, że może wziąć każdą.
     // rule: zasada, która dochodzi na tym stopniu i zostaje do końca.
-    static readonly (int rest,int cards,Hurdle? rule)[] steps={
-        (18,0,null),
-        (16,0,null),
-        (14,0,null),
-        (14,0,Hurdle.Barracks),
-        (14,3,null),
-        (13,3,null),
-        (13,3,Hurdle.Gold),
-        (13,2,null),
-        (13,2,Hurdle.Prices),
-        (13,2,Hurdle.Army),
+    static readonly (int rest,int fast,int cards,Hurdle? rule)[] steps={
+        (18,16,0,null),
+        (16,14,0,null),
+        (14,13,0,null),
+        (14,13,0,Hurdle.Barracks),
+        (14,13,3,null),
+        (13,8,3,null),
+        (13,8,3,Hurdle.Gold),
+        (13,8,2,null),
+        (13,8,2,Hurdle.Prices),
+        (13,8,2,Hurdle.Army),
     };
     public static int Steps => steps.Length;
     // Tyle kart leży w rozdaniu. Stopień z mniejszą liczbą kart bierze pierwsze z nich.
@@ -37,14 +39,12 @@ public static class Ladder
     public static int Toughness=10, Sharpness=10;
 
     static int Row(int step) => Math.Max(1,Math.Min(step,Steps))-1;
-    // Na Rozdarciu cały mecz biegnie szybciej, więc przerwy też są tam krótsze. Bez tego każdy stopień byłby na tej mapie dużo łatwiejszy.
     public static int Rest(int step,Land land)
     {
-        int rest=steps[Row(step)].rest;
 #if LASTSTAND_SIM
-        if(TrialRest>=0) rest=TrialRest;
+        if(TrialRest>=0) return TrialRest;
 #endif
-        return land==Land.Rift ? (int)Math.Round(rest*Battle.RiftPace) : rest;
+        return land==Land.Rift ? steps[Row(step)].fast : steps[Row(step)].rest;
     }
     // Zwykły mecz ma stopień 0 i wszystkie rasy.
     public static int Cards(int step) => step<1 ? 0 : steps[Row(step)].cards;

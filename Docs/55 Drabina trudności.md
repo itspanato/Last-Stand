@@ -48,9 +48,25 @@ Trudności ta reguła prawie nie zmienia. Przy przerwie 10 s mocny gracz wygrywa
 
 ## Rozdarcie
 
-Mecz na Rozdarciu trwa około 8 minut zamiast 12, a rywale czekali tam po zakupie tyle samo sekund co wszędzie. Przez to kupowali za mało i przy przerwie 12 s mocny gracz wygrywał 94% meczów, a na Rozdrożu 52%. Na drabinie przerwa na tej mapie jest teraz pomnożona przez jej tempo (0,62), na przykład 9 s zamiast 14. Ekran pokazuje prawdziwą liczbę dla wylosowanej mapy.
+Mecz na Rozdarciu trwa około 8 minut zamiast 12. Gdyby rywale czekali tam po zakupie tyle samo sekund co na innych mapach, kupowaliby za mało: przy przerwie 12 s mocny gracz wygrywał 94% meczów, a na Rozdrożu 52%. Dlatego ta mapa ma na drabinie własne przerwy, a ekran pokazuje prawdziwą liczbę dla wylosowanej mapy.
 
-W zwykłym meczu nic się nie zmieniło, więc średni poziom na Rozdarciu dalej jest bardzo łatwy: mocny gracz wygrywa 99%. Można to poprawić tym samym mnożnikiem.
+| Stopień | Inne mapy | Rozdarcie | Mocny gracz | Słabszy gracz |
+|---|---|---|---|---|
+| 1 | 18 s | 16 s | 100% | 59% |
+| 2 | 16 s | 14 s | 98% | 53% |
+| 3–5 | 14 s | 13 s | 98% | 44% |
+| 6 | 13 s | 8 s | 61% | 4% |
+| 7 i 8 | 13 s | 8 s | 46% | 3% |
+| 9 | 13 s | 8 s | 35% | 0% |
+| 10 | 13 s | 8 s | 18% | 0% |
+
+Wygrane są z samego Rozdarcia, po 120 meczów na stopień.
+
+W wersji 0.14.0 wszystkie przerwy na tej mapie były pomnożone przez jej tempo (0,62) i sprawdzone tylko na mocnym graczu. Słabszy wygrywał tam 18% meczów na stopniach 1 i 2 oraz 8% na stopniu 3, a na innych mapach wyraźnie więcej. Poprawka z gałęzi `fix/rozdarcie-drabina` wydłuża więc przerwy na stopniach 1–5.
+
+Jedna liczba nie pasuje tu obu graczom. Słabszy gracz w symulatorze wydaje jeden rozkaz co 10 sekund, więc rywal, który czeka krócej, kupuje częściej od niego. Niskie stopnie są dobrane do słabszego gracza, a wysokie do mocnego. Przerwa 9 s na stopniach 6–10 niewiele by pomogła: słabszy wygrywa przy niej 2–9%, a mocny o 18–27 punktów więcej niż teraz.
+
+W zwykłym meczu przerwa jest taka sama na każdej mapie i nie warto jej na Rozdarciu skracać. Średni poziom jest tam łatwy dla mocnego gracza (99%), ale dla słabszego taki jak wszędzie: 61%, a na losowej mapie 65%. Przy przerwie 12 s słabszy wygrywa 32%, a przy 9 s tylko 10%.
 
 ## Nagrody
 
@@ -139,7 +155,7 @@ Odpadły pomysły, których różnica mieściła się w błędzie pomiaru: rzads
 
 ## Jak to stroić
 
-Wszystkie liczby stoją na początku `Assets/Scripts/Ladder.cs`. Jeden wiersz tabeli to jeden stopień: przerwa rywali, liczba kart i zasada, która dochodzi. Pod tabelą są siły zasad.
+Wszystkie liczby stoją na początku `Assets/Scripts/Ladder.cs`. Jeden wiersz tabeli to jeden stopień: przerwa rywali, przerwa na Rozdarciu, liczba kart i zasada, która dochodzi. Pod tabelą są siły zasad.
 
 - `dotnet run -c Release --project Tools/Symulacja -- 20 drabina 7 "gracz=10x3 losowo"` mierzy całą drabinę na losowych mapach. Pierwsza liczba to mecze na rasę, trzecia to ziarno losowania.
 - `"stopnie=1-4,9"` wybiera stopnie, a słowo mapy zamiast `losowo`, na przykład `kopalnia`, jedną mapę.
