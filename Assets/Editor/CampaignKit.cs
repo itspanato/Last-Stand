@@ -18,7 +18,8 @@ public static class CampaignKit
     static readonly HashSet<string> Flat=new HashSet<string> { "Gory-Zaspa","Gory-Szarotki","Gory-Tory","Gory-Most-Kamienny","Bagno-Lilie","Bagno-Oczko","Bagno-Oczko-Male","Bagno-Bable","Bagno-Most",
         "Pola-Zboze","Pola-Zniwa","Pola-Slonecznik","Pola-Kapusta","Pola-Zaorane","Pola-Dynie","Pola-Winnica","Pola-Maki","Pola-Trawa","Gory-Brama-Skalna",
         "Kopalnia-Trawa","Pustynia-Trawa","Pustynia-Wydma-A","Pustynia-Wydma-B","Wulkan-Lawa","Wulkan-Szczelina-A","Wulkan-Szczelina-B","Wulkan-Paproc",
-        "Rozdarcie-Otchlan","Rozdarcie-Szczelina-A","Rozdarcie-Szczelina-B","Rozdarcie-Trawa" };
+        "Rozdarcie-Otchlan","Rozdarcie-Szczelina-A","Rozdarcie-Szczelina-B","Rozdarcie-Trawa",
+        "Sniezyca-Zaspa-A","Sniezyca-Zaspa-B","Sniezyca-Kry","Sniezyca-Trawa" };
     static float Shade(string name,Bounds b)
     {
         if(Flat.Contains(name)) return 0;
@@ -52,7 +53,8 @@ public static class CampaignKit
         bool Late(int i) => Path.GetFileName(files[i]).StartsWith("Kopalnia-") || Path.GetFileName(files[i]).StartsWith("Pustynia-") || Path.GetFileName(files[i]).StartsWith("Wulkan-");
         // Każda następna kraina idzie jeszcze dalej, z tego samego powodu.
         bool Last(int i) => Path.GetFileName(files[i]).StartsWith("Rozdarcie-");
-        foreach(var d in all.Where((_,i)=>!Late(i) && !Last(i)).Concat(all.Where((_,i)=>Late(i))).Concat(all.Where((_,i)=>Last(i)))) for(int i=0;i<d.names.Length;i++) if(d.names[i]!="Team" && !colors.Contains(Key(d,i))) colors.Add(Key(d,i));
+        bool Snow(int i) => Path.GetFileName(files[i]).StartsWith("Sniezyca-");
+        foreach(var d in all.Where((_,i)=>!Late(i) && !Last(i) && !Snow(i)).Concat(all.Where((_,i)=>Late(i))).Concat(all.Where((_,i)=>Last(i))).Concat(all.Where((_,i)=>Snow(i)))) for(int i=0;i<d.names.Length;i++) if(d.names[i]!="Team" && !colors.Contains(Key(d,i))) colors.Add(Key(d,i));
         // Kolumny 0–4 to barwy stron, tak samo jak w głównej palecie.
         var palette=new Texture2D(colors.Count+5,3,TextureFormat.RGBA32,false,false) { name="Paleta-Kampania",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp };
         for(int k=0;k<3;k++)
@@ -163,6 +165,14 @@ public static class CampaignKit
             C("_RoadDark",140,124,134); C("_RoadLight",212,196,196); m.SetFloat("_RoadCrack",.8f);
             C("_PaveDark",96,88,112); C("_PaveLight",190,182,200);
             C("_Bank",34,24,46); C("_Foam",232,140,255); C("_Pool",122,38,176); C("_Deep",26,12,44); m.SetFloat("_Flow",.35f);
+        }
+        else if(land=="Sniezyca")
+        {
+            C("_SoilDark",158,182,208); C("_SoilLight",236,243,250); C("_Speck",120,140,168,.5f); m.SetFloat("_Crack",.08f);
+            C("_PatchDark",128,156,190); C("_PatchLight",206,222,238); m.SetFloat("_PatchLevel",.38f); m.SetFloat("_PatchSoft",.16f);
+            C("_RoadDark",128,120,130); C("_RoadLight",196,190,196); m.SetFloat("_RoadCrack",.25f);
+            C("_PaveDark",92,102,124); C("_PaveLight",182,194,210);
+            C("_Bank",120,146,178); C("_Foam",240,250,255); C("_Pool",204,232,244); C("_Deep",134,186,217); m.SetFloat("_Flow",0);
         }
         else
         {

@@ -1,7 +1,7 @@
 using System;
 
 // Maps of Last Stand. All of them share the four corners and three lines, but every new one has a rule of its own.
-public enum Land { Crossroads, Marsh, Mountains, Mine, Desert, Volcano, Rift }
+public enum Land { Crossroads, Marsh, Mountains, Mine, Desert, Volcano, Rift, Blizzard }
 
 public partial class Battle
 {
@@ -24,9 +24,10 @@ public partial class Battle
         new[]{ 103,100,98,100,95,100,94,102,100,101,101,100 },
         new[]{ 99,101,106,101,96,100,100,100,100,100,100,100 },
         new[]{ 97,97,104,98,94,103,110,97,102,110,97,105 },
+        new[]{ 100,99,100,104,96,100,102,100,100,97,98,101 },
     };
     // Damage in percent, only where health alone was not enough.
-    public static readonly int[][] Vigour={ null, null, null, null, null, new[]{ 100,100,110,100,93,100,100,100,100,100,100,100 }, new[]{ 100,100,100,100,96,100,105,100,100,110,100,100 } };
+    public static readonly int[][] Vigour={ null, null, null, null, null, new[]{ 100,100,110,100,93,100,100,100,100,100,100,100 }, new[]{ 100,100,100,100,96,100,105,100,100,110,100,100 }, null };
     public static int Health(Land land,Race race) => Climate[(int)land]?[(int)race] ?? 100;
     public static int Attack(Land land,Race race) => Vigour[(int)land]?[(int)race] ?? 100;
     void Acclimate()

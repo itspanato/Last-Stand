@@ -78,6 +78,8 @@ public sealed class BattleEar
     // Poza kadrem odgłos szybko cichnie. floor: tyle słychać zawsze, gdziekolwiek patrzy kamera.
     bool At(string name,float x,float z,float volume,int rank=1,float gap=.05f,float wobble=0,float floor=0,bool small=false)
     {
+        // Czego nie widać w zamieci, tego nie słychać. Zostają wydarzenia, o których wiedzą wszyscy.
+        if(b.Blind && floor<.3f && !b.Sees(0,x,z,Battle.BuildingWide)) return false;
         float dx=(x-eyeX)/halfX, dz=(z-eyeZ)/halfZ, far=Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz));
         float v=(far<1 ? 1-.35f*far : .65f*Mathf.Exp(-(far-1)*3.5f))*(small ? closeness : 1);
         return sound.Play(name,volume*Mathf.Max(floor,v),Mathf.Clamp(dx,-1,1)*.6f,rank,gap,wobble);

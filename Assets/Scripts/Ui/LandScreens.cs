@@ -4,7 +4,7 @@ using UnityEngine;
 public sealed partial class BattleHud
 {
     public bool Lands;
-    static readonly string[] LandNames={ "Rozdroże","Zalane bagna","Przełęcz lawin","Stara kopalnia","Pustynia","Wulkan","Rozdarcie" };
+    static readonly string[] LandNames={ "Rozdroże","Zalane bagna","Przełęcz lawin","Stara kopalnia","Pustynia","Wulkan","Rozdarcie","Śnieżyca" };
     static readonly string[] LandRules={
         "Klasyczna mapa: drogi i obozy, bez dodatków.",
         "Przypływ na zmianę zalewa boczne drogi i środek. Lotnicy lecą dalej.",
@@ -12,7 +12,8 @@ public sealed partial class BattleHud
         "W środku stoi kopalnia złota. Zarabia dla tego, kto ma tam najwięcej wojska.",
         "Burza piaskowa skraca zasięg wież, łuczników i magów.",
         "Lawa zamyka dwie boczne drogi i otwiera dwie inne. Ostrzega 8 s wcześniej.",
-        "Szybki mecz. Trzęsienia burzą budynki, ale oszczędzają tego, kto burzy cudze." };
+        "Szybki mecz. Trzęsienia burzą budynki, ale oszczędzają tego, kto burzy cudze.",
+        "Zamieć ukrywa wrogów i ich budynki. Widzisz tylko okolice swoich wojsk i budynków." };
     static readonly Texture2D[] views=new Texture2D[LandNames.Length];
 
     // Dwa rzędy: cztery karty u góry, reszta wyśrodkowana pod nimi.
@@ -93,6 +94,13 @@ public sealed partial class BattleHud
                 title=now ? "Trzęsienie!" : $"Trzęsienie za {b.QuakeWait} s";
                 where=now ? b.spared[0] ? "Ziemia cię oszczędziła" : $"Twoje budynki: -{b.shaken[0]} HP" : b.mercy[0] ? "Ominie ciebie" : $"Koszary -{Battle.GateLoss(b.Quakes+1)}%, zamek -{Battle.KeepLoss(b.Quakes+1)}%";
                 part=1-b.QuakeWait/(float)Battle.QuakePeriod;
+                break;
+            case Land.Blizzard:
+                wave=new Color32(176,208,240,255);
+                now=false;
+                part=b.SeenShare(0);
+                title=$"Widzisz {Mathf.RoundToInt(100*part)}% mapy";
+                where=b.hp[0]<=0 || b.Ended ? "Zamieć opadła" : "Wojsko odsłania teren";
                 break;
             default:
                 wave=new Color32(220,238,252,255);

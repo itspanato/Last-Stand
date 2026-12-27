@@ -60,8 +60,8 @@ static class Program
         // Czwarty argument wyłącza zasady (zaklęcie, broń, potwór, perk, linia), "skrót" ukrywa perki.
         string extra=a.Length>3?a[3]:"";
         Battle.Without=extra;
-        // Mapa: "bagna", "góry", "kopalnia", "pustynia", "wulkan" albo "rozdarcie", bez słowa kluczowego rozdroże. Narożnik startu zmienia się co cztery mecze.
-        Battle.Map=extra.Contains("bagna")?Land.Marsh:extra.Contains("góry")?Land.Mountains:extra.Contains("kopalnia")?Land.Mine:extra.Contains("pustynia")?Land.Desert:extra.Contains("wulkan")?Land.Volcano:extra.Contains("rozdarcie")?Land.Rift:Land.Crossroads;
+        // Mapa: "bagna", "góry", "kopalnia", "pustynia", "wulkan", "rozdarcie" albo "śnieżyca", bez słowa kluczowego rozdroże. Narożnik startu zmienia się co cztery mecze.
+        Battle.Map=extra.Contains("bagna")?Land.Marsh:extra.Contains("góry")?Land.Mountains:extra.Contains("kopalnia")?Land.Mine:extra.Contains("pustynia")?Land.Desert:extra.Contains("wulkan")?Land.Volcano:extra.Contains("rozdarcie")?Land.Rift:extra.Contains("śnieżyca")?Land.Blizzard:Land.Crossroads;
         // Próby tempa i siły trzęsień na Rozdarciu: "tempo=62 wstrząs=100", w procentach.
         var beat=System.Text.RegularExpressions.Regex.Match(extra,@"tempo=(\d+)");
         if(beat.Success) Battle.RiftPace=int.Parse(beat.Groups[1].Value)/100f;

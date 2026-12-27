@@ -264,12 +264,15 @@ public sealed partial class BattleHud
             else { game.Rival(t); OpenRival(t); }
         }
         var c=Skin.Side(t);
+        // W śnieżycy licznik pokazuje ostatni widziany stan i jest przygaszony.
+        bool seen=!b.Blind || b.SeesCastle(0,t);
+        int health=b.KnownCastle(0,t);
         Skin.Fill(r,down?Skin.Wood:Skin.Dark,14);
         Skin.Frame(r,live?c:Skin.Grey,page==Page.Rival && rival==t?3.4f:2,14);
-        Skin.Icon(Skin.In(r,3,2,40,40),live?Folk.Of(b,t).Castle(CastleRank(b,t))+"-"+t:"Czaszka",1,false);
+        Skin.Icon(Skin.In(r,3,2,40,40),live?Folk.Of(b,t).Castle(b.KnownRank(0,t))+"-"+t:"Czaszka",seen?1:.6f,false);
         float w=r.width/Skin.U-48;
-        Skin.Text(Skin.In(r,44,5,w,20),live?b.hp[t].ToString():"Upadł",15,live?Skin.White:Skin.Grey);
-        if(live) Skin.Bar(Skin.In(r,44,27,w,10),b.hp[t]/(float)b.CastleMax(t),c);
+        Skin.Text(Skin.In(r,44,5,w,20),live?seen?health.ToString():health+"?":"Upadł",15,live && seen?Skin.White:Skin.Grey);
+        if(live) Skin.Bar(Skin.In(r,44,27,w,10),health/(float)b.CastleMax(t),seen?c:Color.Lerp(c,Skin.Grey,.6f));
         if(b.Leader==t) Skin.Icon(Skin.In(r,26,-6,22,22),"Korona");
         // Lecąca superbroń: wszyscy widzą cel, strzelca i czas.
         Doom next=null;

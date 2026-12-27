@@ -5,6 +5,30 @@ using UnityEngine;
 // Obrazki map: minimapa w bitwie i podgląd na karcie wyboru mapy.
 public static partial class MapBuilder
 {
+    // Zamieć na karcie wyboru: widać tylko okolicę jednego zamku i drogę, którą idzie jego wojsko.
+    static void Snowfall(Color32[] px,int w,int h,float size)
+    {
+        var random=new System.Random(5);
+        float slope=Mathf.Sin(58*Mathf.Deg2Rad);
+        var gale=new Color(.48f,.57f,.71f); var flurry=new Color(.77f,.83f,.91f);
+        for(int j=0;j<h;j++) for(int i=0;i<w;i++)
+        {
+            float x=((i+.5f)/w-.5f)*2*size*w/h, z=((j+.5f)/h-.5f)*2*size/slope, near=99;
+            for(int k=0;k<=8;k++)
+            {
+                float t=k/8f, cx=Battle.X(0)*(1-t), cz=Battle.Z(0)*(1-t);
+                near=Mathf.Min(near,Mathf.Sqrt((x-cx)*(x-cx)+(z-cz)*(z-cz))-Mathf.Lerp(14,7,Mathf.Min(1,t*2)));
+            }
+            float cover=Mathf.SmoothStep(0,1,near/3.5f+.5f), roll=.5f+.5f*Mathf.Sin(x*.31f+1.7f*Mathf.Sin(z*.23f))*Mathf.Cos(z*.37f+x*.11f);
+            px[j*w+i]=Color.Lerp(px[j*w+i],Color.Lerp(gale,flurry,roll*.55f),cover*(.9f-.09f*roll));
+        }
+        for(int n=0;n<240;n++)
+        {
+            int x=random.Next(w), y=random.Next(h), length=4+random.Next(26);
+            float power=.2f+.5f*(float)random.NextDouble();
+            for(int k=0;k<length;k++) { int a=x+k, c=y-k/9; if(a<w && c>=0) px[c*w+a]=Color.Lerp(px[c*w+a],Color.white,power*Mathf.Sin(Mathf.PI*k/length)); }
+        }
+    }
     [MenuItem("Last Stand/Mapa/Zrób obrazki map Last Stand")]
     public static void LandPictures()
     {
@@ -74,7 +98,9 @@ public static partial class MapBuilder
                 for(int l=0;l<3;l++) Building(set.transform,"Koszary-I",Battle.GX(t,l),Battle.GZ(t,l),t);
                 var c=new Camp(t); Building(set.transform,"Oboz",c.TentX,c.TentZ,4);
             }
-            Write("Podglad-"+land,Shoot(58,Vector3.zero,23,640,320),640,320,false);
+            var card=Shoot(58,Vector3.zero,23,640,320);
+            if(land==Land.Blizzard) Snowfall(card,640,320,23);
+            Write("Podglad-"+land,card,640,320,false);
             if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-shots")>=0)
             {
                 cam.transform.position=Vector3.zero-cam.transform.forward*120; cam.orthographicSize=30; cam.aspect=16/9f; Shots.Save(cam,1920,1080,"mapa-"+land);

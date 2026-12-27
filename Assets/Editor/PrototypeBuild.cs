@@ -32,6 +32,9 @@ public static class PrototypeBuild
     public static void BuildTwelveWindows() => Shots.Windows("Rasy",Path.GetFullPath("../Builds/Rasy/Windows/LastStand-Rasy.exe"),new string[0],BuildOptions.None);
     // Cała wersja na komputer, z osobnymi zapisami.
     public static void BuildWholeWindows() => Shots.Windows("0.13.1 na próbę",Path.GetFullPath("../Builds/0.13.1/Windows/LastStand-0.13.1.exe"),new string[0],BuildOptions.None);
+    // Wersja próbna z mapą Śnieżyca.
+    [MenuItem("Last Stand/Build Windows ze Śnieżycą jako osobną grę")]
+    public static void BuildBlizzardWindows() => Shots.Windows("Śnieżyca",Path.GetFullPath("../Builds/Sniezyca/Windows/LastStand-Sniezyca.exe"),new string[0],BuildOptions.None);
     // Osobna nazwa i identyfikator: taka gra instaluje się obok zwykłej i jej nie nadpisuje.
     static void BuildApart(string preview)
     {

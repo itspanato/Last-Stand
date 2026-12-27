@@ -76,6 +76,7 @@ public sealed partial class Battlefield
     public void Release()
     {
         lands.Release();
+        DropVeil();
         foreach(var m in new[]{ graves,yard })
             if(Application.isPlaying) Object.Destroy(m.mesh); else Object.DestroyImmediate(m.mesh);
     }
@@ -159,6 +160,7 @@ public sealed partial class Battlefield
         view.center=new Vector2(c.x,c.z);
 
         marks.Clear(); overlay.Clear(); stage.Begin();
+        Watch(b);
         for(int t=0;t<b.Sides;t++)
         {
             // Osady i krainy należą do narożnika, a kto w nim mieszka, zależy od meczu.
@@ -169,7 +171,7 @@ public sealed partial class Battlefield
         if(repaint) { if(!mission) lands.Paint(folk); repaint=false; }
         Scenery(view);
         foreach(var s in sails)
-            if(Sees(view,s.at,s.reach))
+            if(Near(view,s.at,s.reach))
             {
                 Homelands.Variant(art,s.model,folk[s.zone.team],s.zone,s.at,out float tint);
                 stage.Draw(s.model,s.matrix*Matrix4x4.Rotate(Quaternion.Euler(0,0,clock*24)),tint:tint);
@@ -193,7 +195,7 @@ public sealed partial class Battlefield
         scenery.Render(); stage.Render(); marks.Render(); overlay.Render();
     }
 
-    static bool Sees(in Rect v,Vector3 p,float reach) =>
+    static bool Near(in Rect v,Vector3 p,float reach) =>
         p.x>v.xMin-reach && p.x<v.xMax+reach && p.z>v.yMin-reach*1.8f && p.z<v.yMax+reach;
 
     // Drzewa i chaty liczą się na nowo dopiero po ruchu kamery.
@@ -205,7 +207,7 @@ public sealed partial class Battlefield
         scenery.Begin();
         foreach(var p in props)
         {
-            if(!Sees(view,p.at,p.reach)) continue;
+            if(!Near(view,p.at,p.reach) || p.team>=0 && Buried(p.team)) continue;
             Race race=folk[p.team<0?p.zone.team:p.team];
             var model=Homelands.Variant(art,p.model,race,p.zone,p.at,out float tint);
             scenery.Draw(p.other?[(int)race]??model,p.matrix,p.team<0?4:owners[p.team],tint:tint);
@@ -503,6 +505,7 @@ public sealed partial class Battlefield
     void CampSite(Battle b,int index,Vector3 right,Vector3 up)
     {
         var c=b.camps[index];
+        if(Forgotten(b,index)) return;
         Place(tent,c.TentX,c.TentZ,c.Owner<0?4:c.Owner,Pop(camp[index],c.Owner+1),1.7f);
         if(c.Owner>=0 && b.magic[c.Owner].Has(Perk.Rings))
         {
@@ -696,6 +699,7 @@ public sealed partial class Battlefield
     {
         foreach(var s in b.shots)
         {
+            if(Lost(s.x,s.z)) continue;
             float p=Mathf.Clamp01(s.progress);
             bool magic=s.kind==3;
             float end=s.target?.stats.flying==true?Altitude+.5f:.65f, start=s.tower?3.4f:magic?1.25f:.8f, arc=s.tower?.5f:magic?.6f:1.2f;
@@ -870,7 +874,7 @@ public sealed partial class Battlefield
     // Środek mapy przed przebudzeniem potwora: krąg zapełnia się przez ostatnie sekundy.
     void Lair(Battle b,Vector3 right,Vector3 up,in Rect view)
     {
-        if(!b.Haunted || b.beast!=null || b.PrizeTeam>=0 || b.BeastWait<=0 || b.BeastWait>Battle.BeastWarning || !Sees(view,Vector3.zero,4)) return;
+        if(!b.Haunted || b.beast!=null || b.PrizeTeam>=0 || b.BeastWait<=0 || b.BeastWait>Battle.BeastWarning || !Near(view,Vector3.zero,4)) return;
         float part=1-b.BeastWait/(float)Battle.BeastWarning;
         marks.Ring(0,0,2.6f,.3f,Ink,.034f);
         marks.Ring(0,0,2.55f,.2f,Gold,.038f,part);
@@ -882,7 +886,7 @@ public sealed partial class Battlefield
         foreach(var e in b.impacts)
         {
             float life=Mathf.Clamp01(e.life), age=1-life;
-            if(life<=0) continue;
+            if(life<=0 || Lost(e.x,e.z)) continue;
             if(e.death)
             {
                 float back=e.team==0?-1:1, fall=Mathf.Min(1,age*2.2f);
