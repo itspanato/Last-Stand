@@ -120,6 +120,18 @@ public static partial class BattleChecks
         b.Step(Dt);
         var keeper=b.lodges[0].Keeper;
         Require(b,keeper!=null && b.lodges[1]==null,"Strażnik bazy od początku");
+        // Na posterunku stoi spokojnie, także potrącony przez swoich.
+        var calm=Field(Race.Hunters,5); calm.Step(Dt);
+        var still=calm.lodges[0].Keeper;
+        for(int i=0;i<90;i++) { calm.units.RemoveAll(u=>u!=still); calm.Step(Dt); }
+        float faced=still.yaw, stood=still.x;
+        for(int i=0;i<90;i++)
+        {
+            calm.units.RemoveAll(u=>u!=still);
+            if(i==30) still.x=stood+=.5f;
+            calm.Step(Dt);
+            Require(calm,still.yaw==faced && still.x==stood,"Strażnik nie obraca się na posterunku");
+        }
         // Bohater wroga zawsze zostawia trofeum za dziesięć punktów.
         var hunter=Kind(b,0,0,0,x+16,z); hunter.stats=hunter.stats.Copy(); hunter.stats.detection=.5f;
         var foe=Put(b,1,x+16.5f,z,1); foe.kind=Hero.Kind; foe.attacker=0; foe.incoming=9;
