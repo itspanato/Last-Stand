@@ -132,18 +132,18 @@ public sealed partial class BattleHud
         var e=b.economies[0];
         var techs=e.tree.techs;
         int count=0, place=1;
-        foreach(var t in techs) if(OnArmyPage(t.item,techs.Length)) count++;
+        foreach(var t in techs) if(OnArmyPage(t.item)) count++;
         count++;
         Tech(0,count,Upgrade.Market,"Targ","Targ",e.Market<e.Limit(Upgrade.Market)?$"Dochód {e.Income} → {e.Income+Economy.IncomeAt(e.Market+1)-Economy.IncomeAt(e.Market)} złota/s":$"Dochód {e.Income} złota/s");
         foreach(var t in techs)
         {
-            if(!OnArmyPage(t.item,techs.Length)) continue;
+            if(!OnArmyPage(t.item)) continue;
             var words=Mine.Tech(t.item,Mana);
             Tech(place++,count,t.item,words.icon,words.name,words.effect);
         }
     }
-    // Posiłki mają własne miejsce w obronie. W długiej liście kafelków widać je także tutaj.
-    static bool OnArmyPage(Upgrade item,int all) => item!=Upgrade.Guards || all>RowsFit;
+    // Posiłki kupuje się tylko w obronie, u każdej rasy.
+    static bool OnArmyPage(Upgrade item) => item!=Upgrade.Guards;
 
     bool Fungal => b.races[0]==Race.Fungi;
     bool Stony => b.races[0]==Race.Stones;
