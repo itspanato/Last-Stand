@@ -533,6 +533,16 @@ public sealed class ShotRunner : MonoBehaviour
         Expect("zakup ulepszenia za "+(gold-b.economies[0].Gold),b.economies[0].tree.techs.Any(q=>b.economies[0].Tech(q.item)==1) && b.economies[0].Gold<gold);
         string[] pages={ "Army","Units","Gate","Defence","Hero" };
         for(int i=4;i>=0;i--) { yield return Click(Skin.At(dx+10+i*70.6f,58,68,50)); Expect("zakładka "+pages[i],Page()==pages[i]); }
+        // Większe posiłki kupuje się w obronie, a nie w armii.
+        if(b.economies[0].tree.Has(Upgrade.Guards))
+        {
+            yield return Shot("23-armia",20);
+            yield return Click(Skin.At(dx+10+3*70.6f,58,68,50));
+            int guards=b.economies[0].Tech(Upgrade.Guards); b.economies[0].Refund(1000);
+            yield return Shot("24-obrona",20);
+            yield return Click(Skin.At(dx+10,4+402,352,57)); Expect("większe posiłki w obronie",b.economies[0].Tech(Upgrade.Guards)==guards+1);
+            yield return Click(Skin.At(dx+10,58,68,50)); Expect("powrót do armii",Page()=="Army");
+        }
         for(int i=0;i<120 && b.economies[0].Gold<300;i++) b.Step(1);
         g.Hud.OpenGate(); b.lane=1; yield return null;
         yield return Click(Skin.At(dx+10+2*118,4+110,115,44));
@@ -541,6 +551,14 @@ public sealed class ShotRunner : MonoBehaviour
         Expect("koszary II na prawej",b.economies[0].Level(2)==2);
         yield return Click(Skin.At(dx+318,12,46,44));
         Expect("zamknięcie szuflady",Page()=="None");
+        if(b.lodges[0]?.Keeper!=null)
+        {
+            // Strażnik Kniei w zwykłej grze: patrzy spokojnie, a nie zawraca co klatkę.
+            var keeper=b.lodges[0].Keeper; int turns=0, idle=0; float was=keeper.yaw; g.Paused=false;
+            g.Frame(keeper.x,keeper.z,6);
+            for(int i=0;i<300;i++) { yield return null; if(keeper.targetId<0) idle++; if(Mathf.Abs(Mathf.DeltaAngle(was,keeper.yaw))>90) turns++; was=keeper.yaw; }
+            yield return Shot("25-straznik",1); Expect($"strażnik stoi spokojnie: zwrotów {turns}, klatek bez wroga {idle}",turns<=4);
+        }
         for(int i=0;i<200 && b.economies[0].Gold<120;i++) b.Step(1);
         yield return Click(Skin.At(Skin.W-150,Skin.H-76,62,67));
         yield return Click(Skin.At(dx+12,4+364,348,62));

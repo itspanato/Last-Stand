@@ -51,7 +51,7 @@ public partial class Battle
     public const int MarkTime=35, MarkRest=45, MarkRestGreat=25, MarkPrize=6, MarkShame=6;
     public const int KeeperPrice=12, KeeperRest=80, KeeperRestOak=40, WoundedShare=40, BladesShare=60;
     public const int RavenHealth=60, RavenRest=25, RavenLoad=9, HunterSiege=80, RideDamage=110;
-    public const float RavenSpeed=7, KeeperReach=11;
+    public const float RavenSpeed=7, KeeperReach=11, KeeperGrip=1.5f;
     static readonly int[] tradeCost={ 8,16,30,50,80 };
 
     public readonly List<Trophy> trophies=new List<Trophy>();
@@ -179,6 +179,18 @@ public partial class Battle
     }
     float PostX(int t) => HomeX(t)+3.6f*(Open ? SiteX(t) : t==0 ? 1 : -1);
     float PostZ(int t) => HomeZ(t)+3.6f*(Open ? SiteZ(t) : 0);
+    // On his post he stands still and looks away from the castle. Soldiers may push him a little before he walks back.
+    bool Posted(Fighter u,float away)
+    {
+        float slack=u.state==OnGuard ? .9f : .1f;
+        if(away>slack*slack) return false;
+        u.state=OnGuard;
+        u.targetId=-1;
+        u.run=0;
+        if(Open) u.yaw=(float)(-Math.Atan2(PostZ(u.team)-HomeZ(u.team),PostX(u.team)-HomeX(u.team))*57.29578);
+        return true;
+    }
+    const string OnGuard="Na straży";
     void Guard(int t)
     {
         int share=100+8*CastleRank(t)+(Has(t,Perk.OldOak) ? 40 : 0);

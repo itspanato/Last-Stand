@@ -546,7 +546,9 @@ public partial class Battle
         foreach (var v in candidates)
         {
             if (u.recall || u.god) break;
-            if (u.keeper && Distance2(v,HomeX(u.team),HomeZ(u.team))>KeeperReach*KeeperReach) continue;
+            bool chosen = u.keeper && v.id==u.targetId;
+            float leash = KeeperReach + (chosen ? KeeperGrip : 0);
+            if (u.keeper && Distance2(v,HomeX(u.team),HomeZ(u.team))>leash*leash) continue;
             if (v.team == u.team || (v.stats.flying && !s.HitsAir)) continue;
             float dx = v.x - u.x, dz = v.z - u.z;
             if (Open && !defend && (dx>s.detection || dx< -s.detection || dz>s.detection || dz< -s.detection)) continue;
@@ -554,6 +556,8 @@ public partial class Battle
             // The Ancient One reaches only as far as his tentacles, and trackers run to the wounded first.
             if (u.rooted && d > range*range) continue;
             if (u.race==Race.Hunters && u.kind==0 && v.hp*2<v.stats.maxHp) d *= .4f;
+            // The keeper stays with his enemy until another one is clearly closer.
+            if (chosen) d *= .5f;
             // The monster guards the crossing and never leaves it.
             if (u.beast && u.team==Wild && v.x*v.x+v.z*v.z>BeastLeash*BeastLeash) continue;
             bool urgent = defend && (Open ? Distance2(v,HomeX(u.team),HomeZ(u.team))<100 && Answers(Lanes,u.lane,Side(u.team,v)) : Intruder(u.team,v));
@@ -583,6 +587,7 @@ public partial class Battle
         else waypoint = Open && target==null && Route(u,out tx,out tz,out gate);
         int slot = four ? Slot(u.dest,u.entry) : arena!=null ? Slot(1-u.team,u.lane) : 1-u.team;
         float x = tx - u.x, z = tz - u.z;
+        if (u.keeper && target==null && Posted(u,x*x+z*z)) return;
         if(Open && (x!=0 || z!=0)) u.yaw=(float)(-Math.Atan2(z,x)*57.29578);
         float distance = (float)Math.Sqrt(x * x + z * z);
         float reach = waypoint ? 0 : range + (target == null ? 1.4f : 0);
