@@ -256,9 +256,10 @@ public partial class Battle
         foreach(var f in units)
             if(!f.stats.flying && f.hp>0 && Hot(f.x,f.z,-.5f,out _)) Smite(f,LavaBurn,Wild);
     }
+    // Those who fly are not burnt, but the closed road is closed for them too: no crossing above the lava.
     void Skirt(Fighter u)
     {
-        if(u.stats.flying || u.god || u.stun>0) return;
+        if(u.god || u.stun>0) return;
         if(Hot(u.x,u.z,0,out var c))
         {
             // Caught by the lava: out by the shortest way.
@@ -266,7 +267,7 @@ public partial class Battle
             if(n<.01f) { x=-c.x; z=-c.z; n=(float)Math.Sqrt(x*x+z*z); }
             u.moveX=x/n*step;
             u.moveZ=z/n*step;
-            u.state="Ucieka przed lawą";
+            u.state=u.stats.flying ? "Omija lawę" : "Ucieka przed lawą";
             return;
         }
         if(u.moveX==0 && u.moveZ==0 || !Hot(u.x+u.moveX,u.z+u.moveZ,0,out c)) return;
