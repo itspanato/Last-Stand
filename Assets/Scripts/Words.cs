@@ -179,6 +179,12 @@ public sealed class Words
             else if(loose!=null && (weak==null || p.weight>weak.weight)) { weak=p; weakFill=loose; }
         }
         if(best!=null) return Fill(s,best,bestFill,depth);
+        // Gotowe zdanie, do którego gra dokleiła kropkę.
+        if(s[s.Length-1]=='.')
+        {
+            var bare=Find(s.Substring(0,s.Length-1),depth+1);
+            if(bare.state!=State.Unknown) { bare.text+="."; return bare; }
+        }
         var joined=Join(s,depth);
         if(joined.state!=State.Unknown) return joined;
         // Wzór pasuje, ale wstawki nie ma w pliku: tłumaczymy resztę zdania.

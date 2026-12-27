@@ -28,6 +28,7 @@ public static class LocChecks
         // Sklejone teksty.
         Same("5 żołnierzy  ·  Koszary II","5 soldiers  ·  Barracks II");
         Same("Broń zamku. Graj dalej","Defend the castle. Resume");
+        Same("Fala 2 za 5 s.","Wave 2 in 5 s."); Same("Koszary II. 5 żołnierzy.","Barracks II. 5 soldiers.");
         Same(" Graj dalej "," Resume ");
         Same("Linia\ndruga","Line\ntwo");
         // Braki nigdy nie psują tekstu.

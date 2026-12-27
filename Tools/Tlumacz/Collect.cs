@@ -133,7 +133,7 @@ static class Collect
                 // Nazwy modeli wojsk, nie teksty.
                 case VariableDeclaratorSyntax v when v.Identifier.Text=="Troops" && v.Ancestors().OfType<ClassDeclarationSyntax>().Any(c=>c.Identifier.Text=="Folk"): return true;
                 case FieldDeclarationSyntax f when f.Modifiers.Any(SyntaxKind.ConstKeyword) && Mute.IsMatch(f.Declaration.Variables[0].Identifier.Text): return true;
-                case MethodDeclarationSyntax f when Mute.IsMatch(f.Identifier.Text): return true;
+                case MethodDeclarationSyntax f when Regex.IsMatch(f.Identifier.Text,"(Icon|Face)$"): return true;
                 case PropertyDeclarationSyntax p when Mute.IsMatch(p.Identifier.Text): return true;
                 case MemberDeclarationSyntax: return false;
             }

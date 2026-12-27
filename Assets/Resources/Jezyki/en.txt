@@ -270,6 +270,16 @@ ułamki: .
 <
 > Superbroń
 <
+> Okrzyk: +5 ataku dla {0}
+<
+> Leczenie: {0} rannych
+<
+> Brak rannych na tej linii
+<
+> Brak wojska na tej linii
+<
+> Brakuje {0} many
+<
 > Górna
 <
 > Dolna

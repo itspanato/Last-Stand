@@ -404,7 +404,7 @@ public sealed partial class BattleHud
             if(b.beast!=null && b.Sees(0,b.beast.x,b.beast.z,1)) Skin.Bar(Skin.In(lair,170,11,170,13),b.beast.hp/(float)b.beast.stats.maxHp,Skin.Red);
         }
         string bonus=Has(Perk.Menhirs)?"Kolejne obozy dają armii po warstwie: życie, atak, pancerz, tempo.":b.CampZeal>0?$"Każdy obóz daje całej armii +{b.CampZeal}% ataku.":Has(Perk.Crypts)?$"Stare Krypty: z każdego obozu wychodzą {Battle.CryptSkeletons} kościotrupy przy każdym biciu dzwonu.":Has(Perk.Rings)?$"Czarcie Kręgi: obóz co {Battle.RingPeriod} s wypuszcza {Battle.RingSprouts} grzybki.":Has(Perk.Camps)?
-            (b.CampBonus(0)==0?"Zdobądź obóz, żeby wzmocnić posiłki.":$"Posiłki: +{10*b.CampBonus(0)}% siły, co {b.GuardPeriod(0):0.0} s.".Replace('.',',')):$"Od {(b.ZealFrom+59)/60}. minuty każdy obóz wzmacnia atak armii.";
+            (b.CampBonus(0)==0?"Zdobądź obóz, żeby wzmocnić posiłki.":$"Posiłki: +{10*b.CampBonus(0)}% siły, co {b.GuardPeriod(0).ToString("0.0").Replace('.',',')} s."):$"Od {(b.ZealFrom+59)/60}. minuty każdy obóz wzmacnia atak armii.";
         Skin.Text(D(18,b.Haunted?388:330,336,70),"Obóz przejmuje "+(b.races[0]==Race.Swarm?"taranik, rozpruwacz":b.races[0]==Race.Net?"tłocznik, Kolos":b.races[0]==Race.Hunters?"kat":b.races[0]==Race.Bodiless?"bezkształtny, bestia":b.races[0]==Race.Paladins?"Brat Młotnik":b.races[0]==Race.Moon?"Rycerz Półksiężyca":b.races[0]==Race.Makers?"kroczący kocioł, prototyp":b.races[0]==Race.Undead?"plugawiec, kościany olbrzym":b.races[0]==Race.Demons?"rogacz, demon z portalu":Stony?(Has(Perk.Dolmens)?"dolmen":"głaz"):!Fungal?"ciężka piechota":Has(Perk.Stumps)?"pniak":"huba")+" "+(b.Bodiless(0)?"":"albo bohater ")+"po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
     }
 

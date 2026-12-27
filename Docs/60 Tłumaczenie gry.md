@@ -2,7 +2,7 @@
 
 [[00 Projekt gry|Spis treści]] · [[39 Przed premierą]] · [[58 Wersja 0.14.0]]
 
-Gałąź `feature/tlumaczenie`. Gra umie działać w wielu językach, a tłumaczyć można po kawałku i przerwać w każdej chwili. Angielski plik jest założony i pusty: 1558 tekstów, około 37 tysięcy znaków.
+Gałąź `feature/tlumaczenie`. Gra umie działać w wielu językach, a tłumaczyć można po kawałku i przerwać w każdej chwili. Angielski plik jest założony i pusty: 1563 tekstów, około 37 tysięcy znaków.
 
 ## Zasada
 
