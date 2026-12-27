@@ -47,7 +47,7 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[39 Przed premierą]] | Lista rzeczy do zrobienia przed publikacją w Google Play |
 | [[40 Rozdarcie]] | Mapa z trzęsieniami ziemi i krótszym meczem |
 | [[27 Poziomy trudności]] | Średni i zaawansowany komputer: zasada, wybór i pomiary |
-| [[55 Drabina trudności]] | Dziesięć stopni dla każdej z 12 ras: zasady, nagrody, pomiary i miejsca z liczbami |
+| [[55 Drabina trudności]] | Dziesięć stopni wspólnych dla wszystkich ras: losowa mapa, karty ras, zasady, nagrody i pomiary |
 | [[28 Krainy ras i wygląd ludzi]] | Warianty otoczenia baz i propozycja oprawy ludzi |
 | [[31 Tryb fabularny]] | Pierwsza kampania, usunięta w 0.13.1: misje, zegar, odrodzenie, talenty i miejsca do zmian |
 | [[41 Chwała i sklep]] | Waluta gracza: nagrody za mecz, premie, odblokowywanie ras i miejsca do zmian |

@@ -16,7 +16,7 @@ Pojedynki, swobodne testy, samouczek i kampania się nie liczą. W zapisie nie m
 
 ## Jak się liczy
 
-- W meczu z człowiekiem liczy się tylko człowiek. Mecz kończy się, gdy padnie jego zamek, więc zwykle nie wiadomo, który rywal by wygrał.
+- W meczu z człowiekiem liczy się tylko człowiek. Mecz kończy się, gdy padnie jego zamek, a na wyższych stopniach drabiny także ostatnie koszary, więc zwykle nie wiadomo, który rywal by wygrał.
 - W meczu samych komputerów liczą się wszystkie cztery strony.
 - Przerwane mecze są zliczone osobno i nie zmieniają siły ras.
 - Mecze z [[55 Drabina trudności|drabiny]] mają w `Tools/Wyniki` osobną tabelę stopni i nie wchodzą do siły ras.
