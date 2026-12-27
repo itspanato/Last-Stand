@@ -46,6 +46,7 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[54 Wersja 0.13.1]] | Wersja główna: bez pierwszej kampanii, wszystkie rasy otwarte |
 | [[39 Przed premierą]] | Lista rzeczy do zrobienia przed publikacją w Google Play |
 | [[40 Rozdarcie]] | Mapa z trzęsieniami ziemi i krótszym meczem |
+| [[57 Śnieżyca]] | Mapa, na której zamieć ukrywa wrogów i ich budynki |
 | [[27 Poziomy trudności]] | Średni i zaawansowany komputer: zasada, wybór i pomiary |
 | [[28 Krainy ras i wygląd ludzi]] | Warianty otoczenia baz i propozycja oprawy ludzi |
 | [[31 Tryb fabularny]] | Pierwsza kampania, usunięta w 0.13.1: misje, zegar, odrodzenie, talenty i miejsca do zmian |

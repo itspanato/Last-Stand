@@ -95,7 +95,10 @@ public sealed partial class Battlefield
         bool fresh=veilBattle!=b;
         if(fresh || now!=veilStamp) { AimVeil(b); veilStamp=now; veilBattle=b; }
         float step=fresh ? 1 : VeilSpeed*Mathf.Min(.1f,Time.unscaledDeltaTime);
-        for(int j=0;j<VeilSide;j++)
+        // Co klatkę zmienia się co drugi rząd: różnicy nie widać, a telefon liczy połowę mniej.
+        int skip=fresh ? 1 : 2;
+        step*=skip;
+        for(int j=fresh ? 0 : Time.frameCount%2;j<VeilSide;j+=skip)
         {
             float z=VeilAt(j);
             for(int i=0;i<VeilSide;i++)

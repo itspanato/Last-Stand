@@ -890,8 +890,8 @@ public sealed class ShotRunner : MonoBehaviour
                 Fighter foe=null; Until(()=>(foe=b.units.FirstOrDefault(u=>u.team!=0 && u.team<4 && b.Sees(0,u.x,u.z)))!=null);
                 g.Hud.Close(); g.Jump(new Vector2(foe.x,foe.z)); b.selected=foe; yield return Shot(n+"-walka",70); Expect("widocznego wroga można zaznaczyć",b.selected==foe);
                 foe.x=b.HomeX(hidden); foe.z=b.HomeZ(hidden); yield return null; yield return null; Expect("wróg w zamieci traci zaznaczenie",b.selected==null);
-                Until(()=>b.elapsed>430); g.Overview(); yield return Shot(n+"-pozniej",90); g.Jump(Vector2.zero); yield return Shot(n+"-srodek",70);
-                Until(()=>b.CanFire(0,hidden) || b.elapsed>600); g.Hud.Show(8); yield return Shot(n+"-superbron",40); g.Hud.Close();
+                Until(()=>b.elapsed>240); g.Overview(); yield return Shot(n+"-pozniej",90); g.Jump(Vector2.zero); yield return Shot(n+"-srodek",70);
+                g.Hud.Show(8); yield return Shot(n+"-superbron",40); g.Hud.Close();
             }
             else if(land==Land.Volcano)
             {

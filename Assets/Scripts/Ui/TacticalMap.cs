@@ -48,8 +48,8 @@ public sealed class TacticalMap
         }
         System.Array.Copy(land,pixels,land.Length);
         var burnt=new Color32(74,51,96,255);
-        for(int t=0;t<b.Sides;t++) if(b.Infernal(t) && b.hp[t]>0) Dot(b.HomeX(t),b.HomeZ(t),Battle.TaintRadius*N/Span,burnt);
-        foreach(var s in b.taints) Dot(s.x,s.z,Battle.CreepRadius*N/Span,burnt);
+        for(int t=0;t<b.Sides;t++) if(b.Infernal(t) && b.hp[t]>0 && b.SeesCastle(0,t)) Dot(b.HomeX(t),b.HomeZ(t),Battle.TaintRadius*N/Span,burnt);
+        foreach(var s in b.taints) if(b.Sees(0,s.x,s.z)) Dot(s.x,s.z,Battle.CreepRadius*N/Span,burnt);
         if(b.TideLeft>0)
         {
             var wave=new Color32(52,132,140,255);
