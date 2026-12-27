@@ -86,6 +86,7 @@ public static class Skin
     public static void Text(Rect r,string value,float size,Color color,TextAnchor align=TextAnchor.MiddleCenter,bool wrap=false)
     {
         if(!Painting || string.IsNullOrEmpty(value)) return;
+        value=Language.Say(value);
         style.fontSize=Mathf.Max(1,Mathf.RoundToInt(size*U));
         style.alignment=align;
         style.wordWrap=wrap;
@@ -100,7 +101,7 @@ public static class Skin
     }
     static readonly GUIContent content=new GUIContent();
     static GUIContent Content(string s) { content.text=s; return content; }
-    public static float Width(string value,float size) { style.fontSize=Mathf.RoundToInt(size*U); style.wordWrap=false; return style.CalcSize(Content(value)).x/U; }
+    public static float Width(string value,float size) { value=Language.Say(value); style.fontSize=Mathf.RoundToInt(size*U); style.wordWrap=false; return style.CalcSize(Content(value)).x/U; }
     // Napis z ciemną obwódką czytelny na każdym tle.
     public static void Bold(Rect r,string value,float size,Color color,TextAnchor align=TextAnchor.MiddleCenter)
     {

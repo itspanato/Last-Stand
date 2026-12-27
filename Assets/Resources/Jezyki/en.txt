@@ -1,0 +1,3148 @@
+nazwa: English
+gotowy: nie
+ułamki: .
+# Plik układa Tools/Tlumacz. „>” to tekst z gry, „<” to tłumaczenie. Puste zostaje w grze po polsku.
+
+== Menu, perki, pauza i wyniki
+> LAST STAND
+<
+> Obroń zamek, zburz trzy pozostałe
+<
+> Rywale
+<
+> Graj
+<
+> 4 strony, {0} map, {1} ras
+<
+> Pojedynek
+<
+> 1 na 1, jedna droga
+<
+> wersja {0}
+<
+> Drugi perk
+<
+> Wybierz perk
+<
+> Inna karta
+<
+> Inna rasa
+<
+> Perk to premia na całą bitwę
+<
+> Na początek polecam kartę w złotej ramce, ale możesz wybrać inną.
+<
+> Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.
+<
+> Później
+<
+> Drabina
+<
+> Menu
+<
+> Najmocniejszy: {0}
+<
+> Już go masz
+<
+> Tylko na 4 strony
+<
+> Drugi perk: {0}
+<
+> Pauza
+<
+> Drabina, stopień {0}. Po wyjściu zostaną te same karty.
+<
+> Rywale: {0}. Wyjście kończy tę bitwę.
+<
+> Graj dalej
+<
+> Od nowa
+<
+> Menu główne
+<
+> Drabina, stopień {0}  ·  czas {1}  ·  straty {2}  ·  szczyt {3} jednostek  ·  {4} FPS
+<
+> Rywale: {0}  ·  czas {1}  ·  straty {2}  ·  szczyt {3} jednostek  ·  {4} FPS
+<
+> Zamek
+<
+> Pokonani
+<
+> Obozy
+<
+> Złoto z obozów
+<
+> koszary: {0}
+<
+> Zagraj ponownie
+<
+> Stopień {0}
+<
+> Jeszcze raz
+<
+> Muzyka
+<
+> Odgłosy
+<
+> brak
+<
+
+== Bitwa
+> Marsz
+<
+> Zwycięstwo
+<
+> Remis
+<
+> Porażka
+<
+> Ogłuszenie
+<
+> Obrona
+<
+> Pościg
+<
+> Atak koszar
+<
+> Atak bazy
+<
+> Atak
+<
+> Lewa
+<
+> Środek
+<
+> Prawa
+<
+> Niebiescy
+<
+> Czerwoni
+<
+> Złoci
+<
+> Zieloni
+<
+> Średni
+<
+> Zaawansowany
+<
+> Gospodarka
+<
+> Wojsko
+<
+> Technologie
+<
+> Wyniki
+<
+> Zaczynamy!
+<
+> +{0}/s
+<
+> pomoc {0}
+<
+> Drugi perk!
+<
+> {0} FPS
+<
+> Pęta pękają!
+<
+> Demon za {0} s
+<
+> Dusze {0}/{1}  ·  ryzyko {2}%
+<
+> Zawsze spętany
+<
+> Ryzyko zerwania {0}%
+<
+> Wstało: {0}
+<
+> Dzwon bije
+<
+> Dzwon za {0} s
+<
+> Kości {0}  ·  tempo +{1}%
+<
+> Kości {0}
+<
+> Droga bez fal
+<
+> Fala {0} za {1} s
+<
+> Upadł
+<
+> {0} s
+<
+> Zaklęcie przepadło razem z zamkiem
+<
+> Iskra! Część gotowa, trafia wrogów: {0}
+<
+> Iskra! Prototyp naprawiony, trafia wrogów: {0}
+<
+> Iskra! Piorun uderza, trafia wrogów: {0}
+<
+> Iskra! Część gotowa
+<
+> Iskra! Prototyp naprawiony
+<
+> Iskra! Piorun uderza
+<
+> {0}! Trafia wrogów: {1}
+<
+> {0} za {1} s
+<
+> Brak wrogów przy zamku
+<
+> Prastary pokonany! Wybierz nagrodę ({0} s)
+<
+> +{0} złota
+<
+> Prastary walczy po twojej stronie!
+<
+> Potwór
+<
+> Stopień {0}. {1}
+<
+> Twój zamek padł! Walczysz dalej, dopóki stoją koszary
+<
+> {0} bez zamku. Zburz jeszcze ich koszary: {1}
+<
+> Pospolite ruszenie! Dwie dodatkowe fale
+<
+> Demon zrywa pęta! Wyjdzie za {0} s
+<
+> Niespętany demon atakuje twoją bazę! Wypali się po {0} s
+<
+> {0} budzą boga! Ruszy na ciebie za {1} s
+<
+> {0} uderzy w twój zamek za {1} s!
+<
+> {0} uderzy w twoje koszary za {1} s!
+<
+> Atak: {0} droga!
+<
+> Wróg pod bazą!
+<
+> Atak środkiem!
+<
+> Atak z lewej!
+<
+> Atak z prawej!
+<
+> Twój bóg rusza za {0} s, cel: {1}
+<
+> {0}: bóg rusza za {1} s, cel: {2}
+<
+> {0} leci w cel: {1}
+<
+> {0} strzelają z superbroni w cel: {1}
+<
+> Prastary obudził się w środku mapy!
+<
+> {0} pokonali Prastarego
+<
+> Prastary zbudzi się w środku za {0} s
+<
+> Superbronie gotowe! Kosztują {0} złota
+<
+> +{0} złota za zamek!
+<
+> +{0} złota za koszary!
+<
+> Prowadzisz! Wróg dostaje {0}× złota za twoje wojsko
+<
+> Wróg prowadzi: {0}× złota za jego wojsko
+<
+> Prowadzisz! Rywale celują w ciebie
+<
+> {0} prowadzą: {1}× złota za ich wojsko
+<
+> Od teraz obozy wzmacniają atak
+<
+> Ulepszenia
+<
+> Mana {0}
+<
+> Okrzyk
+<
+> Leczenie
+<
+> Zaklęcie
+<
+> Superbroń
+<
+> Górna
+<
+> Dolna
+<
+> Środkowa
+<
+> Druga
+<
+> Trzecia
+<
+
+== Rasy: ludzie, demony, nieumarli, grzyby, kamienie, bogoroby
+> początek
+<
+> środek
+<
+> koniec
+<
+> Furia
+<
+> +2–4 ataku, bez magów
+<
+> Portal
+<
+> Demony +20% siły
+<
+> Demony +20%, ryzyko +{0}%
+<
+> Magia
+<
+> +4 ataku przywoływaczy
+<
+> +5 ataku magów
+<
+> Spaczona ziemia
+<
+> HP +10%, ziemia +{0} HP/s
+<
+> Kości
+<
+> +2–4 ataku, bez nekromantów
+<
+> Nekromancja
+<
+> Podniesieni +10%, lisze +4 ataku
+<
+> Podniesieni +10%, magowie +4 ataku
+<
+> Dzwon
+<
+> Bije co {0} s częściej, +{1} obrażeń
+<
+> Bije co {0} s częściej
+<
+> Narzędzia
+<
+> +2–3 ataku, bez kaznodziejów
+<
+> Prototyp
+<
+> +{0}% HP i siły prototypu
+<
+> Plany
+<
+> +4 ataku i tarczy kaznodziejów
+<
+> Płodność
+<
+> Zarodniki +10% tempa
+<
+> Bujny wzrost
+<
+> +10% HP i ataku grzybków
+<
+> Grzybnia
+<
+> Zasięg i +1 HP/s na niej
+<
+> Odrastanie
+<
+> +1 HP/s całej armii
+<
+> Broń biała
+<
+> +2 ataku walczącym wręcz
+<
+> Dystans
+<
+> +3 kusznikom, +4 wieży
+<
+> +3 smardzom, +4 wieży
+<
+> +2 kurkom, +4 wieży
+<
+> +2 łucznikom, +4 wieży
+<
+> +4 leczenia i ataku kapłanów
+<
+> +3 ataku, +1 jadu
+<
+> +5 ataku magom
+<
+> Pancerz
+<
+> +1 pancerza całej armii
+<
+> Mury
+<
+> +10% HP, +6 fali zamku
+<
+> +10% HP, −8% obrażeń
+<
+> +10% HP budynków, −8% obrażeń
+<
+> Większe posiłki
+<
+> +1 żołnierz w posiłkach
+<
+> Runa Gniewu
+<
+> +1,5% ataku/warstwę
+<
+> Runa Opoki
+<
+> +0,2 pancerza/warstwę
+<
+> Runa Pędu
+<
+> +1% tempa/warstwę
+<
+> Runa Życia
+<
+> +0,3 HP/s na warstwę
+<
+> Runa Głębi
+<
+> +1 do limitu warstw aur
+<
+> Runa Zasięgu
+<
+> +0,4 zasięgu aur
+<
+> Dołącza {0}
+<
+> Ludzie
+<
+> Zwarta armia: tarcze, kusze i twarda ciężka piechota.
+<
+> Strażnik
+<
+> Ukończone: cała armia +4% ataku
+<
+> Strzela szybko i rani też wrogów tuż obok celu. Doświadczenie zdobywa za pokonanych w pobliżu.
+<
+> Piechurzy
+<
+> Łucznicy
+<
+> Ciężka piechota
+<
+> Magowie
+<
+> Jeźdźcy gryfów
+<
+> Włócznicy
+<
+> Rycerze
+<
+> Kusznicy
+<
+> Kapłani
+<
+> ciężki piechur
+<
+> mag
+<
+> jeździec gryfa
+<
+> rycerz
+<
+> kapłan
+<
+> Dołącza ciężki
+<
+> Dołącza mag
+<
+> Dołącza gryf
+<
+> Dołącza drugi ciężki
+<
+> Dołącza drugi mag
+<
+> Zakon Rycerski
+<
+> Gwardia Królewska
+<
+> Wojenne Obozy
+<
+> Sztandar Króla
+<
+> Rycerz w każdej linii od pierwszej fali. Broń biała do poziomu VIII.
+<
+> Bełt przebija do 3 wrogów w linii. Dystans do poziomu VIII.
+<
+> Kapłani zamiast magów leczą rannych. Magia do poziomu VIII.
+<
+> 2 włóczników: +50% na ciężkich i bohaterów. Broń biała do VIII.
+<
+> Obóz daje 5 złota i wzmacnia posiłki o 10%. Posiłki do V.
+<
+> Atak wokół bohatera +1, na końcu +6. Bohater do poziomu 11.
+<
+> Deszcz strzał
+<
+> Łucznicy z murów zasypują strzałami wszystkich wrogów wokół zamku.
+<
+> Płonący głaz
+<
+> Trebusz kruszy koszary mocniej niż inne superbronie.
+<
+> Tarcze
+<
+> −30% obrażeń od strzał i bełtów
+<
+> Pobór
+<
+> +1 żołnierz w każdej fali
+<
+> Kute groty
+<
+> +5 obrażeń
+<
+> Długi strzał
+<
+> +1,5 zasięgu
+<
+> Tarany
+<
+> Podwójne obrażenia budynkom
+<
+> Kute zbroje
+<
+> +35% HP
+<
+> Wielki wybuch
+<
+> Większy promień ataku
+<
+> Mróz
+<
+> Trafieni idą o 40% wolniej przez 2 s
+<
+> Uderzenie z nieba
+<
+> Rani wszystkich wokół celu
+<
+> Twarde pióra
+<
+> +40% HP
+<
+> Demony
+<
+> Potężny atak, podwójne łupy i portal, z którego demon może zerwać się z pęt.
+<
+> Azar
+<
+> Blisko Nergi oboje biją i bronią się o 25% lepiej. Z daleka to on zwiększa jej atak o 40%.
+<
+> Nerga
+<
+> Blisko Azara oboje biją i bronią się o 25% lepiej. Z daleka to ona leczy go co 6 s o 20% HP.
+<
+> Chochliki
+<
+> Podpalacze
+<
+> Rogacze
+<
+> Czarnoksiężnicy
+<
+> Gargulce
+<
+> Przywoływacze
+<
+> rogacz
+<
+> czarnoksiężnik
+<
+> gargulec
+<
+> przywoływacz
+<
+> Dołącza rogacz
+<
+> Dołącza gargulec
+<
+> Dołącza drugi rogacz
+<
+> Dzikie Wrota
+<
+> Żniwa Dusz
+<
+> Przywoływacz
+<
+> Krwawy Pakt
+<
+> Pełzające Spaczenie
+<
+> Bliźniacza Więź
+<
+> Demon co {0} s zamiast {1} i o 80% silniejszy, ale częściej zrywa pęta. Portal do poziomu VII.
+<
+> Każde {0} dusz zabitych wrogów wypuszcza dodatkowego, zawsze spętanego demona. Furia do VIII.
+<
+> Zastępuje czarnoksiężnika, bije słabiej. Demony co {0} s, zawsze spętane. Magia do VIII.
+<
+> Wszystko tańsze o {0}%, ale każde ulepszenie zabiera zamkowi {1}% HP.
+<
+> Spaczona ziemia też przy twoich koszarach i na drodze do zburzonych. Do poziomu VIII.
+<
+> Premie bohaterów „blisko” i „daleko” działają naraz, z {0}% siły. Zaczynają od poziomu {1}, rosną do 11.
+<
+> Piekielna szczelina
+<
+> Ziemia pęka i płonie wzdłuż zagrożonej drogi. Najmocniejsze zaklęcie, ale obejmuje tylko jedną linię.
+<
+> Czaszka zagłady
+<
+> Wypuszcza przy zamku wroga spętanego demona.
+<
+> Szał
+<
+> Atakują o 1/3 szybciej
+<
+> Rój
+<
+> +1 chochlik w każdej fali
+<
+> Ogniste kule
+<
+> Ogień rani także obok celu
+<
+> Podpalenie
+<
+> Trafiony płonie: 5 HP/s
+<
+> Taran
+<
+> Krwiopijca
+<
+> Leczy się o 40% zadanych obrażeń
+<
+> Klątwa
+<
+> Trafieni biją o 25% słabiej przez 3 s
+<
+> Kamienne kolce
+<
+> Oddaje 30% obrażeń z walki wręcz
+<
+> Nieumarli
+<
+> Kto padnie w walce z nimi, zostawia kości. Dzwon katedry podnosi je wszystkie naraz.
+<
+> Dzwonnik
+<
+> Co {0} s podnosi kości obok siebie. Raz po przyzwaniu wstaje po śmierci z {1}% HP.
+<
+> Ghule
+<
+> Kościani łucznicy
+<
+> Plugawce
+<
+> Nekromanci
+<
+> Zjawy
+<
+> Wieczni strażnicy
+<
+> Lisze
+<
+> plugawiec
+<
+> nekromanta
+<
+> latająca zjawa
+<
+> lisz
+<
+> Dołącza plugawiec
+<
+> Dołącza nekromanta
+<
+> Dołącza zjawa
+<
+> Dołącza drugi plugawiec
+<
+> Kościany Olbrzym
+<
+> Dzwon Pogrzebowy
+<
+> Wieczna Straż
+<
+> Stare Krypty
+<
+> Dzwonnik Katedry
+<
+> Gdy dzwon zastanie {0} kości na jednej linii, wstaje z nich jeden olbrzym. Nekromancja do poziomu IX.
+<
+> Uderzenie dzwonu rani i ogłusza wrogów, którzy stoją przy kościach. Dzwon do poziomu VI.
+<
+> Lisze zamiast nekromantów podnoszą dwa ciała naraz. Nekromancja do poziomu IX.
+<
+> 2 strażników zamiast 4 ghuli. Poległy strażnik wstaje jako strażnik, nie jako kościotrup. Kości do IX.
+<
+> Obóz daje 4 złota, a przy każdym biciu dzwonu wychodzą z niego {0} kościotrupy. Posiłki do V.
+<
+> Dzwonnik podnosi kości szerzej i co {0} s, a z martwych wstaje co {1} s. Bohater do poziomu 11.
+<
+> Pochód dusz
+<
+> Dusze krążą wokół katedry i ranią wrogów. Kto padnie w pochodzie, od razu wstaje po twojej stronie.
+<
+> Spadający dzwon
+<
+> Obrońcy, którzy pod nim zginą, wstają jako twoi.
+<
+> Żarłoczność
+<
+> Leczą się o 40% zadanych obrażeń
+<
+> Horda
+<
+> +1 ghul w każdej fali
+<
+> Lodowe groty
+<
+> +1,2 zasięgu
+<
+> Łańcuchy
+<
+> Trafieni idą wolniej
+<
+> Zszyte ciało
+<
+> Upiorny wir
+<
+> Eteryczna postać
+<
+> Lud Grzybni
+<
+> Z poległych po 4 s wyrastają grzybki, chyba że wróg zdepcze zarodnik.
+<
+> Król Borowik
+<
+> Ukończone
+<
+> Uderza buławą wszystkich obok celu. Doświadczenie zdobywa za wrogów pokonanych w pobliżu.
+<
+> Opieńki
+<
+> Kurki
+<
+> Huby
+<
+> Muchomory
+<
+> Kanie
+<
+> Purchawki
+<
+> Pniaki
+<
+> Smardze
+<
+> Sromotniki
+<
+> huba
+<
+> muchomor
+<
+> latająca kania
+<
+> pniak
+<
+> sromotnik
+<
+> Dołącza huba
+<
+> Dołącza muchomor
+<
+> Dołącza kania
+<
+> Dołącza druga huba
+<
+> Dołącza drugi muchomor
+<
+> Pradawne Pniaki
+<
+> Czarcie Kręgi
+<
+> Dwór Borowika
+<
+> Pniak spowalnia korzeniami, a po śmierci zostawia 3 grzybki. Broń biała do VII.
+<
+> Ofiary smardzów odrastają jako twoje grzybki. Dystans do VII.
+<
+> Jad zabitego przeskakuje na sąsiadów. Magia do VII.
+<
+> 3 purchawki zamiast 4 opieniek. Po śmierci wybuchają. Broń biała do VII.
+<
+> Obóz daje 4 złota i co 6 s wypuszcza 3 grzybki. Posiłki do V.
+<
+> Przy królu zarodniki rosną 2× szybciej i nikt ich nie zdepcze. Król do poziomu 11.
+<
+> Chmura zarodników
+<
+> Chmura spowalnia i osłabia wrogów, a z ziemi wyrasta kilka grzybków.
+<
+> Wielki kapelusz
+<
+> Rozsiewa przy zamku wroga twoje grzybki.
+<
+> Bliźniaki
+<
+> Z poległej wyrastają 2 grzybki
+<
+> Śluz
+<
+> Chmura
+<
+> Zarodniki ranią także obok celu
+<
+> Trucizna
+<
+> Strzał zatruwa: 4 HP/s
+<
+> Kolce
+<
+> Pijawka
+<
+> Gęsta chmura
+<
+> Większy promień jadu
+<
+> Odrętwienie
+<
+> Zatruci biją o 25% słabiej przez 3 s
+<
+> Deszcz jadu
+<
+> Cień parasola
+<
+> Leczy swoich pod sobą: 5 HP/s
+<
+> Kamienny Krąg
+<
+> Każdy niesie runę, a aury układają się w warstwy. Trzymaj armię razem.
+<
+> Serce Kręgu
+<
+> Ukończone: cała armia +2% ataku
+<
+> Dodaje warstwy ponad limit i rani falą wszystkich wokół siebie, także w powietrzu.
+<
+> Okruchy
+<
+> Miotacze
+<
+> Głazy
+<
+> Runiarze
+<
+> Komety
+<
+> Magnetyty
+<
+> Dolmeny
+<
+> Rezonatory
+<
+> Gasiciele
+<
+> głaz
+<
+> runiarz
+<
+> latająca kometa
+<
+> dolmen
+<
+> gasiciel
+<
+> Dołącza głaz
+<
+> Dołącza runiarz
+<
+> Dołącza kometa
+<
+> Dołącza drugi głaz
+<
+> Dołącza drugi runiarz
+<
+> Chodzące Dolmeny
+<
+> Święte Menhiry
+<
+> Dolmen od pierwszej fali: podwójna, szersza aura pancerza. Runa Opoki do poziomu VI.
+<
+> Rezonator bije tym mocniej, im więcej ma na sobie warstw aur. Runa Pędu do VI.
+<
+> Gasiciel osłabia wrogów obok o 10% ataku, do 4 warstw. Runa Życia do VI.
+<
+> 2 mocne magnetyty zamiast 3 okruchów. Po śmierci zostawiają aurę na 8 s. Runa Gniewu do VI.
+<
+> Obóz daje 4 złota i dodaje całej armii jedną warstwę aury. Posiłki do V.
+<
+> Limit warstw aur +1. Bohater daje więcej warstw w większym kręgu i rośnie do poziomu 11.
+<
+> Gniew kamieni
+<
+> Jeden potężny wstrząs rani i ogłusza wszystkich wrogów wokół zamku.
+<
+> Spadający menhir
+<
+> Ogłusza obrońców na 3 sekundy.
+<
+> Granit
+<
+> +30% HP
+<
+> Ostre krawędzie
+<
+> +25% ataku
+<
+> Odłamki
+<
+> Pocisk rani także obok celu
+<
+> Długi rzut
+<
+> Echo opoki
+<
+> Niesie o 1 warstwę pancerza więcej
+<
+> Pieśń życia
+<
+> O 1 warstwę leczenia więcej i szersza aura
+<
+> Deszcz skał
+<
+> Żelazny rdzeń
+<
+> Bogoroby
+<
+> Budują własnego boga z części. Każda porażka czegoś ich uczy.
+<
+> Matka Nit
+<
+> Naprawia prototyp na swojej drodze. Gdy padnie blisko niej, następny zaczyna z jedną gotową częścią.
+<
+> Pomagierzy
+<
+> Nitownicy
+<
+> Kroczące Kotły
+<
+> Kaznodzieje Planów
+<
+> Blaszane Anioły
+<
+> Fanatycy
+<
+> kroczący kocioł
+<
+> kaznodzieja planów
+<
+> latający anioł
+<
+> Dołącza kocioł
+<
+> Dołącza kaznodzieja
+<
+> Dołącza anioł
+<
+> Dołącza drugi kocioł
+<
+> Dołącza drugi kaznodzieja
+<
+> Trzy bożki
+<
+> Skradziona boskość
+<
+> Jeszcze drga
+<
+> Łupy na ołtarz
+<
+> Królik doświadczalny
+<
+> Każde koszary budują słabszego bożka na swoją drogę, ale ich fale są o połowę mniejsze.
+<
+> Prototyp, który dobije Prastarego, zdobywa mackę. Przyciąga nią wrogów co {0} s.
+<
+> Prototyp, który dobije bohatera wroga, zdobywa mackę. Przyciąga nią wrogów co {0} s.
+<
+> Pokonany prototyp czołga się jeszcze {0} s, nic go nie zatrzyma, a na końcu wybucha.
+<
+> Fanatycy zamiast pomagierów. Przykuci do prototypu biorą na siebie {0}% zadanych mu obrażeń.
+<
+> Każdy zburzony budynek wroga od razu daje jedną część albo naprawia prototyp w polu.
+<
+> Nogi powstają 2× szybciej, ale prototyp z nogami sam rusza i pędzi w największy tłum.
+<
+> Iskra
+<
+> Piorun od razu kończy budowaną część, naprawia prototyp w polu i razi wrogów wokół zamku.
+<
+> Dzień Stworzenia
+<
+> Twój zamek w tym czasie się nie broni.
+<
+> Skrzynka narzędzi
+<
+> Naprawiają prototyp 2× szybciej, +15% HP
+<
+> +1 pomagier w każdej fali
+<
+> Długie nity
+<
+> Unieruchamia co drugi strzał, nie co trzeci
+<
+> Ciężki młot
+<
+> Zawór bezpieczeństwa
+<
+> Wybuch pary 2× silniejszy i szerszy
+<
+> Podwójna blacha
+<
+> Długie kazanie
+<
+> Tarcza mocniejsza o 60%
+<
+> Drobny druk
+<
+> Większe bomby
+<
+> Bomba rani szerzej wokół celu
+<
+> Kamikadze z przypadku
+<
+> Spadając, rani 2× mocniej
+<
+
+== Rasy: rój, sieć, łowcy, bezcieleśni, paladyni, księżyc
+> +1 {0} w każdej fali
+<
+> Atakują o 28% szybciej
+<
+> +1,4 zasięgu
+<
+> Rani większy obszar wokół celu
+<
+> Trafiony traci 4 HP/s, pancerz nie pomaga
+<
+> Ataki omijają pancerz
+<
+> Kły i kolce
+<
+> +2–4 ataku całego roju
+<
+> Ewolucja
+<
+> Cały rój: +10% HP i ataku
+<
+> +1 HP/s, szybciej rośnie i dalej sięga
+<
+> +2–4 ataku strzelcom, +4 wieży
+<
+> Złącza
+<
+> Kolosy +{0}% HP i ataku
+<
+> Łuki
+<
+> +2–3 łucznikom, +4 wieży
+<
+> +5 ataku zaklinaczy
+<
+> Tropienie
+<
+> Trofea częściej o {0}%
+<
+> Manifestacja
+<
+> Następny stopień: Szept, Cień, Postać, Zgroza
+<
+> Pazury
+<
+> +2–4 ataku, bez śniących
+<
+> Sny
+<
+> +4 ataku marionetkarzy
+<
+> +5 ataku śniących
+<
+> Głód dusz
+<
+> Prastary wysysa o 2 HP więcej
+<
+> Oszczepy
+<
+> +2 oszczepniczkom, +4 wieży
+<
+> Śpiew
+<
+> +5 ataku kantorek
+<
+> Rozbłysk
+<
+> Rozbłysk leczy o {0} HP więcej
+<
+> +2 łuczniczkom, +4 wieży
+<
+> Gwiazdy
+<
+> +5 ataku tkaczek
+<
+> Studnia Księżyca
+<
+> +{0} many każdej jednostki
+<
+> Medytacja
+<
+> Mana wraca: co 2 s, potem co sekundę
+<
+> Małe fale są darmowe, resztę potworów kupujesz sztuka po sztuce i sam wybierasz im drogę.
+<
+> Matka Roju
+<
+> Rani wszystkich obok celu. Na śluzie leczy się i biegnie szybciej, jak cały rój.
+<
+> Szczękacze
+<
+> Plujki
+<
+> Taraniki
+<
+> Kwaśnice
+<
+> Szarańczaki
+<
+> Skoczki
+<
+> Kolczaki
+<
+> Rozpruwacze
+<
+> taranik
+<
+> kwaśnica
+<
+> latający szarańczak
+<
+> rozpruwacz
+<
+> Urodzaj
+<
+> Żywy śluz
+<
+> Instynkt
+<
+> Szybkie skoczki zamiast szczękaczy, od razu o stopień ewolucji wyżej. Kły do poziomu VII.
+<
+> Kolczaki strzelają dalej i mocniej niż plujki. Od razu o stopień ewolucji wyżej. Kły do VII.
+<
+> Rozpruwacze zamiast taraników tną wszystkich obok. Od razu o stopień wyżej. Ewolucja do VI.
+<
+> Potwory są o {0}% tańsze, a zakup podnosi cenę o {1}% zamiast {2}%. Mury do VII.
+<
+> Śluz rośnie dwa razy szybciej, leczy dwa razy mocniej i spowalnia wrogów. Śluz do VI.
+<
+> Pierwsza mutacja po pierwszym zabitym, a następne wymagają o {0}% mniej. Ewolucja do VI.
+<
+> Kwaśny deszcz
+<
+> Kwas pada wokół kopca, rani i spowalnia wrogów.
+<
+> Zarodek z nieba
+<
+> Pęka przy zamku wroga i wypuszcza {0} twoje potwory.
+<
+> szczękacz
+<
+> Lęg
+<
+> Rozbryzg
+<
+> Jad
+<
+> Czaszka taran
+<
+> Gruby pancerz
+<
+> Kałuża kwasu
+<
+> Otępienie
+<
+> Chmura skrzydeł
+<
+> Twardy chityn
+<
+> Sieć
+<
+> Ludzie na kablach leczą się sami. Maszyny nie, ale trzy uszkodzone mogą stać się jednym Kolosem.
+<
+> Nadzorca
+<
+> Człowiek w maszynie dowodzenia. Strzela na odległość i leczy się jak inni podłączeni.
+<
+> Podłączeni
+<
+> Nadajniki
+<
+> Tłoczniki
+<
+> Oczy
+<
+> Blaszaki
+<
+> Automaty
+<
+> tłocznik
+<
+> miotacz
+<
+> latające oko
+<
+> Dołącza tłocznik
+<
+> Dołącza miotacz
+<
+> Dołącza oko
+<
+> Dołącza drugi tłocznik
+<
+> Dołącza drugi miotacz
+<
+> Postęp jest nieunikniony
+<
+> Zapasowy rdzeń
+<
+> Wspólne łącze
+<
+> Szybki spaw
+<
+> Blaszaki zamiast podłączonych. Są maszynami, a Kolos z nich bije szerzej. Broń biała do VIII.
+<
+> Automaty zamiast nadajników. Kolos z nich strzela szybciej. Dystans do VIII.
+<
+> Ranni ludzie sami wchodzą w najbliższą maszynę. Jest silniejsza, ale powoli się spala. Złącza do VII.
+<
+> Zniszczony Kolos zostawia po sobie jednego sprawnego Tłocznika. Złącza do VII.
+<
+> Ludzie obok maszyn leczą się 2× szybciej i biją o {0}% mocniej. Pancerz do VIII.
+<
+> Łączenie naprawia maszyny do końca i jest gotowe co {0} s. Złącza do VII.
+<
+> Impuls
+<
+> Wyładowanie wokół zamku rani wrogów i na chwilę ich wyłącza.
+<
+> Spadający rdzeń
+<
+> Ogłusza obrońców na 2 sekundy.
+<
+> podłączony
+<
+> Płyty
+<
+> Mocny sygnał
+<
+> Długa antena
+<
+> Młot
+<
+> Grubsza blacha
+<
+> Ciężki pocisk
+<
+> Chłodziwo
+<
+> Szeroki promień
+<
+> Osłona oka
+<
+> Łowcy Głów
+<
+> Jest ich mało, ale trofea z poległych wrogów zamieniają na lepszą broń dla wszystkich.
+<
+> Pan Łowów
+<
+> Każdy wróg, który padnie blisko niego z rąk łowców, zostawia trofeum.
+<
+> Tropiciele
+<
+> Kaci
+<
+> Zaklinacze
+<
+> Nocni Łowcy
+<
+> Cisi strzelcy
+<
+> Wilczy jeźdźcy
+<
+> kat
+<
+> zaklinacz
+<
+> latający Nocny Łowca
+<
+> Dołącza kat
+<
+> Dołącza zaklinacz
+<
+> Dołącza Nocny Łowca
+<
+> Dołącza drugi kat
+<
+> Dołącza drugi zaklinacz
+<
+> Duch kruka
+<
+> Ciche łuki
+<
+> Wilczy trop
+<
+> Stary dąb
+<
+> Ostrza Katów
+<
+> Wielkie Łowy
+<
+> Kruk sam zbiera trofea i zanosi je do bazy. Można go zestrzelić, ale wraca. Tropienie do VI.
+<
+> Cisi strzelcy zamiast łuczników: strzelają rzadziej, ale mocniej i bardzo daleko. Łuki do VIII.
+<
+> Wilczy jeźdźcy zamiast tropicieli: szybsi i silniejsi. Broń biała do VIII.
+<
+> Strażnik kniei jest o 40% silniejszy i wraca sam po {0} s. Mury do VIII.
+<
+> Kat dobija już wrogów poniżej {0}% zdrowia, a nie {1}%. Broń biała do VIII.
+<
+> Zwierzyna daje 2× więcej punktów, a następną wyznaczysz już po {0} s. Tropienie do VI.
+<
+> Gniew kniei
+<
+> Korzenie i ciernie wokół bazy ranią wrogów i chwytają ich za nogi.
+<
+> Dzikie Łowy
+<
+> Widmowy orszak przejeżdża całą drogę i dobija rannych.
+<
+> tropiciel
+<
+> Sidła
+<
+> Twarda skóra
+<
+> Pancerz z kory
+<
+> Wielki czar
+<
+> Urok
+<
+> Zamach skrzydeł
+<
+> Gęste pióra
+<
+> Bezcieleśni
+<
+> Zaczynają jako słabe szepty. Każdy stopień manifestacji daje im potworniejsze ciało.
+<
+> Prastary z Pustki
+<
+> Nie rusza się z bazy. Wysysa życie z wrogów na całej mapie, a za dusze zsyła koszmary i bestie.
+<
+> Łaknący
+<
+> Szepczący
+<
+> Bezkształtni
+<
+> Śniący
+<
+> Płaszczniki
+<
+> Marionetkarze
+<
+> bezkształtny
+<
+> śniący
+<
+> latający płaszcznik
+<
+> marionetkarz
+<
+> Dołącza bezkształtny
+<
+> Dołącza śniący
+<
+> Dołącza płaszcznik
+<
+> Dołącza drugi bezkształtny
+<
+> Dołącza drugi śniący
+<
+> Głębokie Urny
+<
+> Głodna Pustka
+<
+> Długi sen
+<
+> Cienka zasłona
+<
+> Stado bestii
+<
+> Marionetkarz przejmuje wroga z daleka. Jego śmierć uwalnia żołnierza. Sny do poziomu VIII.
+<
+> Urna mieści {0} dusz zamiast {1}. Głód dusz do poziomu VI.
+<
+> Prastary wysysa życie co {0} s zamiast co {1}. Głód dusz do VI.
+<
+> Koszmar, bestia i dominacja kosztują o 35% mniej dusz. Głód dusz do VI.
+<
+> O {0} punktów procentowych większa szansa, że cios przejdzie na wylot. Mury do IX.
+<
+> Naraz może żyć {0} bestii zamiast {1}, a każda jest o 30% tańsza. Pazury do VIII.
+<
+> Szept Otchłani
+<
+> Głosy wokół tesseraktu ranią wrogów i osłabiają ich ciosy.
+<
+> Wizja Imperium
+<
+> Twoja armia przez {0} s jest Zgrozą, a potem na {1} s spada o stopień.
+<
+> Głód
+<
+> Więcej głosów
+<
+> Zatrute słowa
+<
+> Daleki szept
+<
+> Lepkie ciało
+<
+> Gęsty kształt
+<
+> Głęboki sen
+<
+> Zły sen
+<
+> Szerokie skrzydła
+<
+> Niepewny kształt
+<
+> Paladyni Świtu
+<
+> „Daj mi siłę na jeszcze jeden cios.” Co czwarty cios rozbłyska: bije mocniej i leczy.
+<
+> Brat Seweryn
+<
+> Gdy pierwszy raz straci połowę zdrowia, trzy jego następne ciosy na pewno rozbłysną.
+<
+> Giermkowie
+<
+> Oszczepniczki
+<
+> Bracia Młotnicy
+<
+> Kantorki
+<
+> Witrażowe Lwy
+<
+> Brat Młotnik
+<
+> kantorka
+<
+> latający Witrażowy Lew
+<
+> Dołącza młotnik
+<
+> Dołącza kantorka
+<
+> Dołącza lew
+<
+> Dołącza drugi młotnik
+<
+> Dołącza druga kantorka
+<
+> Wspólna modlitwa
+<
+> Sąd o świcie
+<
+> Ostatnia przysięga
+<
+> Długi szereg
+<
+> Słoneczna włócznia
+<
+> Pogromcy bram
+<
+> Rozbłysk przy pełnym zdrowiu leczy pobliskiego sojusznika. Rozbłysk do poziomu VII.
+<
+> Pierwszy cios każdej jednostki na pewno rozbłyska. Broń biała do poziomu VIII.
+<
+> Poniżej 30% zdrowia szansa na Rozbłysk rośnie z {0}% do {1}%. Rozbłysk do VII.
+<
+> Dodatkowy giermek w każdej fali, ale giermkowie mają o {0}% mniej HP. Broń biała do VIII.
+<
+> Rozbłysk oszczepniczki przebija wroga i rani następnych. Oszczepy do VIII.
+<
+> Młotnicy rozbłyskują także przy ataku na budynki. Broń biała do VIII.
+<
+> Jutrznia
+<
+> Światło poranka rani napastników i leczy obrońców.
+<
+> Zwierciadło Południa
+<
+> Ogromne lustro skupia słońce na wrogim zamku.
+<
+> giermek
+<
+> Nowicjusze
+<
+> Ciężkie groty
+<
+> Kruszyciele
+<
+> Poświęcona zbroja
+<
+> Chór
+<
+> Pokuta
+<
+> Grad szkła
+<
+> Hartowane szkło
+<
+> Księżycowe Elfy
+<
+> „Zanim zgaśnie ostatnia strzała, most ma być nasz.” Każdy żołnierz ma własną manę.
+<
+> Nalia
+<
+> Co {0} s walki oddaje po {1} many trzem jednostkom obok, którym brakuje jej najwięcej.
+<
+> Strażnicy Księżyca
+<
+> Łuczniczki
+<
+> Rycerze Półksiężyca
+<
+> Tkaczki Gwiazd
+<
+> Srebrne Sowy
+<
+> Rycerz Półksiężyca
+<
+> Tkaczka Gwiazd
+<
+> latająca Srebrna Sowa
+<
+> Dołącza rycerz
+<
+> Dołącza tkaczka
+<
+> Dołącza sowa
+<
+> Dołącza drugi rycerz
+<
+> Dołącza druga tkaczka
+<
+> Pełnia
+<
+> Srebrne lustra
+<
+> Bliźniacze gwiazdy
+<
+> Nów
+<
+> Przypływ
+<
+> Spadające gwiazdy
+<
+> Wszystkie jednostki zaczynają z dodatkowymi {0} punktami many. Gwiazdy do poziomu VIII.
+<
+> Pękająca bariera zadaje {0} obrażeń wrogom obok. Broń biała do VIII.
+<
+> Pierwsza magiczna strzała każdej łuczniczki trafia dwóch wrogów. Łuki do VIII.
+<
+> Kto pierwszy raz zużyje manę, zyskuje {0} pancerza do końca życia. Pancerz do VIII.
+<
+> Czar Leczenie przywraca też {0} many. Gwiazdy do VIII.
+<
+> Polegli oddają połowę niezużytej many trzem sojusznikom obok. Łuki do VIII.
+<
+> Pełnia nad wieżą
+<
+> Światło księżyca rani napastników i całkowicie odnawia manę obrońców.
+<
+> Zaćmienie
+<
+> Obrońcy przez {0} s atakują wolniej.
+<
+> strażnik
+<
+> Srebrne tarcze
+<
+> Nocna warta
+<
+> Ostre groty
+<
+> Sokoli wzrok
+<
+> Kolczasta włócznia
+<
+> Księżycowa zbroja
+<
+> Deszcz gwiazd
+<
+> Szron
+<
+> Szeroki lot
+<
+> Srebrne pióra
+<
+
+== Nazwy jednostek i bohaterów
+> Siostra Mira
+<
+> Walczy z dystansu. Jej Rozbłysk leczy o 24 HP najbardziej rannego sojusznika w pobliżu.
+<
+> Nie leczy samej siebie, a w pojedynkę jest bardzo słaba.
+<
+> Irian, Łowca Zaćmień
+<
+> Co 12 sekund jego promień przeszywa do czterech wrogów. Pierwszy strzał ma gotowy od razu.
+<
+> Nie oddaje many wojsku, więc w długiej bitwie pomaga mniej niż Nalia.
+<
+> Irian
+<
+> Szczękacz
+<
+> Plujka
+<
+> Taranik
+<
+> Kwaśnica
+<
+> Szarańczak
+<
+> Skoczek
+<
+> Kolczak
+<
+> Rozpruwacz
+<
+> Podłączony
+<
+> Nadajnik
+<
+> Tłocznik
+<
+> Miotacz
+<
+> Oko
+<
+> Blaszak
+<
+> Automat
+<
+> Kolos
+<
+> Tropiciel
+<
+> Łucznik
+<
+> Kat
+<
+> Zaklinacz
+<
+> Nocny Łowca
+<
+> Cichy strzelec
+<
+> Wilczy jeździec
+<
+> Strażnik kniei
+<
+> Bezkształtny
+<
+> Płaszcznik
+<
+> Marionetkarz
+<
+> Bestia spoza świata
+<
+> Giermek
+<
+> Oszczepniczka
+<
+> Kantorka
+<
+> Witrażowy Lew
+<
+> Strażnik Księżyca
+<
+> Łuczniczka
+<
+> Srebrna Sowa
+<
+> Średnie
+<
+> Piechur
+<
+> Mag
+<
+> Jeździec gryfa
+<
+> Włócznik
+<
+> Rycerz
+<
+> Kusznik
+<
+> Kapłan
+<
+> Opieńka
+<
+> Kurka
+<
+> Huba
+<
+> Muchomor
+<
+> Kania
+<
+> Purchawka
+<
+> Pniak
+<
+> Smardz
+<
+> Sromotnik
+<
+> Grzybek
+<
+> Okruch
+<
+> Głaz
+<
+> Runiarz
+<
+> Kometa
+<
+> Magnetyt
+<
+> Dolmen
+<
+> Rezonator
+<
+> Gasiciel
+<
+> Chochlik
+<
+> Podpalacz
+<
+> Rogacz
+<
+> Czarnoksiężnik
+<
+> Gargulec
+<
+> Demon z portalu
+<
+> Prastary
+<
+> Ghul
+<
+> Kościany łucznik
+<
+> Plugawiec
+<
+> Nekromanta
+<
+> Zjawa
+<
+> Wieczny strażnik
+<
+> Lisz
+<
+> Kościotrup
+<
+> Kościany olbrzym
+<
+> Pomagier
+<
+> Nitownik
+<
+> Kroczący Kocioł
+<
+> Kaznodzieja Planów
+<
+> Blaszany Anioł
+<
+> Fanatyk
+<
+
+== Szuflada zakupów
+> Prototyp boga
+<
+> Obozy i środek
+<
+> Ulepszenia armii
+<
+> Jednostki
+<
+> Bohater
+<
+> Koszary
+<
+> Armia
+<
+> Oddziały
+<
+> Gotowe
+<
+> Brakuje {0} złota
+<
+> Targ
+<
+> Dochód {0} → {1} złota/s
+<
+> Dochód {0} złota/s
+<
+> Każdy oddział może poznać obie umiejętności.
+<
+> Każdy oddział uczy się jednej z dwóch umiejętności.
+<
+> {0} i {1}
+<
+> {0} albo {1}
+<
+> Wróć
+<
+> Możesz poznać obie
+<
+> Wyuczone na stałe
+<
+> Wybór jest na stałe
+<
+> Działa od następnej fali
+<
+> Niewybrane
+<
+> Koszary {0}
+<
+> Koszary zburzone
+<
+> Fala {0} wyrusza za {1} s
+<
+> Odrosną za {0} s, jeśli wróg odejdzie od ruin
+<
+> Bez koszar fale wychodzą co {0} s
+<
+> Bez zamku i koszar tą drogą nie wychodzą już fale
+<
+> Dwie fale naraz, ale dwa razy rzadziej
+<
+> Skład każdej fali
+<
+> Najwyższy poziom
+<
+> Koszary IV
+<
+> Zburzone
+<
+> {0} obrażeń, omija pancerz
+<
+> {0} obrażeń  ·  cele: {1}
+<
+> Bez zamku
+<
+> Za {0} s
+<
+> Rzuć
+<
+> Brak celu
+<
+> Napraw zamek
+<
+> HP {0} / {1}  ·  +{2}
+<
+> Napraw koszary
+<
+> Kup potwory
+<
+> Zamiast posiłków. Ruszą od razu wybraną drogą.
+<
+> Otwórz
+<
+> {0} żołnierzy  ·  +{1}% siły
+<
+> {0} żołnierzy pod zamkiem
+<
+> {0} żołnierzy w bazie
+<
+> Wezwij posiłki
+<
+> Bóg wstaje po {0} s i walczy {1} s. Wszyscy widzą cel. {2}
+<
+> Leci {0} s i wszyscy widzą, w kogo celuje. {1}
+<
+> Zamek −{0}% w {1} ciosach  ·  koszary −{2}%
+<
+> Zamek −{0}%  ·  koszary −{1}%
+<
+> Depcze i pali  ·  co minutę silniejszy
+<
+> Depcze i pali wojsko po drodze
+<
+> Wojsko −{0} HP  ·  co minutę mocniejsza
+<
+> Wojsko −{0} HP
+<
+> Gotowa od {0}, jeszcze {1}
+<
+> Następny strzał za {0} s
+<
+> Wybierz zamek, w który uderzy
+<
+> Zamek zburzony
+<
+> Ten strzał ich dobije!
+<
+> Zostały koszary: {0}
+<
+> Ostatnio widziane HP: {0}
+<
+> HP {0} → {1}
+<
+> Bóg może go zburzyć!
+<
+> Ten strzał go zburzy!
+<
+> Superbroń gotowa za {0}
+<
+> W ten zamek można strzelić za {0} s
+<
+> Bóg budzi się! Cel: {0}
+<
+> {0} leci: {1}!
+<
+> Zburzony
+<
+> Limit armii
+<
+> Pełne HP
+<
+> walczy
+<
+> za {0} s
+<
+> {0} złota
+<
+> Poziom {0}
+<
+> Poziom maksymalny
+<
+> Sztandar daje +{0} ataku wojsku wokół bohatera i rośnie z poziomem.
+<
+> Warstwy ponad limit dla sąsiadów: {0}, w promieniu {1}. Fala rani wszystkich obok.
+<
+> W kręgu króla zarodniki rosną 2× szybciej, wyrasta o 1 grzybka więcej i każdy jest silniejszy.
+<
+> Więź: premie „blisko” i „daleko” działają cały czas, z {0}% siły.
+<
+> Co {0} s podnosi kości w promieniu {1} i co {2} s może wstać z martwych.
+<
+> Ten bohater nie rusza się z bazy, więc nie zmienia drogi.
+<
+> Pokaż bohatera
+<
+> Przywróć
+<
+> Przywołaj
+<
+> Wraca za {0} s
+<
+> Za dużo wojska na linii
+<
+> {0}: {1} złota, brakuje {2}
+<
+> {0} za {1} złota
+<
+> Wraca pod zamek i zmienia linię
+<
+> Rusza: {0}
+<
+> Biegnie pod zamek, potem linia: {0}
+<
+> Dotknij innej linii, a bohater tam przejdzie
+<
+> Zachodni
+<
+> Północny
+<
+> Wschodni
+<
+> Południowy
+<
+> Twoje obozy: {0} z 4  ·  zarobiły {1} złota  ·  kopalnia {2}
+<
+> Twoje obozy: {0} z 4  ·  zarobiły {1} złota
+<
+> Ukryty w zamieci
+<
+> Ostatnio: {0}
+<
+> Trwa walka
+<
+> Przejmują: {0}
+<
+> Wolny
+<
+> Czeka w środku! Nagroda {0} złota albo potwór
+<
+> {0} wybierają nagrodę
+<
+> Zbudzi się w środku za {0}
+<
+> Kolejne obozy dają armii po warstwie: życie, atak, pancerz, tempo.
+<
+> Każdy obóz daje całej armii +{0}% ataku.
+<
+> Stare Krypty: z każdego obozu wychodzą {0} kościotrupy przy każdym biciu dzwonu.
+<
+> Czarcie Kręgi: obóz co {0} s wypuszcza {1} grzybki.
+<
+> Zdobądź obóz, żeby wzmocnić posiłki.
+<
+> Posiłki: +{0}% siły, co {1} s.
+<
+> Od {0}. minuty każdy obóz wzmacnia atak armii.
+<
+> Obóz przejmuje {0} po 2 s w kręgu.\n{1}
+<
+> Obóz przejmuje {0} albo bohater po 2 s w kręgu.\n{1}
+<
+> taranik, rozpruwacz
+<
+> tłocznik, Kolos
+<
+> bezkształtny, bestia
+<
+> kroczący kocioł, prototyp
+<
+> plugawiec, kościany olbrzym
+<
+> rogacz, demon z portalu
+<
+> ciężka piechota
+<
+> Zamek {0} HP
+<
+> Ostatnio {0} HP, {1} temu
+<
+> {0}, plan: {1}
+<
+> Perk: {0}
+<
+> Perki: {0}
+<
+> Złoto {0}, dochód {1}/s, prototyp {2}/{3}
+<
+> Złoto {0}, dochód {1}/s
+<
+> Właśnie kupił
+<
+> Cel
+<
+> Zbiera na
+<
+> Dlaczego
+<
+> Ostatni zakup
+<
+> Ostatni czar
+<
+> Jeszcze żaden
+<
+> Okrzyk  ·  {0}
+<
+> Leczenie  ·  {0}
+<
+
+== Panel jednostki
+> Niczyj
+<
+> obszar {0}
+<
+> zasięg
+<
+> Kto zada najwięcej ran, bierze {0} złota albo jego
+<
+> Idzie środkiem na zamek naprzeciwko
+<
+> Mana {0}/30, leczy {1} HP
+<
+> Szarża za {0} s
+<
+> Szarża: podwójny cios i ogłuszenie
+<
+> Bełt: 100%, 60% i 30% obrażeń
+<
+> Mana {0}/30, potem wybuch +15
+<
+> +50% na ciężkich i bohaterów
+<
+> Hart: +2 pancerza przy połowie HP
+<
+> Lata: piechota go nie dosięga
+<
+> Doświadczenie {0} / {1}
+<
+> Podstawowa jednostka linii
+<
+> Okrzyk: +5 ataku jeszcze {0} s
+<
+> Sztandar: +{0} ataku, +{1} pancerza
+<
+> Wojenne Obozy: +{0}% siły
+<
+> Obozy: +{0}% ataku
+<
+> Tarcze: −30% od strzał
+<
+> Tarany: podwójnie w budynki
+<
+> Mróz: spowalnia o 40%
+<
+> Zatruty lub płonie: −{0} HP/s jeszcze {1} s
+<
+> Umiejętność: {0}
+<
+> Warstwy: atak {0}, pancerz {1}, tempo {2}, życie {3}
+<
+> Odzyskuje {0} HP/s
+<
+> Podnosi się z martwych
+<
+> Raz wstanie po śmierci z {0}% HP
+<
+> Zbiera siły, żeby znowu wstać z martwych
+<
+> Już raz wstał z martwych
+<
+> Złożony z {0} poległych
+<
+> Wstał z martwych, drugi raz już nie wstanie
+<
+> Po śmierci wstaje jako strażnik
+<
+> Podniesiony z kości: wróg nic za niego nie dostaje
+<
+> Mana {0}/{1}, potem podnosi dwa ciała obok
+<
+> Mana {0}/{1}, potem podnosi jedno ciało obok
+<
+> Po śmierci zostawia kości dla dzwonu
+<
+> Więź: atak, obrona i pomoc z daleka naraz
+<
+> Razem: +{0}% ataku, −{1}% obrażeń
+<
+> Osobno: Azar daje jej +{0}% ataku
+<
+> Osobno: Nerga leczy go co 6 s
+<
+> Bez drugiego bohatera nie ma premii
+<
+> Zerwał pęta! Wypali się za {0} s
+<
+> Przywołany z portalu, spętany
+<
+> Dzięki niemu demony są zawsze spętane
+<
+> Lata: piechota i spaczona ziemia go nie sięgają
+<
+> Podpala: {0} HP/s, omija pancerz
+<
+> Każdy zabity daje demonom podwójne złoto
+<
+> Warstwy dla sąsiadów: {0}
+<
+> Dodaje warstwy ponad limit
+<
+> Aura ataku, po śmierci echo na {0} s
+<
+> Warstwy dodają mu {0} obrażeń
+<
+> Wrogowie obok: −{0}% ataku
+<
+> Niesie aurę ataku
+<
+> Niesie aurę tempa
+<
+> Niesie aurę pancerza
+<
+> Niesie aurę życia
+<
+> Lata i niesie wszystkie cztery aury
+<
+> Młody odrost: nie zostawia zarodnika
+<
+> Po śmierci wybucha: {0} obrażeń
+<
+> Korzenie spowalniają wrogów obok
+<
+> Jego ofiary odrastają po twojej stronie
+<
+> Jad {0} HP/s przeskakuje na sąsiadów
+<
+> Jad: {0} HP/s, omija pancerz
+<
+> Kora: −30% od strzał i czarów
+<
+> Po śmierci zostawia zarodnik
+<
+
+== Strony ras
+> Nogi
+<
+> Ręce
+<
+> Piec
+<
+> Głowa
+<
+> Depczą piechotę, bóg idzie szybciej
+<
+> Burzą budynki
+<
+> Pali wszystkich wrogów obok
+<
+> Przyspiesza wojsko dookoła
+<
+> Ostrza
+<
+> Strzały
+<
+> Wieże
+<
+> Poprzedni prototyp jeszcze walczy
+<
+> Prototyp nie ma jeszcze żadnej części
+<
+> Ten bożek idzie tylko swoją drogą
+<
+> Prototyp rusza: {0}
+<
+> Prototyp rusza!
+<
+> Prototyp gotowy
+<
+> czołga się
+<
+> w polu
+<
+> Z jedną częścią: {0} HP, {1} ataku
+<
+> Teraz: {0} HP, {1} ataku
+<
+> Bez koszar ten bożek nie rośnie.
+<
+> Od pierwszej części żołnierze z fal będą szli na budowę.
+<
+> Pobór: na budowę idzie co {0}. żołnierz każdej fali.
+<
+> Bóg ma już wszystkie cztery części
+<
+> Dotknij części, która ma powstać następna
+<
+> {0} (sama)
+<
+> Następna część: {0}
+<
+> Poprzedni jest w polu. Następny ruszy, gdy tamten padnie.
+<
+> Wyślij: dotknij drogi tutaj albo na mapie
+<
+> Wyślesz go, gdy dostanie pierwszą część
+<
+> Wybuchnie za {0} s
+<
+> {0} / {1} HP
+<
+> Wyślij: {0}
+<
+> Wyślij prototyp
+<
+> Bóg walczy jeszcze {0} s. Zamek się nie broni!
+<
+> Bóg z Warsztatu idzie na ciebie! Jeszcze {0} s
+<
+> Lekcja z porażki: {0} −{1}%
+<
+> Zszedł z tronu. Wróci za {0} s
+<
+> Jeszcze drga! Wybuchnie za {0} s
+<
+> Części: {0}, macka
+<
+> Części: {0}
+<
+> Naprawia prototyp obok siebie
+<
+> Bierze na siebie {0}% obrażeń prototypu
+<
+> Naprawia prototyp, gdy idzie obok
+<
+> Co drugi nit unieruchamia wroga
+<
+> Co trzeci nit unieruchamia wroga
+<
+> Zniszczony wybucha parą
+<
+> Mana {0}/{1}, potem daje sąsiadom tarczę
+<
+> Lata, a zestrzelony spada na wroga
+<
+> Tarcza z planów: {0}
+<
+> Nie zna jeszcze żadnej lekcji
+<
+> Lekcje: {0}
+<
+> Kły
+<
+> Skorupa
+<
+> Pęd
+<
+> Lepsze łuki
+<
+> Płaszcze
+<
+> Koszmar
+<
+> Bestia
+<
+> Dominacja
+<
+> Wylęgarnia
+<
+> Łączenie
+<
+> Trofea
+<
+> Dusze
+<
+> Kolos z {0} maszyn!
+<
+> Spawarka gotowa za {0} s
+<
+> Potrzebne są co najmniej dwie maszyny obok siebie
+<
+> Zwierzyna wyznaczona! Masz {0} s
+<
+> Wybierz mutację!
+<
+> Wszystkie mutacje
+<
+> Mutacja: {0}/{1}
+<
+> Spawarka za {0} s
+<
+> Można łączyć!
+<
+> Brak maszyn obok siebie
+<
+> Trofea: {0}
+<
+> Zwierzyna: {0} s
+<
+> Można wymienić!
+<
+> Strażnik za {0} s
+<
+> Zbieraj i wymieniaj
+<
+> Dusze: {0}
+<
+> Wizja: {0} s
+<
+> {0}  ·  wyssanie {1} s
+<
+> Drożej o {0}%, cena spada z czasem
+<
+> Dostępny od razu
+<
+> Rusza od razu wybraną drogą
+<
+> Za dużo wojska na tej drodze
+<
+> Śluz na tej drodze: {0} z {1}. Leczy i przyspiesza rój.
+<
+> Mutacja gotowa. Wybierz jedną:
+<
+> Rój ma już wszystkie mutacje
+<
+> Następna mutacja: {0} z {1} zabitych
+<
+> masz ×{0}
+<
+> +{0}% ataku
+<
+> +{0}% HP nowych
+<
+> +{0}% tempa
+<
+> Mutacja: {0}
+<
+> Brakuje zabitych: {0}
+<
+> Do {0} maszyn stojących obok siebie łączy się w jednego Kolosa. To jedyny sposób, żeby je naprawić.
+<
+> Brak dwóch maszyn obok siebie
+<
+> Połącz {0} maszyny
+<
+> Możesz też dotknąć maszyn na mapie.
+<
+> pancerz
+<
+> daleki strzał, mocny w budynki
+<
+> szybszy marsz
+<
+> szerszy cios
+<
+> szybszy atak
+<
+> Punkty trofeów: {0}   ·   na ziemi leży {1}
+<
+> +{0}% ataku łuczników
+<
+> +{0}% katów, +{1}% tropicieli
+<
+> −{0}% obrażeń od pocisków
+<
+> {0}: poziom {1}
+<
+> Strażnik kniei broni bazy
+<
+> Wskrześ strażnika
+<
+> Sam wróci za {0} s
+<
+> Strażnik kniei wrócił
+<
+> Zwierzyna: {0}
+<
+> {0} s, nagroda {1} punktów
+<
+> Wyznacz zwierzynę
+<
+> Nie ma na kogo polować
+<
+> Dotknij wroga na mapie albo poluj na: {0}
+<
+> Brak
+<
+> Poluj
+<
+> Jeśli ucieknie, łowcy przez chwilę biją słabiej.
+<
+> Brakuje: {0}
+<
+> Wizja Imperium trwa jeszcze {0} s
+<
+> Po Wizji: o stopień słabiej jeszcze {0} s
+<
+> Następny stopień kupisz w Ulepszeniach armii
+<
+> Każdy cios wchodzi teraz w pełni
+<
+> Urna {0}/{1}
+<
+> Wyrwa
+<
+> Prastary: −{0} HP każdemu wrogowi za {1} s
+<
+> Bez Prastarego nie ma wyssania ani koszmarów
+<
+> Wrogowie na drodze zwalniają i słabną: {0}
+<
+> Wychodzi na wybraną drogę, naraz do {0}
+<
+> Do 4 żołnierzy z drogi przechodzi do ciebie
+<
+> Za dużo bestii naraz
+<
+> Na tej drodze nie ma wrogów
+<
+> Przywołaj Prastarego
+<
+> Rój może zmutować! Otwórz wylęgarnię
+<
+> Wizja Imperium: cała armia jest Zgrozą jeszcze {0} s
+<
+> Zwierzyna upolowana!
+<
+> Zwierzyna uciekła. Łowcy na chwilę słabną
+<
+> Trzyma go marionetkarz
+<
+> Przejęty przez Bezcielesnych
+<
+> Na śluzie: leczy się i biegnie szybciej
+<
+> O stopień ewolucji wyżej niż reszta
+<
+> Poza śluzem nie leczy się sam
+<
+> Kolos z {0} maszyn, dalej się nie łączy
+<
+> Maszyna: nie leczy się, ale można ją złączyć
+<
+> Człowiek: leczy się o {0} HP/s
+<
+> Broni bazy i nigdy z niej nie wychodzi
+<
+> Niesie trofea za {0} punktów
+<
+> Dobija rannych: +60% obrażeń
+<
+> Tropi rannych: +20% obrażeń
+<
+> Wrogowie padający obok zostawiają trofea
+<
+> Słaby przeciw budynkom
+<
+> Wysysa życie na całej mapie co {0} s
+<
+> Przejmuje wrogów z daleka
+<
+> Szept z Wyrwy, nie zyska ciała
+<
+> {0}: {1}% ciosów przechodzi na wylot
+<
+> {0}: przyjmuje każdy cios
+<
+> Jej Rozbłysk leczy najbardziej rannego obok
+<
+> Przy połowie zdrowia: trzy pewne Rozbłyski
+<
+> Oszczepy omijają pancerz
+<
+> Rozbłysk: {0}% szans na +50% i leczenie
+<
+> Co {0} s promień przez czterech wrogów
+<
+> Co {0} s walki oddaje manę trzem obok
+<
+> Mana zgasła: walczy bez magii
+<
+> Mana {0}/{1}: bariera pochłania ciosy
+<
+> Mana {0}/{1}: astralne strzały
+<
+> Mana {0}/{1}: skaczące pociski
+<
+> Mana {0}/{1}: wir wokół celu
+<
+> Zwierzyna! Nagroda {0} punktów
+<
+> W środku ludzie: {0}. Powoli się spala
+<
+> Płaszcz: −{0}% od pocisków
+<
+> Zaćmienie: atakuje wolniej jeszcze {0} s
+<
+> Nów: +{0} pancerza na stałe
+<
+
+== Mapy
+> Rozdroże
+<
+> Zalane bagna
+<
+> Przełęcz lawin
+<
+> Stara kopalnia
+<
+> Pustynia
+<
+> Wulkan
+<
+> Rozdarcie
+<
+> Śnieżyca
+<
+> Klasyczna mapa: drogi i obozy, bez dodatków.
+<
+> Przypływ na zmianę zalewa boczne drogi i środek. Lotnicy lecą dalej.
+<
+> Co 45 s lawina rani wojsko przy obozach. Właściciel obozu jest bezpieczny.
+<
+> W środku stoi kopalnia złota. Zarabia dla tego, kto ma tam najwięcej wojska.
+<
+> Burza piaskowa skraca zasięg wież, łuczników i magów.
+<
+> Lawa zamyka dwie boczne drogi i otwiera dwie inne. Ostrzega 8 s wcześniej.
+<
+> Szybki mecz. Trzęsienia burzą budynki, ale oszczędzają tego, kto burzy cudze.
+<
+> Zamieć ukrywa wrogów i ich budynki. Widzisz tylko okolice swoich wojsk i budynków.
+<
+> Wybierz mapę
+<
+> Odpływ za {0} s
+<
+> Przypływ za {0} s
+<
+> Środek pod wodą
+<
+> Zaleje środek
+<
+> Boczne drogi pod wodą
+<
+> Zaleje boczne drogi
+<
+> Kopalnia stoi
+<
+> Kopalnia: +{0}/s
+<
+> Kopalnia: {0}
+<
+> Kopalnia wolna
+<
+> Prastary przepędził górników
+<
+> Przejmujesz ją!
+<
+> Broń jej w środku mapy
+<
+> Wyślij wojsko środkiem
+<
+> Burza jeszcze {0} s
+<
+> Burza za {0} s
+<
+> Zasięg strzałów {0}%
+<
+> Skróci zasięg strzałów
+<
+> Lawa za {0} s
+<
+> Zamknie: {0}
+<
+> Trzęsienie!
+<
+> Trzęsienie za {0} s
+<
+> Ziemia cię oszczędziła
+<
+> Twoje budynki: -{0} HP
+<
+> Ominie ciebie
+<
+> Koszary -{0}%, zamek -{1}%
+<
+> Widzisz {0}% mapy
+<
+> Zamieć opadła
+<
+> Wojsko odsłania teren
+<
+> Lawina!
+<
+> Lawina za {0} s
+<
+> Na wszystkie obozy
+<
+> lewą i prawą
+<
+> górną i dolną
+<
+> Woda zaleje środek za {0} s
+<
+> Woda zaleje boczne drogi za {0} s
+<
+> Lawina przy obozach za {0} s!
+<
+> Burza piaskowa za {0} s: krótszy zasięg strzałów
+<
+> Za {0} s lawa zamknie {1} drogę!
+<
+> Ziemia oszczędziła twoje budynki
+<
+> Trzęsienie zburzyło twoje koszary!
+<
+> Trzęsienie! Twoje budynki tracą {0} HP
+<
+> Trzęsienie za {0} s ominie ciebie
+<
+> Trzęsienie za {0} s! Zburz budynek rywala, a cię ominie
+<
+> Kopalnia jest twoja: +{0} złota co sekundę
+<
+> {0} przejęli kopalnię
+<
+
+== Drabina trudności i karty
+> cała zdobyta
+<
+> stopień {0} z {1}
+<
+> brązowy proporzec
+<
+> srebrny proporzec
+<
+> złoty proporzec
+<
+> królewski proporzec
+<
+> Rywale zaczynają z {0} złota zamiast {1}
+<
+> Twoje ulepszenia są droższe o {0}%
+<
+> Kto straci zamek, walczy dalej do ostatnich koszar
+<
+> Wojsko rywali ma o {0}% więcej zdrowia i ataku
+<
+> Rywale czekają {0} s po każdym zakupie (szybka mapa)
+<
+> Rywale czekają {0} s po każdym zakupie
+<
+> Możesz wybrać każdą rasę
+<
+> Wybierasz rasę z {0} wylosowanych kart
+<
+> Dowolna rasa
+<
+> 1 z {0} kart
+<
+> nowe
+<
+> Drabina trudności
+<
+> Wygrana otwiera następny stopień. Przegrana niczego nie odbiera.
+<
+> Stopień {0}: najpierw wygraj stopień {1}
+<
+> Im krótsza przerwa, tym szybciej rywale się rozwijają. W zwykłej grze średni czekają {0} s, a zaawansowani wcale.
+<
+> Zdobyte za stopień {0}: {1} przy twoim zamku
+<
+> Nagroda za stopień {0}: {1} przy twoim zamku
+<
+> Wylosowana mapa: {0}
+<
+> Po każdym meczu nowa mapa i nowe karty
+<
+> Odznaki ras: najwyższy stopień wygrany każdą z nich
+<
+> Zamknięty
+<
+> stopień {0}, {1}
+<
+> wróć na stopień {0}
+<
+> Nowe: {0}.{1}
+<
+> Stopień {0} czeka na kolejną próbę. Nic nie tracisz, a karty będą nowe.
+<
+> Cała drabina zdobyta! Nowość: {0}.
+<
+> Stopień {0} zdobyty, stopień {1} otwarty! Nowość: {2}.
+<
+> Stopień {0} zdobyty, stopień {1} otwarty!
+<
+> {0}: nowa odznaka za stopień {1}.
+<
+> Stopień {0} wygrany jeszcze raz.
+<
+> Mapy
+<
+> Wybierz rasę
+<
+> Stopień {0}: dowolna rasa
+<
+> Stopień {0}: wybierz 1 z {1} kart
+<
+> Pojedynek jeden na jednego
+<
+> Wybierz
+<
+> dalej perk i bohater
+<
+> {0}, rywale: {1}
+<
+> Pojedynek, rywale: {0}
+<
+
+== Samouczek
+> Po lewej stoi twój zamek, po prawej zamek wroga. Wygrywa ten, kto zburzy zamek przeciwnika.
+<
+> Wojsko walczy samo. Z każdych koszar co 10 sekund rusza nowa fala.
+<
+> Złoto wpada co sekundę i za pokonanych wrogów. Wydajesz je na ulepszenia. Otwórz je teraz.
+<
+> Targ zwiększa dochód do końca bitwy, dlatego warto go kupić na początku.
+<
+> Teraz wzmocnij fale. Otwórz zakładkę Koszary.
+<
+> Koszary II dodają do każdej fali mocniejszego żołnierza. Każda droga ma własne koszary.
+<
+> Świetnie! Popatrz na bitwę. Mapę przesuwasz palcem, a dwoma palcami przybliżasz.
+<
+> Czas na czary. Okrzyk daje +5 ataku wojsku na wybranej drodze. Czary kosztują manę, a mana sama wraca.
+<
+> Wojsko bije teraz mocniej. Dotknij karty na dole, żeby wybrać drogę dla czarów.
+<
+> Masz rannych. Leczenie przywraca po 40 zdrowia każdemu na tej drodze.
+<
+> Przyda się bohater. Dotknij jego portretu.
+<
+> Bohater walczy obok wojska i rośnie w siłę. Gdy padnie, możesz go przywrócić.
+<
+> Bohater już idzie. Złoto rośnie, więc możesz kupować kolejne ulepszenia.
+<
+> Wróg pod zamkiem! Zaklęcie zamku jest darmowe i razi wszystkich wokół murów, ale wraca dopiero po 150 sekundach.
+<
+> Obrona się udała! Zaraz dostaniesz drugi perk.
+<
+> W połowie bitwy wybierasz drugi perk. Połącz go z pierwszym.
+<
+> Umiesz już wszystko, co ważne. Ulepszaj wojsko i zburz zamek wroga!
+<
+> Dalej
+<
+> Pomiń samouczek
+<
+> Pierwszy raz?
+<
+> Krótka bitwa pokaże ci perki, ulepszenia i czary. Trwa około 4 minut.
+<
+> Zawsze znajdziesz ją w menu pod przyciskiem Samouczek.
+<
+> Zaczynamy
+<
+> Pomiń
+<
+> Samouczek
+<
+> Wygrana! Umiesz już grać
+<
+> Tym razem się nie udało
+<
+> W pełnej bitwie walczą cztery strony naraz. Wybierz rasę, zdobywaj obozy po drodze i zburz trzy zamki.
+<
+> Spróbuj jeszcze raz. Podpowiedzi zaczną się od początku.
+<
+> Zagraj pełną bitwę
+<
+
+== Sklep, bohaterowie i wyniki meczów
+> na ten mecz
+<
+> twój bohater
+<
+> Nowi bohaterowie wkrótce
+<
+> Kupisz ich za {0} Chwały albo wypożyczysz na jeden mecz.
+<
+> Wypożyczony na jeden mecz
+<
+> Darmowy
+<
+> Kupiony
+<
+> Do odblokowania
+<
+> Rasa zablokowana
+<
+> Słabość: {0}
+<
+> Najpierw odblokuj rasę
+<
+> Zagra w najbliższym meczu
+<
+> Wybrany
+<
+> Brakuje {0} Chwały
+<
+> {0}: na najbliższy mecz
+<
+> Najpierw zagraj wypożyczonym: {0}
+<
+> Wypożycz
+<
+> reklama, 1 mecz
+<
+> Kupić bohatera?
+<
+> Cena: {0} Chwały. Zostanie {1}.
+<
+> Zostaje na zawsze, w Last Stand i w pojedynku.
+<
+> Kup
+<
+> Nowy bohater: {0}
+<
+> Anuluj
+<
+> Tu będzie reklama
+<
+> Nagroda za {0} s
+<
+> Dziękujemy! Nagroda czeka.
+<
+> Odbierz
+<
+> Zrezygnuj
+<
+> Tutaj +{0} złota na start.
+<
+> Rasy i mapy
+<
+> Ostatnie
+<
+> Kopiuj dane
+<
+> Dane meczów są w schowku
+<
+> Wszystkie
+<
+> {0} z {1}
+<
+> Przerwane, bez wpływu na tabelę: {0}.
+<
+> Zagraj mecz na cztery strony, a pojawi się tu wynik.
+<
+> Twoje wygrane w Last Stand. Mecze: {0}.{1}
+<
+> Fioletowy dopisek: rasa jest słaba na tej mapie, więc zaczyna z dodatkowym złotem.
+<
+> Nie ma jeszcze żadnego meczu.
+<
+> Przerwany
+<
+> Wygrana
+<
+> {0}. miejsce
+<
+> {0}\nstopień {1}
+<
+> Nowsze
+<
+> Starsze
+<
+> Mecze {0}–{1} z {2}
+<
+> Chwała  ·  sklep
+<
+> Dalej {0}/{1}
+<
+> Rasy
+<
+> Bohaterowie
+<
+> Mecz Last Stand: {0} Chwały za wygraną, {1}, {2} i {3} za kolejne miejsca
+<
+> Premia +{0} za wygraną wróci jutro
+<
+> Czeka premia: +{0} za najbliższą wygraną
+<
+> Czekają {0} premie: +{1} za każdą z {2} najbliższych wygranych
+<
+> Odblokowana
+<
+> Odblokować rasę?
+<
+> Odblokuj
+<
+> Nowa rasa: {0}
+<
+> {0}. miejsce: {1}  ·  premia za wygraną: {2}
+<
+> {0}. miejsce: {1}
+<
+> Razem: {0}
+<
+
+== Zakupy rywala
+> Walka wręcz
+<
+> Walka dystansowa
+<
+> Pancerz jednostek
+<
+> Pancerz budynków
+<
+> Ulepszenie posiłków
+<
+> Szybkie zarodniki
+<
+> Silne grzybki
+<
+> Ewolucja roju
+<
+> Spawy kolosów
+<
+> Głębia dusz
+<
+> Piechota
+<
+> Strzelcy
+<
+> Ciężka jazda
+<
+> Gryfy
+<
+> Kaznodzieje
+<
+> Naprawa zamku
+<
+> Naprawa koszar
+<
+> Posiłki
+<
+> lewa
+<
+> prawa
+<
+> {0} · droga {1}
+<
+> Uszkodzony zamek
+<
+> Ostrzał koszar
+<
+> Otwarta droga do zamku
+<
+> Przewaga wroga
+<
+> Odbudowa obrony
+<
+> Powrót
+<
+> Pomoc w obronie
+<
+> Rozwój bohatera
+<
+> Uderzenie w zamek
+<
+> Uderzenie w koszary
+<
+> Większy dochód
+<
+> Atak piechoty
+<
+> Silniejsze demony
+<
+> Mocniejsi ożywieńcy
+<
+> Dzwon bije częściej
+<
+> Silniejszy prototyp
+<
+> Ewolucja całego roju
+<
+> Szybszy śluz
+<
+> Mocniejsze kolosy
+<
+> Więcej trofeów
+<
+> Pełniejsze ciało
+<
+> Silniejszy Prastary
+<
+> Mocniejszy Rozbłysk
+<
+> Więcej many w wojsku
+<
+> Mana wraca w walce
+<
+> Atak strzelców i wieży
+<
+> Atak magów
+<
+> Mocniejsza aura ataku
+<
+> Mocniejsza aura pancerza
+<
+> Szybsze ataki
+<
+> Leczenie w marszu
+<
+> Więcej warstw aury
+<
+> Szersze aury
+<
+> Ochrona całej armii
+<
+> Mocniejsze budynki
+<
+> Szybsze odrastanie wojska
+<
+> Wytrzymalsza armia
+<
+> Mocniejsze grzybki
+<
+> Obrona na własnej ziemi
+<
+> Mocniejsze posiłki
+<
+> Zagrożona linia
+<
+> Walka o obóz
+<
+> Wsparcie natarcia
+<
+> Silniejsze fale
+<
+> Siła obozów
+<
+> Umiejętność · {0}
+<
+> Mocniejsza jednostka
+<
+> Obserwacja
+<
+> Brak pilnych potrzeb
+<
+> Oczekiwanie na obronę
+<
+
+== Pozostałe
+> Szept
+<
+> Cień
+<
+> Postać
+<
+> Zgroza
+<
+> Na straży
+<
+> Czeka na odpływ
+<
+> Omija lawę
+<
+> Ucieka przed lawą
+<
+> Bóg z Warsztatu
+<

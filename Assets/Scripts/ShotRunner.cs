@@ -42,6 +42,7 @@ public sealed class ShotRunner : MonoBehaviour
         if(only=="bohaterowie") { yield return Heroes(g); Application.Quit(); yield break; }
         if(only=="wyniki") { yield return Ledgers(g); Application.Quit(); yield break; }
         if(only=="drabina") { yield return Ladders(g); Application.Quit(); yield break; }
+        if(only=="jezyk") { yield return Languages(g); Application.Quit(); yield break; }
         if(only=="chwala") { yield return Glories(g); Application.Quit(); yield break; }
         if(Want("menu")) yield return Shot("01-menu",40);
         // -rasa grzyby robi te same zdjęcia drugą rasą.
@@ -302,6 +303,20 @@ public sealed class ShotRunner : MonoBehaviour
         if((bool)Get(target,"menu")) target.Hud.Menu(target); else target.Hud.Draw(target);
         Event.current=real;
         press=null;
+    }
+    // Przycisk języka: z -jezyk test albo en. Zmiana działa od razu, a wybór zostaje w zapisie.
+    IEnumerator Languages(Prototype g)
+    {
+        target=g;
+        string first=Language.Code;
+        yield return Shot("j1-menu",40);
+        Expect("jest w czym wybierać",Language.Choice && first!="pl");
+        Expect("napis przetłumaczony",Language.Say("Graj")!="Graj");
+        yield return Click(BattleHud.LanguageKey); yield return Shot("j2-po-zmianie",20);
+        Expect("przycisk wrócił do polskiego",Language.Code=="pl" && Language.Say("Graj")=="Graj" && PlayerPrefs.GetString("game.language")=="pl");
+        yield return Click(BattleHud.LanguageKey);
+        Expect("i z powrotem",Language.Code==first && PlayerPrefs.GetString("game.language")==first);
+        PlayerPrefs.DeleteKey("game.language");
     }
     IEnumerator Click(Rect r)
     {

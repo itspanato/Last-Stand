@@ -1,0 +1,5 @@
+# Napisy z kodu, które nie są tekstem dla gracza: nazwy ikon i modeli. Jeden w wierszu.
+Wrecz
+Klepsydra
+Czaszka
+SiostraMira

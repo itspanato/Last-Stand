@@ -43,9 +43,12 @@ public sealed partial class BattleHud
         Skin.Text(Skin.In(face,78,3,240,28),"Pojedynek",20,Skin.Ink);
         Skin.Text(Skin.In(face,78,29,240,18),"1 na 1, jedna droga",13,Skin.Ink);
         Skin.Bold(Skin.At(x,346,330,24),"wersja "+Application.version,13,Skin.Sand,TextAnchor.MiddleLeft);
+        // Przycisk pojawia się dopiero, gdy jest co najmniej jeden gotowy język poza polskim.
+        if(Language.Choice && Skin.Button(LanguageKey,Language.Name,Skin.Sand,15)) { Language.Next(); return; }
         SoundPanel(true);
     }
 
+    public static Rect LanguageKey => Skin.At(Mathf.Max(24,Skin.W*.06f)+200,348,130,42);
     public static Rect DuelKey => Skin.At(Mathf.Max(24,Skin.W*.06f),284,330,58);
     public static Rect LevelTab(int i) => Skin.At(Mathf.Max(24,Skin.W*.06f)+(i==0?76:182),148,i==0?102:148,42);
     void ChoosePerk(bool again=false)
