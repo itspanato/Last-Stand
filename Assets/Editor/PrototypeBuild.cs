@@ -49,6 +49,7 @@ public static class PrototypeBuild
     {
         BattleChecks.Run();
         HomelandChecks.Validate();
+        IconChecks.Run();
         Debug.Log("Battle checks passed");
         var android = NamedBuildTarget.Android;
         PlayerSettings.SetApplicationIdentifier(android,preview!=null?"com.laststand."+preview.ToLower():"com.laststand.game");

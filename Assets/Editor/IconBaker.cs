@@ -66,6 +66,10 @@ public static class IconBaker
             h.AddComponent<MeshFilter>().sharedMesh=heart.mesh;
             var q=h.AddComponent<MeshRenderer>(); q.sharedMaterial=heart.material; q.SetPropertyBlock(p);
         }
+        // Model w ruchu bywa daleko od siatki spoczynkowej, na przykład głowa prototypu wisi 2,4 m wyżej.
+        // Bez szerokich granic Unity uznaje go za leżący poza ciasnym kadrem i zapisuje pustą ikonę.
+        var anywhere=new Bounds(Vector3.zero,Vector3.one*40);
+        r.localBounds=anywhere;
         // Tak samo głowa zamku Bogorobów oraz części prototypu.
         void Join(string part,Vector3 at)
         {
@@ -74,7 +78,7 @@ public static class IconBaker
             h.transform.SetParent(o.transform);
             h.transform.localPosition=at; h.transform.localRotation=Quaternion.identity;
             h.AddComponent<MeshFilter>().sharedMesh=add.mesh;
-            var q=h.AddComponent<MeshRenderer>(); q.sharedMaterial=add.material; q.SetPropertyBlock(p);
+            var q=h.AddComponent<MeshRenderer>(); q.sharedMaterial=add.material; q.SetPropertyBlock(p); q.localBounds=anywhere;
         }
         if(m.name.StartsWith("Zamek-Bezcielesni")) Join("Tesserakt",new Vector3(0,2.35f,.1f));
         if(m.name=="Zamek-Bogoroby-IV") Join("Glowa-Bogoroby",new Vector3(0,3.1f,.42f));
@@ -106,7 +110,9 @@ public static class IconBaker
             size=Mathf.Max(x1-x0+1,y1-y0+1)*unit*.5f*(N>400?1.35f:1.06f);
             if(N>400) cam.backgroundColor=new Color32(64,140,240,255);
         }
-        File.WriteAllBytes(Folder+"/"+name+".png",shot.EncodeToPNG());
+        var png=shot.EncodeToPNG();
+        if(IconChecks.Blank(png)) throw new System.Exception("Pusta ikona "+name);
+        File.WriteAllBytes(Folder+"/"+name+".png",png);
         Object.DestroyImmediate(shot); Object.DestroyImmediate(cam.gameObject); Object.DestroyImmediate(o);
     }
     static Texture2D Photo(Camera cam,int n)

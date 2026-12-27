@@ -4,7 +4,7 @@ using UnityEngine;
 public sealed partial class BattleHud
 {
     static readonly string[] PartNames={ "Nogi","Ręce","Piec","Głowa" };
-    static readonly string[] PartIcons={ "Prototyp-Nogi-0","Prototyp-Rece-0","Prototyp-Piec-0","Prototyp-Glowa-0" };
+    public static readonly string[] PartIcons={ "Prototyp-Nogi-0","Prototyp-Rece-0","Prototyp-Piec-0","Prototyp-Glowa-0" };
     static readonly string[] PartEffects={ "Depczą piechotę, bóg idzie szybciej","Burzą budynki","Pali wszystkich wrogów obok","Przyspiesza wojsko dookoła" };
     static readonly string[] HarmNames={ "Ostrza","Strzały","Magia","Wieże" }, HarmIcons={ "Wrecz","Dystans","Magia","Wieza-Bogoroby-0" };
     // Plac, o którym mówi strona. Z Trzema bożkami każda linia ma własny.
