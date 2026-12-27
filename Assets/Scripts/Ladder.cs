@@ -10,8 +10,8 @@ public static class Ladder
 {
     // Stopnie po kolei. Każdy różni się od poprzedniego jedną rzeczą.
     // rest: ile sekund rywal czeka po każdym rozkazie. W zwykłym meczu średni czeka 15, a zaawansowany wcale.
-    // fast: to samo na Rozdarciu, gdzie cały mecz trwa krócej. Stopnie 1–5 są tam dobrane do słabszego gracza, a 6–10 do mocnego,
-    // bo jedna liczba nie pasuje obu. Przy zmianie trzeba zmierzyć obu: "gracz=10x1 rozdarcie" i "gracz=10x3 rozdarcie".
+    // fast: to samo na Rozdarciu, gdzie cały mecz trwa krócej. Jedna liczba nie pasuje tam obu graczom z symulatora, więc stopnie 1–5
+    // są dobrane do słabszego, 6–8 pośrodku, a 9–10 do mocnego. Po zmianie trzeba zmierzyć obu: "gracz=10x1 rozdarcie" i "gracz=10x3 rozdarcie".
     // cards: z ilu kart gracz wybiera rasę. Zero znaczy, że może wziąć każdą.
     // rule: zasada, która dochodzi na tym stopniu i zostaje do końca.
     static readonly (int rest,int fast,int cards,Hurdle? rule)[] steps={
@@ -20,9 +20,9 @@ public static class Ladder
         (14,13,0,null),
         (14,13,0,Hurdle.Barracks),
         (14,13,3,null),
-        (13,8,3,null),
-        (13,8,3,Hurdle.Gold),
-        (13,8,2,null),
+        (13,10,3,null),
+        (13,10,3,Hurdle.Gold),
+        (13,10,2,null),
         (13,8,2,Hurdle.Prices),
         (13,8,2,Hurdle.Army),
     };

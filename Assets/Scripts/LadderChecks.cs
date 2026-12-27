@@ -32,7 +32,10 @@ public static class LadderChecks
             foreach(Land land in Enum.GetValues(typeof(Land)))
             {
                 int rest=Ladder.Rest(s,land), wait=s==1 ? 99 : Ladder.Rest(s-1,land);
-                Need(rest>0 && rest<=wait && (rest<wait)==(s==1 || Ladder.Rest(s,Land.Crossroads)<Ladder.Rest(s-1,Land.Crossroads)),$"rywale nie zwalniają na stopniu {s}, mapa {land}");
+                bool faster=s==1 || Ladder.Rest(s,Land.Crossroads)<Ladder.Rest(s-1,Land.Crossroads);
+                Need(rest>0 && rest<=wait && (rest<wait || !faster),$"rywale nie zwalniają na stopniu {s}, mapa {land}");
+                // Rozdarcie ma własne przerwy, więc może przyspieszyć także na stopniu z inną nowością.
+                Need(land==Land.Rift || rest==Ladder.Rest(s,Land.Crossroads),$"zwykła przerwa na stopniu {s}, mapa {land}");
             }
             for(int i=0;i<before.Length;i++) Need(now[i]==before[i],"wcześniejsze zasady zostają na stopniu "+s);
             Need(now.Length>before.Length ? Ladder.Newest(s)==now[now.Length-1] : Ladder.Newest(s)==null,"nowość stopnia "+s);
