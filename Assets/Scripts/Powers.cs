@@ -113,7 +113,7 @@ public partial class Battle
         {
             var s=storms[i];
             s.life-=Dt;
-            if(hp[s.team]<=0) { storms.RemoveAt(i); continue; }
+            if(!Alive(s.team)) { storms.RemoveAt(i); continue; }
             if(s.left>0 && --s.wait<=0)
             {
                 int hits=s.race==Race.Stones || s.race==Race.Makers ? 1 : 6;
@@ -189,7 +189,14 @@ public partial class Battle
         return wait;
     }
     public bool CanFire(int t,int target) => economies!=null && !Ended && t>=0 && t<Sides && target>=0 && target<Sides && target!=t &&
-        hp[t]>0 && hp[target]>0 && WeaponWait(t)==0 && TargetWait(target)==0;
+        Alive(t) && Alive(target) && WeaponWait(t)==0 && TargetWait(target)==0;
+    // One shot would bring down this castle, or everything that is left of a side without a castle. In a blizzard side "by" counts what it saw last.
+    public bool Fatal(int target,int by=-1)
+    {
+        if(hp[target]>0) return KnownCastle(by,target)*100<=CastleMax(target)*WeaponPower;
+        for(int l=0;l<Lanes;l++) if(gateHp[Slot(target,l)]*100>BarracksMax(target)*WeaponBarracks) return false;
+        return true;
+    }
     public bool Armed(int t) => WeaponWait(t)==0 && !Off("broń");
     public bool Fire(int t,int target)
     {
@@ -205,8 +212,8 @@ public partial class Battle
         for(int i=dooms.Count-1;i>=0;i--)
         {
             var d=dooms[i];
-            if(hp[d.team]<=0) { dooms.RemoveAt(i); continue; }
-            if(hp[d.target]<=0)
+            if(!Alive(d.team)) { dooms.RemoveAt(i); continue; }
+            if(!Alive(d.target))
             {
                 // Someone else was faster, so the gold comes back.
                 economies[d.team].Refund(WeaponCost);
@@ -240,7 +247,7 @@ public partial class Battle
             if(gateHp[slot]>0) HitGate(t,slot,BarracksMax(enemy)*(race==Race.Humans ? HumanBarracks : WeaponBarracks)/100);
         }
         HitCastle(t,enemy,CastleMax(enemy)*WeaponPower/100);
-        if(hp[enemy]<=0) return;
+        if(!Alive(enemy)) return;
         if(race==Race.Undead) Knock(t,enemy);
         if(race==Race.Swarm) Infest(t,enemy);
         if(race==Race.Hunters) Ride(t,enemy);
@@ -290,7 +297,7 @@ public partial class Battle
     void Awaken()
     {
         if(!Haunted || Off("potwór")) return;
-        if(PrizeTeam>=0 && (ticks>=prizeEnd || hp[PrizeTeam]<=0)) Claim(PrizeTeam,false);
+        if(PrizeTeam>=0 && (ticks>=prizeEnd || !Alive(PrizeTeam))) Claim(PrizeTeam,false);
         if(beast!=null || PrizeTeam>=0 || ticks<beastWake) return;
         var profile=stats[BeastStats].Strengthened(BeastSteps);
         beast=new Fighter { id=++nextId,team=Wild,race=Race.Humans,kind=2,beast=true,stats=profile,hp=profile.maxHp,attacker=Wild,
@@ -306,7 +313,7 @@ public partial class Battle
         beast=null;
         beastWake=ticks+30*BeastRest;
         int best=-1;
-        for(int t=0;t<Sides;t++) if(hp[t]>0 && claws[t]>0 && (best<0 || claws[t]>claws[best])) best=t;
+        for(int t=0;t<Sides;t++) if(Alive(t) && claws[t]>0 && (best<0 || claws[t]>claws[best])) best=t;
         if(best<0) return;
         PrizeTeam=BeastWinner=best;
         WinTime=elapsed;
@@ -319,7 +326,7 @@ public partial class Battle
     {
         if(team<0 || team!=PrizeTeam || Ended) return false;
         PrizeTeam=-1;
-        if(hp[team]<=0) return true;
+        if(!Alive(team)) return true;
         if(!monster) { economies[team].Prize(PrizeValue); return true; }
         var profile=stats[BeastStats].Strengthened(BeastSteps);
         var f=new Fighter { id=++nextId,team=team,race=races[team],kind=2,beast=true,stats=profile,hp=profile.maxHp*PrizeHealth/100,attacker=team,

@@ -173,10 +173,10 @@ public sealed partial class Battlefield
         if(part<=0 && burst<=0) return;
         for(int t=0;t<4;t++)
         {
-            if(b.hp[t]<=0) continue;
+            if(!b.Alive(t)) continue;
             // Złoty krąg: ta strona zburzyła budynek i ziemia ją oszczędzi. Fioletowy: ziemia uderzy.
             bool safe=burst>0 ? b.spared[t] : b.mercy[t];
-            Tremor(b,b.HomeX(t),b.HomeZ(t),3.7f,safe,part,pulse,burst,age,t,right,up,view);
+            if(b.hp[t]>0) Tremor(b,b.HomeX(t),b.HomeZ(t),3.7f,safe,part,pulse,burst,age,t,right,up,view);
             for(int l=0;l<3;l++) if(b.gateHp[b.Slot(t,l)]>0 || burst>0 && !safe) Tremor(b,b.GateAtX(t,l),b.GateAtZ(t,l),2.2f,safe,part,pulse,burst,age,4+t*3+l,right,up,view);
         }
     }

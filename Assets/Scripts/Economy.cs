@@ -38,8 +38,13 @@ public sealed class Economy
     // Learned abilities of a unit kind: 1 the first, 2 the second, 3 both where the race allows it.
     public int Skill(int kind) => skills[kind];
     public int SkillPrice => Bargain(tree.skillCost);
-    // Blood Pact lowers every price.
-    int Bargain(int cost) => perk==Perk.Pact || extra==Perk.Pact ? (cost*(100-Battle.PactDiscount)/100+4)/5*5 : cost;
+    // Blood Pact lowers every price, a step of the ladder raises it for the player.
+    internal int Markup;
+    int Bargain(int cost)
+    {
+        if(perk==Perk.Pact || extra==Perk.Pact) cost=(cost*(100-Battle.PactDiscount)/100+4)/5*5;
+        return Markup==0 ? cost : (cost*(100+Markup)+250)/500*5;
+    }
     public bool CanTrain(int kind,int choice) => skills[kind]==0 || tree.bothSkills && (skills[kind]&choice)==0;
     internal bool Train(int kind,int choice)
     {

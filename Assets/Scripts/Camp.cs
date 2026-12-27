@@ -20,7 +20,7 @@ public sealed class Camp
 
     internal void Update(Battle b)
     {
-        if(Owner>=0 && b.hp[Owner]<=0)
+        if(Owner>=0 && !b.Alive(Owner))
         {
             Owner=-1;
             Payment=0;

@@ -73,6 +73,9 @@ public sealed partial class Battlefield
     int stamp;
 
     public void ShowMap(bool active) => shown=active;
+    // Proporzec gracza za drabinę trudności: 0 brak, 1 brąz, 2 srebro, 3 złoto, 4 królewski fiolet ze złotym pasem.
+    public int Pennant;
+    static readonly Color32[] Metals={ default,new Color32(206,124,62,255),new Color32(206,218,232,255),new Color32(255,205,72,255),new Color32(146,92,232,255) };
     public void Release()
     {
         lands.Release();
@@ -164,7 +167,7 @@ public sealed partial class Battlefield
         for(int t=0;t<b.Sides;t++)
         {
             // Osady i krainy należą do narożnika, a kto w nim mieszka, zależy od meczu.
-            int own=b.hp[t]>0?t:4, c0=b.Place(t);
+            int own=b.Alive(t)?t:4, c0=b.Place(t);
             if(owners[c0]!=own) { owners[c0]=own; stale=true; }
             if(folk[c0]!=b.races[t]) { folk[c0]=b.races[t]; stale=repaint=true; }
         }
@@ -245,13 +248,15 @@ public sealed partial class Battlefield
         for(int t=0;t<b.Sides;t++)
         {
             float x=b.HomeX(t),z=b.HomeZ(t);
-            bool live=b.hp[t]>0;
+            // Bez zamku strona może grać dalej, więc koszary zostają w jej barwach.
+            bool live=b.hp[t]>0, plays=b.Alive(t);
             int level=CastleLevel(b,t), race=(int)b.races[t];
             Mycelium(12+t,x,z,b.CastleMycelium(t),view);
             if(Sees(view,new Vector3(x,0,z),6))
             {
                 Place(!live?castleRuins[race]:b.Unguarded(t)?throne:castles[race,level],x,z,live?t:4,Pop(keep[t],!live?9:b.Unguarded(t)?8:level),live?2.9f:0);
                 if(live && race==(int)Race.Stones) { var c=Crystal(true,level); Hover(x,c.x,z,t,c.y,t); }
+                if(live && t==0 && Pennant>0) Standard(x,z,right,up);
                 if(live && b.hp[t]<b.CastleMax(t)) overlay.Bar(new Vector3(x,0,z)-up*2.35f,right*2.1f,up*.2f,b.hp[t]/(float)b.CastleMax(t),Sides[t]);
             }
             if(b.economies==null) continue;
@@ -263,7 +268,7 @@ public sealed partial class Battlefield
                 if(!Sees(view,new Vector3(gx,0,gz),4)) continue;
                 bool stands=b.gateHp[i]>0;
                 int rank=Mathf.Clamp(b.economies[t].Level(l)-1,0,3);
-                Place(stands?gates[race,rank]:gateRuins[race],gx,gz,live?t:4,Pop(barracks[i],stands?rank:9),stands?1.75f:0);
+                Place(stands?gates[race,rank]:gateRuins[race],gx,gz,plays?t:4,Pop(barracks[i],stands?rank:9),stands?1.75f:0);
                 if(stands && race==(int)Race.Stones) { var c=Crystal(false,rank); Hover(gx,c.x,gz,t,c.y,i); }
                 int max=b.BarracksMax(t), left=b.RegrowLeft(i);
                 if(left>=0 && left<Battle.RegrowSeconds)
@@ -274,11 +279,38 @@ public sealed partial class Battlefield
                     overlay.Bar(new Vector3(gx,0,gz)+up*3.1f,right*1.25f,up*.13f,grown,Venom);
                 }
                 if(stands && b.gateHp[i]<max) overlay.Bar(new Vector3(gx,0,gz)+up*3.1f,right*1.25f,up*.13f,b.gateHp[i]/(float)max,Sides[t]);
-                if(b.Open && t==0 && l==b.lane && live) marks.Ring(gx,gz,2.35f+.06f*Mathf.Sin(clock*4),.17f,Gold,.035f);
+                if(b.Open && t==0 && l==b.lane && plays) marks.Ring(gx,gz,2.35f+.06f*Mathf.Sin(clock*4),.17f,Gold,.035f);
             }
         }
     }
 
+    // Proporzec stoi po zewnętrznej stronie zamku i powiewa na zewnątrz: drzewce, gałka i sześć pasów materiału z wcięciem.
+    void Standard(float x,float z,Vector3 right,Vector3 up)
+    {
+        float side=x<0 ? -1 : 1;
+        var foot=new Vector3(x+side*2.7f,.05f,z-1.2f);
+        Vector3 out_=right*side, top=foot+up*3.7f;
+        marks.Disc(foot.x,foot.z,.42f,new Color32(43,28,20,120));
+        overlay.Face(foot+up*1.85f,right*.13f,up*1.9f,Ink);
+        overlay.Face(foot+up*1.85f,right*.06f,up*1.84f,new Color32(150,96,58,255));
+        overlay.Face(top,right*.2f,up*.2f,Ink);
+        overlay.Face(top,right*.13f,up*.13f,Metals[Mathf.Min(Pennant,3)]);
+        var cloth=Metals[Pennant];
+        var shade=Color32.Lerp(cloth,Ink,.28f);
+        const int parts=6;
+        const float length=.34f, half=.56f;
+        Vector3 At(int i,float y) => top-up*.85f+out_*(.1f+i*length)+up*(y+.09f*Mathf.Sin(clock*4.2f-i*.95f)*i/parts*1.6f);
+        for(int layer=0;layer<2;layer++)
+            for(int i=0;i<parts;i++)
+            {
+                // Najpierw ciemna obwódka, potem materiał: każdy pas trochę innej barwy, jak fałda.
+                float edge=layer==0 ? .09f : 0, a=half+edge, notch=i==parts-1 ? .3f : 0;
+                var color=layer==0 ? Ink : Mathf.Sin(clock*4.2f-i*.95f)>0 ? cloth : shade;
+                overlay.Quad(At(i,-a),At(i,0),At(i+1,0)-out_*(notch-edge),At(i+1,-a)+out_*edge,color);
+                overlay.Quad(At(i,0),At(i,a),At(i+1,a)+out_*edge,At(i+1,0)-out_*(notch-edge),color);
+                if(layer==1 && Pennant>3) overlay.Quad(At(i,-.15f),At(i,.15f),At(i+1,.15f)-out_*notch*.7f,At(i+1,-.15f)-out_*notch*.7f,Metals[3]);
+            }
+    }
     // Wysokość i rozmiar kryształu nad zamkiem albo koszarami kręgu.
     public static Vector2 Crystal(bool castle,int level) => castle ? new Vector2(1.9f+.35f*level,.95f+.15f*level) : new Vector2(1.3f+.2f*level,.42f+.07f*level);
     // Kryształ kręgu wisi w powietrzu: kołysze się i powoli obraca.
@@ -324,10 +356,10 @@ public sealed partial class Battlefield
         }
         for(int t=0;t<b.Sides;t++)
         {
-            if(!b.Infernal(t) || b.hp[t]<=0) continue;
+            if(!b.Infernal(t) || !b.Alive(t)) continue;
             float x=b.HomeX(t),z=b.HomeZ(t);
             var at=new Vector3(x,0,z);
-            if(Sees(view,at,Battle.TaintRadius+1))
+            if(b.hp[t]>0 && Sees(view,at,Battle.TaintRadius+1))
             {
                 stage.Draw(land,Matrix4x4.TRS(at,Quaternion.Euler(0,t*90,0),Vector3.one*(Battle.TaintRadius/9.5f)));
                 // Zasięg obrażeń jest węższy od krainy i gaśnie razem z zamkiem.
@@ -440,7 +472,7 @@ public sealed partial class Battlefield
         for(int t=0;t<b.Sides;t++)
         {
             var toll=b.bells[t];
-            if(toll==null || b.hp[t]<=0) continue;
+            if(toll==null || !b.Alive(t)) continue;
             var at=new Vector3(b.HomeX(t),0,b.HomeZ(t));
             float since=b.elapsed-toll.TollTime, ring=since<0?0:Mathf.Clamp01(1-since/4);
             if(Sees(view,at,11))
@@ -448,11 +480,11 @@ public sealed partial class Battlefield
                 stage.Draw(graves,Matrix4x4.TRS(at,Quaternion.Euler(0,t*90,0),Vector3.one));
                 int level=CastleLevel(b,t);
                 // Im wyższy poziom, tym więcej dusz ulatuje z dziurawego dachu.
-                Souls(at+new Vector3(0,2.2f,.6f),.9f,3+3*level,1.4f+.4f*level,right,up);
+                if(b.hp[t]>0) Souls(at+new Vector3(0,2.2f,.6f),.9f,3+3*level,1.4f+.4f*level,right,up);
                 if(ring>0) Souls(at,8,18,1.6f,right,up);
             }
             var tower=belfry[b.Place(t)];
-            if(tower==default) continue;
+            if(tower==default || b.hp[t]<=0) continue;
             var post=tower.MultiplyPoint3x4(new Vector3(0,2.42f,0));
             if(!Sees(view,new Vector3(post.x,0,post.z),4)) continue;
             // Tuż przed uderzeniem dzwon zaczyna się rozkołysywać.

@@ -101,7 +101,7 @@ public sealed partial class BattleHud
             Skin.Text(Skin.In(row,10,0,118,h-4),!m.finished ? "Przerwany" : me.place==1 ? "Wygrana" : me.place+". miejsce",16,Skin.Ink,TextAnchor.MiddleLeft);
             Skin.Icon(Skin.In(row,128,3,icon,icon),FaceOf(me.race));
             Skin.Text(Skin.In(row,134+icon,0,124,h-4),FolkOf(me.race)?.name ?? me.race,14.5f,Skin.Ink,TextAnchor.MiddleLeft,true);
-            Skin.Text(Skin.In(row,266+icon,0,132,h-4),LandName(m.map),14.5f,Skin.Ink,TextAnchor.MiddleLeft,true);
+            Skin.Text(Skin.In(row,266+icon,0,132,h-4),LandName(m.map)+(m.step>0?"\nstopień "+m.step:""),14.5f,Skin.Ink,TextAnchor.MiddleLeft,true);
             float x=404+icon;
             Skin.Text(Skin.In(row,x,0,44,h-4),"Rywale",12,Soft,TextAnchor.MiddleLeft);
             x+=50;

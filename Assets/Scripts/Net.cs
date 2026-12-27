@@ -61,7 +61,7 @@ public partial class Battle
         }
         return best>0;
     }
-    public bool CanMerge(int t,float x,float z) => economies!=null && !Ended && t>=0 && t<Sides && welders[t]!=null && hp[t]>0 && MergeWait(t)==0 && Mergers(t,x,z).Count>1;
+    public bool CanMerge(int t,float x,float z) => economies!=null && !Ended && t>=0 && t<Sides && welders[t]!=null && Alive(t) && MergeWait(t)==0 && Mergers(t,x,z).Count>1;
     public bool Merge(int t,float x,float z)
     {
         if(!CanMerge(t,x,z)) return false;
@@ -111,7 +111,7 @@ public partial class Battle
         if(ticks%30!=0) return;
         for(int t=0;t<Sides;t++)
         {
-            if(welders[t]==null || hp[t]<=0) continue;
+            if(welders[t]==null || !Alive(t)) continue;
             bool link=Has(t,Perk.SharedLink), progress=Has(t,Perk.Progress);
             List<Fighter> taken=null;
             foreach(var u in units)

@@ -3,7 +3,7 @@
 // Plik pochodzi z gry (przycisk „Kopiuj dane” w Wynikach) albo z symulatora (zapis=plik.jsonl).
 // Czyta też paczki od wielu graczy (Outbox.Package), po jednej w linii. Od jednego gracza liczy najwyżej limit ostatnich meczów,
 // żeby jeden zapalony gracz nie decydował o sile ras.
-// Mecze ludzi i mecze samych komputerów mają osobne tabele.
+// Mecze ludzi i mecze samych komputerów mają osobne tabele. Drabina trudności też, bo trudniejsze stopnie zaniżałyby siłę ras.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -44,9 +44,28 @@ static class Program
         var chosen=fitting.Where(x=>x.player=="").Concat(players.SelectMany(g=>g.OrderByDescending(x=>x.match.time,StringComparer.Ordinal).Take(limit))).Select(x=>x.match).ToList();
         if(players.Count>0) Console.WriteLine($"Gracze: {players.Count}. Pominięte mecze ponad limit {limit} na gracza: {fitting.Count-chosen.Count}."+(players.Count<20 ? " Za mało graczy, żeby na tej podstawie zmieniać rasy." : ""));
         bool Human(Scores.Match m) => m.seats.Any(s=>s.who==Scores.Human);
-        Report("Mecze ludzi",chosen.Where(Human).ToList());
+        Report("Mecze ludzi",chosen.Where(m=>Human(m) && m.step==0).ToList());
+        Steps(chosen.Where(m=>m.step>0).ToList(),m=>all[m.id].player);
         Report("Mecze samych komputerów",chosen.Where(m=>!Human(m)).ToList());
         return 0;
+    }
+    // Drabina: na którym stopniu gracze przegrywają i na którym przestają próbować.
+    static void Steps(List<Scores.Match> matches,Func<Scores.Match,string> owner)
+    {
+        if(matches.Count==0) return;
+        Scores.Seat Player(Scores.Match m) => m.seats.FirstOrDefault(s=>s.who==Scores.Human) ?? m.seats[0];
+        bool Won(Scores.Match m) => m.finished && Player(m).place==1;
+        // Utknęli: najwyższy stopień, którego dany gracz próbował i jeszcze go nie wygrał. Drabina jest wspólna dla wszystkich ras.
+        var stuck=matches.GroupBy(owner).Select(g=>(step:g.Max(m=>m.step),all:g)).Where(x=>!x.all.Any(m=>m.step==x.step && Won(m))).Select(x=>x.step).ToList();
+        Console.WriteLine($"\n== Drabina trudności: {matches.Count} meczów ==\n");
+        Console.WriteLine("Stopień   Rywale czekają   Mecze   Wygrane   Przerwane   Utknęli   Rasy, które go zdobyły");
+        for(int step=1;step<=Ladder.Steps;step++)
+        {
+            var here=matches.Where(m=>m.step==step).ToList();
+            if(here.Count==0) continue;
+            int done=here.Count(m=>m.finished);
+            Console.WriteLine($"{step,7}{Ladder.Rest(step,Land.Crossroads)+" s",17}{here.Count,8}{(done==0 ? "-" : P(here.Count(Won)/(double)done)),10}{here.Count-done,12}{stuck.Count(s=>s==step),10}   "+string.Join(", ",here.Where(Won).Select(m=>Player(m).race).Distinct()));
+        }
     }
     // Próby pokazały, że 50% złota to już ok. 10 punktów procentowych wygranych, więc krok jest mniejszy.
     const int Step=25;

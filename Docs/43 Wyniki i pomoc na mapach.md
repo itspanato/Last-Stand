@@ -8,7 +8,7 @@ Zasada od Piotra: rasy nie muszą mieć równych szans. Lekki niebalans zostaje,
 
 Jeden mecz to jedna linia w pliku `wyniki.jsonl` w folderze danych gry:
 
-- mapa, narożnik startu, poziom rywali, wersja gry, data i długość meczu,
+- mapa, narożnik startu, poziom rywali, stopień drabiny, wersja gry, data i długość meczu,
 - cztery strony: człowiek czy komputer, rasa, oba perki, bohater, miejsce, zdrowie zamku, chwila upadku, pokonani, obozy, zarobione złoto i pomoc na start,
 - czy mecz jest skończony. Wyjście i „Od nowa” zapisują mecz jako przerwany. Nagłe zamknięcie gry w trakcie meczu nic nie zapisuje.
 
@@ -16,9 +16,10 @@ Pojedynki, samouczek i kampania się nie liczą. W zapisie nie ma nic o osobie a
 
 ## Jak się liczy
 
-- W meczu z człowiekiem liczy się tylko człowiek. Mecz kończy się, gdy padnie jego zamek, więc zwykle nie wiadomo, który rywal by wygrał.
+- W meczu z człowiekiem liczy się tylko człowiek. Mecz kończy się, gdy padnie jego zamek, a na wyższych stopniach drabiny także ostatnie koszary, więc zwykle nie wiadomo, który rywal by wygrał.
 - W meczu samych komputerów liczą się wszystkie cztery strony.
 - Przerwane mecze są zliczone osobno i nie zmieniają siły ras.
+- Mecze z [[55 Drabina trudności|drabiny]] mają w `Tools/Wyniki` osobną tabelę stopni i nie wchodzą do siły ras.
 - Rasę porównujemy ze średnią tej samej mapy. **Tragiczna** jest wtedy, gdy ma najwyżej 60% średniej (przy średniej 25% to 15% wygranych), co najmniej 60 gier i różnica nie jest przypadkiem (95% pewności).
 
 ## Jak dać pomoc

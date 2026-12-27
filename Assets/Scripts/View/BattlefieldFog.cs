@@ -91,7 +91,7 @@ public sealed partial class Battlefield
     {
         if(veilMesh==null) MakeVeil();
         // Po meczu i po upadku gracza zasłona się rozwiewa.
-        int now=b.FogStamp*4+(b.Ended?1:0)+(b.hp[0]<=0?2:0);
+        int now=b.FogStamp*4+(b.Ended?1:0)+(!b.Alive(0)?2:0);
         bool fresh=veilBattle!=b;
         if(fresh || now!=veilStamp) { AimVeil(b); veilStamp=now; veilBattle=b; }
         float step=fresh ? 1 : VeilSpeed*Mathf.Min(.1f,Time.unscaledDeltaTime);

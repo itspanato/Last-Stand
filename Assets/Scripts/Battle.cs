@@ -138,8 +138,8 @@ public partial class Battle
     int nextId, ticks;
     readonly TargetGrid grid;
     public int PeakUnits { get; private set; }
-    public string Outcome => !Ended ? "" : hp[0]>0 ? "Zwycięstwo" :
-        hp[1]==0 && (!four || (hp[2]==0 && hp[3]==0)) ? "Remis" : "Porażka";
+    public string Outcome => !Ended ? "" : Alive(0) ? "Zwycięstwo" :
+        !Alive(1) && (!four || (!Alive(2) && !Alive(3))) ? "Remis" : "Porażka";
     double pending;
     Random random;
 
@@ -151,8 +151,10 @@ public partial class Battle
     public readonly Level level;
     // The hero picked by the player. Rivals always bring the free one.
     public readonly Champion champion;
-    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null, Level level = Level.Advanced, Arena arena = null, Land land = Land.Crossroads, int turn = 0, Champion champion = null)
+    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null, Level level = Level.Advanced, Arena arena = null, Land land = Land.Crossroads, int turn = 0, Champion champion = null, int step = 0)
     {
+        this.step=four && arena==null ? step : 0;
+        holdout=Faces(Hurdle.Barracks);
         this.champion=champion ?? Champions.Default(races!=null ? races[0] : Race.Humans);
         this.level=level;
         this.land=four ? land : Land.Crossroads;
@@ -206,6 +208,7 @@ public partial class Battle
         lane=four?1:0;
         eliminated=playerLosses=0;
         Array.Clear(fell,0,4);
+        Array.Clear(razed,0,4);
         kills[Wild]=dealt[Wild]=0;
         for(int t=0;t<Sides;t++) kills[t]=dealt[t]=0;
         elapsed = 0;
@@ -220,7 +223,7 @@ public partial class Battle
                 economies[t].Reset();
                 if(t==Sides-1) Outfit();
             }
-        if (economies != null) Assist();
+        if (economies != null) { Assist(); Climb(); }
         if (economies != null) for (int t = 0; t < Sides; t++) ApplyUpgrades(t);
         ResetDefense();
         ResetSpores();
@@ -241,7 +244,7 @@ public partial class Battle
     public bool Buy(int team, Upgrade item,int l=0)
     {
         if (item == Upgrade.Barracks && gateHp[Slot(team,l)]==0) return false;
-        if (economies == null || Ended || hp[team]<=0 || !economies[team].Buy(item,l)) return false;
+        if (economies == null || Ended || !Alive(team) || !economies[team].Buy(item,l)) return false;
         Bleed(team);
         if (item == Upgrade.Walls) Reinforce(team);
         ApplyUpgrades(team);
@@ -285,7 +288,7 @@ public partial class Battle
     // The ability reaches every soldier sent from now on.
     public bool Train(int team,int kind,int choice)
     {
-        if (economies==null || Ended || hp[team]<=0 || kind<0 || kind>Griffin || choice<1 || choice>2 ||
+        if (economies==null || Ended || !Alive(team) || kind<0 || kind>Griffin || choice<1 || choice>2 ||
             !economies[team].Train(kind,choice)) return false;
         Bleed(team);
         ApplyUpgrades(team);
@@ -329,7 +332,7 @@ public partial class Battle
 
     void Spawn(int team, bool reinforcement,int l=0,bool opening=false)
     {
-        if (team < 0 || team >= Sides || Ended || hp[team]<=0) return;
+        if (team < 0 || team >= Sides || Ended || !Alive(team)) return;
         int free = TeamLimit;
         foreach (var u in units)
             if (u.team == team && u.lane==l) free--;
@@ -390,7 +393,7 @@ public partial class Battle
         elapsed = ++ticks / 30f;
         if (autoWaves)
             for(int t=0;t<Sides*Lanes;t++)
-                if (hp[t%Sides]>0 && ++waveTicks[t] / 30f >= Period(t))
+                if (Trains(t) && ++waveTicks[t] / 30f >= Period(t))
                 {
                     waveTicks[t] = 0;
                     waves[t]++;
@@ -400,7 +403,7 @@ public partial class Battle
         {
             for(int t=0;t<Sides;t++)
             {
-                if(hp[t]>0) economies[t].PayIncome();
+                if(Alive(t)) economies[t].PayIncome();
                 relief[t]=Relief(t);
             }
             for(int t=0;t<Sides;t++) economies[t].CampIncome(relief[t]);
@@ -767,7 +770,7 @@ public partial class Battle
         if (immortal) return;
         hp[enemy] -= loss;
         hurt[enemy] = ticks;
-        if (loss > 0 && hp[enemy] == 0) Raze(team);
+        if (loss > 0 && hp[enemy] == 0) { razed[enemy] = elapsed; Raze(team); }
         if (loss > 0 && hp[enemy] == 0 && team!=Wild)
         {
             economies?[team].Capture(CastleSalvage,elapsed);

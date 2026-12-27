@@ -17,7 +17,7 @@ public partial class Battle
     static readonly float[] AroundX={ 1,.7071f,0,-.7071f,-1,-.7071f,0,.7071f }, AroundZ={ 0,.7071f,1,.7071f,0,-.7071f,-1,-.7071f };
 
     // After the match, or after the fall of a side, nothing is hidden from it.
-    bool AllSeen(int t) => !Blind || Ended || t<0 || t>=Sides || hp[t]<=0;
+    bool AllSeen(int t) => !Blind || Ended || t<0 || t>=Sides || !Alive(t);
     public bool Sees(int t,float x,float z)
     {
         if(AllSeen(t)) return true;
@@ -89,8 +89,8 @@ public partial class Battle
             if(f.team<4 && f.hp>0) Light(f.team,f.x,f.z,Math.Max(SightUnit,f.stats.detection+.5f));
         for(int t=0;t<4;t++)
         {
-            if(hp[t]<=0) continue;
-            Light(t,HomeX(t),HomeZ(t),SightCastle);
+            if(!Alive(t)) continue;
+            if(hp[t]>0) Light(t,HomeX(t),HomeZ(t),SightCastle);
             for(int l=0;l<3;l++) if(gateHp[Slot(t,l)]>0) Light(t,GateAtX(t,l),GateAtZ(t,l),SightGate);
         }
         foreach(var c in camps) if(c.Owner>=0) Light(c.Owner,c.x,c.z,SightCamp);
@@ -98,7 +98,7 @@ public partial class Battle
         foreach(var d in dooms) Light(d.team,HomeX(d.target),HomeZ(d.target),SightUnit);
         for(int t=0;t<4;t++)
         {
-            if(hp[t]<=0) continue;
+            if(!Alive(t)) continue;
             for(int e=0;e<4;e++)
             {
                 if(SeesCastle(t,e))

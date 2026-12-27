@@ -32,7 +32,7 @@ public partial class Battle
         int best=-1, second=0;
         for(int t=0;t<Sides;t++)
         {
-            if(hp[t]<=0) continue;
+            if(!Alive(t)) continue;
             int earned=economies[t].Earned;
             if(best>=0 && earned<=economies[best].Earned) { second=System.Math.Max(second,earned); continue; }
             if(best>=0) second=economies[best].Earned;
@@ -46,9 +46,9 @@ public partial class Battle
     readonly int[] relief = new int[4];
     public int Relief(int t)
     {
-        if(!four || ticks<30*ReliefStart || hp[t]<=0) return 0;
+        if(!four || ticks<30*ReliefStart || !Alive(t)) return 0;
         int best=0;
-        for(int i=0;i<Sides;i++) if(hp[i]>0) best=System.Math.Max(best,economies[i].Earned);
+        for(int i=0;i<Sides;i++) if(Alive(i)) best=System.Math.Max(best,economies[i].Earned);
         return System.Math.Min(ReliefMax,(100-100*economies[t].Earned/System.Math.Max(1,best))/5);
     }
 
@@ -133,7 +133,7 @@ public partial class Battle
 
     void Reinforce(int t)
     {
-        hp[t]+=Base(t,CastleBase)/10;
+        if(hp[t]>0) hp[t]+=Base(t,CastleBase)/10;
         for(int l=0;l<Lanes;l++)
             if(gateHp[Slot(t,l)]>0) gateHp[Slot(t,l)]+=Base(t,BarracksBase)/10;
     }
@@ -201,10 +201,10 @@ public partial class Battle
 
     public bool CanAid(int t, Aid aid,int l=0)
     {
-        if(economies==null || Ended || hp[t]<=0 || Cooldown(t,aid,l)>0) return false;
+        if(economies==null || Ended || !Alive(t) || Cooldown(t,aid,l)>0) return false;
         // The Swarm buys every monster on its own instead.
         if(aid==Aid.Guards && Swarming(t)) return false;
-        if(aid==Aid.Castle) return hp[t]<CastleMax(t);
+        if(aid==Aid.Castle) return hp[t]>0 && hp[t]<CastleMax(t);
         if(aid==Aid.Barracks) return gateHp[Slot(t,l)]>0 && gateHp[Slot(t,l)]<BarracksMax(t);
         int free=TeamLimit;
         foreach(var f in units) if(f.team==t && f.lane==l) free--;

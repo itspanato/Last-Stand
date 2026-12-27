@@ -32,6 +32,8 @@ public sealed class Prototype : MonoBehaviour, IGame
     int previousTouches, matches;
     const string RaceKey="game.race";
     public Race Race { get; private set; }
+    // Rasa w trwającym meczu. Karta wylosowana na drabinie nie zmienia rasy, którą gracz gra na co dzień.
+    Race army;
     const string LevelKey="game.level";
     // Poziom rywali wybiera gracz w menu. Nowy gracz zaczyna od średniego.
     public Level Level { get; private set; }
@@ -87,7 +89,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     void StartDemo()
     {
         // Wszystkie rasy naraz, a gracz ogląda w tle swoją.
-        demo=new Battle(sim.stats,null,true,matches%2==0,Sides(matches));
+        demo=new Battle(sim.stats,null,true,matches%2==0,Sides(Race,matches));
         demo.Choose(0,Races.Pick(Race,Perk.Order));
         for(int i=0;i<30*24;i++) demo.Step(Tick);
         board.Snap();
@@ -96,17 +98,33 @@ public sealed class Prototype : MonoBehaviour, IGame
         Look(new Vector3(-6,0,2));
     }
 
+    // Każdy nowy mecz zaczyna się od wyboru rasy z kart.
     public void Play(Opening? opponent,bool four,Land land=Land.Crossroads)
     {
-        // Rywale mają dwa zestawy perków i grają nimi na zmianę.
         if(four)
         {
             Land=land;
             PlayerPrefs.SetInt(LandKey,(int)land);
             PlayerPrefs.Save();
-            turn=Corner ?? (turn+Random.Range(1,4))%4;
         }
-        Enter(Fresh(opponent,four,matches++),!four ? duel ??= new Battlefield() : land==Land.Crossroads ? board : Ground(land.ToString(),true));
+        Begin(Race,opponent,four,land,0);
+        hud.Cards=true;
+    }
+    public void Climb(int step)
+    {
+        step=Mathf.Clamp(step,1,Glory.Open(Treasury.save));
+        Treasury.Deal();
+        var cards=Glory.Cards(Treasury.save,step);
+        Begin(cards.Count>0 ? cards[0] : Race,null,true,Glory.Ground(Treasury.save),step);
+        hud.Cards=true;
+    }
+    // step to stopień drabiny trudności, 0 to zwykły mecz.
+    void Begin(Race mine,Opening? opponent,bool four,Land land,int step)
+    {
+        army=mine;
+        if(four) turn=Corner ?? (turn+Random.Range(1,4))%4;
+        // Rywale mają dwa zestawy perków i grają nimi na zmianę.
+        Enter(Fresh(opponent,four,land,matches++,step),!four ? duel ??= new Battlefield() : land==Land.Crossroads ? board : Ground(land.ToString(),true));
     }
     void Enter(Battle battle,Battlefield view)
     {
@@ -143,8 +161,6 @@ public sealed class Prototype : MonoBehaviour, IGame
         PlayerPrefs.SetInt(LessonKey,1);
         PlayerPrefs.Save();
     }
-    // Koniec lekcji: do menu albo od razu do wyboru mapy.
-    public void Graduate(bool play) { Leave(); hud.Lands=play; }
 
     // Mapa samouczka i nowe mapy Last Stand wczytują się dopiero przed bitwą. W pamięci jest najwyżej jedna.
     Battlefield Ground(string id,bool four)
@@ -163,45 +179,54 @@ public sealed class Prototype : MonoBehaviour, IGame
         Resources.UnloadUnusedAssets();
     }
     // Rywale na mapie czterech stron: trzy różne rasy inne niż gracza. Co mecz jedna z nich ustępuje kolejnej, a miejsca się przesuwają.
-    Race[] Sides(int match)
+    static Race[] Sides(Race mine,int match)
     {
         var rivals=new System.Collections.Generic.List<Race>();
-        foreach(var r in Races.All) if(r!=Race) rivals.Add(r);
+        foreach(var r in Races.All) if(r!=mine) rivals.Add(r);
         var sides=new Race[4];
-        sides[0]=Race;
+        sides[0]=mine;
         for(int i=0;i<3;i++) sides[1+(i+match)%3]=rivals[(i+match)%rivals.Count];
         return sides;
     }
     // W pojedynku rywal na zmianę ma inną i tę samą rasę.
-    Battle Fresh(Opening? opponent,bool four,int match)
+    Battle Fresh(Opening? opponent,bool four,Land land,int match,int step)
     {
-        var sides=four ? Sides(match) : new Race[4];
+        var sides=four ? Sides(army,match) : new Race[4];
         if(!four)
         {
-            var others=System.Array.FindAll(Races.All,r=>r!=Race);
-            sides[0]=Race;
-            sides[1]=match%2==0 ? others[match/2%others.Length] : Race;
+            var others=System.Array.FindAll(Races.All,r=>r!=army);
+            sides[0]=army;
+            sides[1]=match%2==0 ? others[match/2%others.Length] : army;
         }
-        return new Battle(sim.stats,opponent,four,match%2==0,sides,Level,null,Land,turn,Treasury.HeroOf(Race));
+        return new Battle(sim.stats,opponent,four,match%2==0,sides,step>0 ? Level.Medium : Level,null,land,turn,Treasury.HeroOf(army),step);
     }
-    // Zmiana rasy albo bohatera na ekranie perków: ten sam mecz, inna armia.
+    // Wybór karty, a na ekranie perków zmiana bohatera: ten sam mecz, inna armia.
     public void Pick(Race race)
     {
         if(menu || !sim.Choosing || Teaching || !Treasury.Owns(race)) return;
-        Race=race;
-        PlayerPrefs.SetInt(RaceKey,(int)race);
-        PlayerPrefs.Save();
-        sim=Fresh(sim.opponent,sim.four,matches-1);
+        var cards=Glory.Cards(Treasury.save,sim.step);
+        if(cards.Count>0 && !cards.Contains(race)) return;
+        army=race;
+        if(cards.Count==0)
+        {
+            Race=race;
+            PlayerPrefs.SetInt(RaceKey,(int)race);
+            PlayerPrefs.Save();
+        }
+        sim=Fresh(sim.opponent,sim.four,sim.land,matches-1,sim.step);
         field.Snap();
+        hud.Cards=false;
     }
     void OnDestroy() { hud?.Dispose(); board?.Release(); duel?.Release(); land?.Release(); }
-    public void Restart() { if(Teaching) Learn(); else Play(sim.opponent,sim.four,sim.land); }
-    public void Leave()
+    public void Restart() { if(Teaching) Learn(); else Begin(army,sim.opponent,sim.four,sim.land,sim.step); }
+    public void Leave(bool maps=false)
     {
         Chronicle.Track(sim,true);
         if(Teaching) { Teaching=false; Decline(); }
         Treasury.Visit();
-        menu=true; confirmExit=false; hud.Dispose(); hud=new BattleHud(); field=board; DropLand(); StartDemo();
+        // Z meczu na drabinie wraca się na drabinę.
+        bool ladder=sim.step>0;
+        menu=true; confirmExit=false; hud.Dispose(); hud=new BattleHud { Climbing=ladder,Lands=maps }; field=board; DropLand(); StartDemo();
     }
     public void Menu()
     {
@@ -318,10 +343,10 @@ public sealed class Prototype : MonoBehaviour, IGame
             for(int l=0;l<sim.Lanes;l++)
                 if(Near2(sim.Open?new Vector3(sim.GateAtX(0,l),.8f,sim.GateAtZ(0,l)):Battlefield.BarracksCenter,p,ref size)) pick=l;
             for(int t=0;t<sim.Sides;t++)
-                if(sim.hp[t]>0 && sim.SeesCastle(0,t) && Near2(new Vector3(sim.HomeX(t),1.6f,sim.HomeZ(t)),p,ref size)) pick=10+t;
+                if(sim.Alive(t) && (sim.hp[t]<=0 || sim.SeesCastle(0,t)) && Near2(new Vector3(sim.HomeX(t),1.6f,sim.HomeZ(t)),p,ref size)) pick=10+t;
             if(sim.four) for(int i=0;i<4;i++)
                 if(Near2(new Vector3(sim.camps[i].TentX,.8f,sim.camps[i].TentZ),p,ref size)) pick=20;
-            if(sim.forges[0]!=null && sim.hp[0]>0) for(int i=0;i<sim.Shops(0);i++)
+            if(sim.forges[0]!=null && sim.Alive(0)) for(int i=0;i<sim.Shops(0);i++)
                 if(Near2(new Vector3(sim.IdolX(0,i),1.1f,sim.IdolZ(0,i)),p,ref size)) pick=30+i;
             if(pick>=0)
             {
@@ -381,15 +406,24 @@ public sealed class Prototype : MonoBehaviour, IGame
     {
         if(menu)
         {
-            if(Input.GetKeyDown(KeyCode.Escape)) { if(hud.Shop) hud.CloseShop(); else hud.Lands=hud.Ledger=false; }
+            if(Input.GetKeyDown(KeyCode.Escape)) { if(hud.Shop) hud.CloseShop(); else if(hud.Lands) hud.Lands=false; else hud.Ledger=hud.Climbing=false; }
             Run(demo,1);
             if(demo.Ended || demo.elapsed>420) StartDemo();
             float t=Time.unscaledTime*.05f;
             Look(new Vector3(-7+7*Mathf.Sin(t),0,2+7*Mathf.Sin(t*1.7f)));
+            Hoist(demo);
             field.Sync(demo,accumulator/Tick);
             return;
         }
-        if(Input.GetKeyDown(KeyCode.Escape)) { if(hud.Shop) hud.CloseShop(); else if(confirmExit) Resume(); else { Menu(); if(menu) return; } }
+        if(Input.GetKeyDown(KeyCode.Escape))
+        {
+            // Przed bitwą wraca się po jednym ekranie: perki, karty, mapy albo drabina.
+            if(hud.Shop) hud.CloseShop();
+            else if(confirmExit) Resume();
+            else if(sim.Choosing && !Teaching && !hud.Cards) hud.Cards=true;
+            else if(sim.Choosing && !Teaching) { Leave(sim.four && sim.step==0); return; }
+            else { Menu(); if(menu) return; }
+        }
         if(!sim.Choosing && !confirmExit) CameraControls();
         if(gliding)
         {
@@ -404,8 +438,11 @@ public sealed class Prototype : MonoBehaviour, IGame
         if(sim.selected!=null && !sim.Sees(0,sim.selected.x,sim.selected.z)) sim.selected=null;
         Treasury.Track(sim);
         Chronicle.Track(sim);
+        Hoist(sim);
         field.Sync(sim,accumulator/Tick);
     }
+    // Proporzec przy zamku gracza pokazuje, dokąd doszedł na drabinie. W samouczku i swobodnych testach go nie ma.
+    void Hoist(Battle b) => field.Pennant=b.economies==null || Teaching ? 0 : Ladder.Medal(Glory.Top(Treasury.save));
     void Run(Battle battle,float rate)
     {
         accumulator+=Mathf.Min(.12f,Time.unscaledDeltaTime)*rate;

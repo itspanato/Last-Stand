@@ -50,9 +50,10 @@ public sealed class Commander
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
 
-    public Commander(int team, Opening style, Level level=Level.Advanced)
+    // A step of the ladder brings its own rest instead of the level.
+    public Commander(int team, Opening style, Level level=Level.Advanced, int step=0, Land land=Land.Crossroads)
     {
-        pause=level==Level.Medium ? Pause : 0;
+        pause=step>0 ? Ladder.Rest(step,land) : level==Level.Medium ? Pause : 0;
         this.team=team;
         this.style=style;
     }
@@ -125,7 +126,7 @@ public sealed class Commander
     int WeaponTarget(Battle b)
     {
         int rich=1;
-        for(int t=0;t<b.Sides;t++) if(b.hp[t]>0) rich=Math.Max(rich,b.economies[t].Earned);
+        for(int t=0;t<b.Sides;t++) if(b.Alive(t)) rich=Math.Max(rich,b.economies[t].Earned);
         int Power(int t)
         {
             // Shares, not raw health, because every race builds with different walls.
@@ -136,8 +137,8 @@ public sealed class Commander
         int strong=-1, weak=-1;
         for(int t=0;t<b.Sides;t++)
         {
-            if(t==team || b.hp[t]<=0 || b.TargetWait(t)>0) continue;
-            if(b.KnownCastle(team,t)*100<=b.CastleMax(t)*b.WeaponPower) return t;
+            if(t==team || !b.Alive(t) || b.TargetWait(t)>0) continue;
+            if(b.Fatal(t,team)) return t;
             if(strong<0 || Power(t)>Power(strong)) strong=t;
             if(weak<0 || Power(t)<Power(weak)) weak=t;
         }
@@ -213,7 +214,7 @@ public sealed class Commander
         {
             int foe=b.four ? Battle.Destination(team,l) : 1-team;
             int slot=b.four ? b.Slot(foe,2-l) : b.Slot(foe,b.arena!=null ? l : 0);
-            int score=b.hp[foe]<=0 ? -60 : 100-60*b.KnownCastle(team,foe)/b.CastleMax(foe)-40*b.KnownGate(team,slot)/b.BarracksMax(foe);
+            int score=!b.Alive(foe) ? -60 : 100-60*b.KnownCastle(team,foe)/b.CastleMax(foe)-40*b.KnownGate(team,slot)/b.BarracksMax(foe);
             score+=Math.Min(60,fronts[l].advance/6);
             if(score>most) { most=score; best=l; }
         }
@@ -238,7 +239,7 @@ public sealed class Commander
 
     public void Decide(Battle b)
     {
-        if(b.Ended || b.hp[team]<=0 || b.elapsed<rested || b.arena?.calm==true) return;
+        if(b.Ended || !b.Alive(team) || b.elapsed<rested || b.arena?.calm==true) return;
         var wallet=b.economies[team];
         int danger=Assess(b);
         if(b.CanChooseSecond(team)) b.ChooseSecond(team,SecondPerk(b));
@@ -255,7 +256,7 @@ public sealed class Commander
             int hp=b.gateHp[b.Slot(team,danger)];
             if(hp>0 && hp*3<=b.BarracksMax(team)*2 && AidOrder(b,Aid.Barracks,danger,"Ostrzał koszar")) return;
             if(fronts[danger].close && fronts[danger].pressure>=45 &&
-               AidOrder(b,Aid.Guards,danger,hp==0?"Otwarta droga do zamku":"Przewaga wroga")) return;
+               AidOrder(b,Aid.Guards,danger,hp==0 && b.hp[team]>0?"Otwarta droga do zamku":"Przewaga wroga")) return;
             if(b.hives[team]==null && b.Cooldown(team,Aid.Guards)<=3) Reserve=b.Price(team,Aid.Guards);
         }
 
@@ -294,7 +295,7 @@ public sealed class Commander
             Cost=Battle.WeaponCost;
             Focus=-1;
             Goal="Superbroń";
-            Reason="Uderzenie w zamek";
+            Reason=b.hp[aim]>0?"Uderzenie w zamek":"Uderzenie w koszary";
             if(wallet.Gold>=Cost+Reserve && b.Fire(team,aim)) Record(b);
             return;
         }

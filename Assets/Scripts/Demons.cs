@@ -70,7 +70,7 @@ public partial class Battle
         for(int t=0;t<Sides;t++)
         {
             var p=portals[t];
-            if(p==null || hp[t]<=0) continue;
+            if(p==null || !Alive(t)) continue;
             if(p.Souls>=SoulPrice)
             {
                 p.Souls-=SoulPrice;
@@ -125,7 +125,7 @@ public partial class Battle
         for(int i=units.Count-1;i>=0;i--)
         {
             var f=units[i];
-            if(!f.wild || (f.burn-=Dt)>0 && hp[f.owner]>0) continue;
+            if(!f.wild || (f.burn-=Dt)>0 && Alive(f.owner)) continue;
             impacts.Add(new Impact { x=f.x,z=f.z,radius=1.2f,team=f.team,kind=3 });
             if(selected==f) selected=null;
             units.RemoveAt(i);
@@ -146,11 +146,11 @@ public partial class Battle
     {
         for(int t=0;t<Sides;t++)
         {
-            if(!Infernal(t) || hp[t]<=0) continue;
+            if(!Infernal(t) || !Alive(t)) continue;
             if(Has(t,Perk.Creep) && !taints.Exists(g=>g.team==t)) Settle(t);
             // The home ground cools down like tired archers. The conquered one never dies out completely.
             float tired=Math.Max(0,1-Fatigue);
-            int home=(int)(TaintPower(t)*tired), away=(int)(TaintPower(t)*Math.Max(.5f,tired));
+            int home=hp[t]>0 ? (int)(TaintPower(t)*tired) : 0, away=(int)(TaintPower(t)*Math.Max(.5f,tired));
             foreach(var f in units)
             {
                 if(f.team==t || f.wild && f.owner==t || f.stats.flying || f.hp<=0) continue;

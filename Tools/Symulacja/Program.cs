@@ -36,11 +36,11 @@ public partial class Battle
                 if(b.heroes[h].Body!=null) { r.heroAlive[h]++; if(seen[h]!=b.heroes[h].Body.id) { seen[h]=b.heroes[h].Body.id; r.heroCame[h]++; } }
                 r.heroLevel[h]=b.heroes[h].Level; if(s==420) r.heroHalf[h]=b.heroes[h].Level;
             }
-            for(int t=0;t<4;t++) if(b.hp[t]<=0 && r.fall[t]==0) r.fall[t]=b.elapsed;
+            for(int t=0;t<4;t++) if(!b.Alive(t) && r.fall[t]==0) r.fall[t]=b.elapsed;
             if(s==600) { int best=0; for(int t=1;t<4;t++) if(b.economies[t].Earned>b.economies[best].Earned) best=t; r.leader=best; }
             if(s==300) { int best=0; for(int t=1;t<4;t++) if(b.economies[t].Earned>b.economies[best].Earned) best=t; r.led[best]=true; }
         }
-        for(int t=0;t<4;t++) if(b.hp[t]>0 && b.Ended) r.winner=t;
+        for(int t=0;t<4;t++) if(b.Alive(t) && b.Ended) r.winner=t;
         for(int t=0;t<4;t++) if(b.portals[t]!=null) { r.summoned[t]=b.portals[t].Summoned; r.escaped[t]=b.portals[t].Escaped; }
         r.quakes=b.Quakes; r.quaked=b.quaked; r.mineGold=b.mineGold; for(int t=0;t<4;t++) r.earned[t]=b.economies[t].Earned;
         r.score=Scores.Of(b,Scores.Simulation,"symulator",DateTime.UtcNow);
@@ -89,6 +89,7 @@ static class Program
         if(a.Length>5) Battle.Mine=int.Parse(a[5]);
         int n=a.Length>0?int.Parse(a[0]):200;
         string mode=a.Length>1?a[1]:"mieszane";
+        if(mode=="drabina") { Climbing.Run(n,a.Length>2?int.Parse(a[2]):1,extra,Battle.Map); return; }
         var rnd=new Random(a.Length>2?int.Parse(a[2]):1);
         var later=new Random((a.Length>2?int.Parse(a[2]):1)+1000);
         var setups=new List<(Perk[],Perk[],Opening[])>();

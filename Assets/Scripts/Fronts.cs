@@ -6,13 +6,40 @@ public partial class Battle
     public int Slot(int team,int lane) => team + Sides*lane;
     public int lane;
     public int Active => Slot(0,lane);
+
+    // ── To the last barracks ────────────────────────────────────────────
+    // A side normally falls together with its castle. With this rule of the ladder it fights on while any of its barracks
+    // stands: it keeps its gold, its people and the waves of those barracks. Only the castle itself is gone, with its
+    // archers, its spell and its repairs, and nothing can bring it back.
+    readonly bool holdout;
+    public bool Alive(int t) => hp[t]>0 || holdout && Standing(t)>0;
+    public int Standing(int t) { int n=0; for(int l=0;l<Lanes;l++) if(gateHp[Slot(t,l)]>0) n++; return n; }
+    // Without a castle, soldiers come only from the barracks that still stand.
+    public bool Trains(int slot) => hp[slot%Sides]>0 || holdout && gateHp[slot]>0;
+    // The second of the match when the castle fell, or zero.
+    readonly float[] razed=new float[4];
+    public float Razed(int t) => razed[t];
+    // The closest barracks of a side that has already lost its castle.
+    int Refuge(Fighter u,int t)
+    {
+        int best=u.entry;
+        float near=float.MaxValue;
+        for(int l=0;l<Lanes;l++)
+        {
+            float d=Distance2(u,GateAtX(t,l),GateAtZ(t,l));
+            if(gateHp[Slot(t,l)]==0 || d>=near) continue;
+            near=d;
+            best=l;
+        }
+        return best;
+    }
 #if LASTSTAND_SIM
-    // Balance simulations continue after the player's defeat, until one castle is left.
-    public bool Ended => arena!=null ? hp[0]<=0 || hp[1]<=0 : (hp[0]>0?1:0)+(hp[1]>0?1:0)+(four && hp[2]>0?1:0)+(four && hp[3]>0?1:0)<=1;
+    // Balance simulations continue after the player's defeat, until one side is left.
+    public bool Ended => arena!=null ? hp[0]<=0 || hp[1]<=0 : (Alive(0)?1:0)+(Alive(1)?1:0)+(four && Alive(2)?1:0)+(four && Alive(3)?1:0)<=1;
     public sealed class Lineup { public Opening[] Styles; public Perk[] Perks, Seconds; }
     [System.ThreadStatic] public static Lineup Script;
 #else
-    public bool Ended => hp[0]<=0 || (hp[1]<=0 && (!four || (hp[2]<=0 && hp[3]<=0)));
+    public bool Ended => !Alive(0) || (!Alive(1) && (!four || (!Alive(2) && !Alive(3))));
 #endif
 
     // The four corners of the map, clockwise from the south-west one. HomeX tells which side lives where.
@@ -63,7 +90,7 @@ public partial class Battle
         }
         int t=u.dest;
         x=HomeX(t); z=HomeZ(t);
-        if(hp[t]<=0)
+        if(!Alive(t))
         {
             if(Distance2(u,x,z)>4) return true;
             int step=u.lane==2 ? 3 : 1;
@@ -85,20 +112,21 @@ public partial class Battle
             u.dest=next;
             return true;
         }
+        if(hp[t]<=0 && gateHp[Slot(t,u.entry)]==0) u.entry=Refuge(u,t);
         gate=gateHp[Slot(t,u.entry)]>0;
         if(gate) { x=GateAtX(t,u.entry); z=GateAtZ(t,u.entry); }
         return false;
     }
 
     int eliminated;
-    // When each castle fell, in seconds of the match. Zero while it stands.
+    // When each side dropped out, in seconds of the match. Zero while it plays.
     readonly float[] fell=new float[4];
-    public float Fell(int t) => hp[t]>0 ? 0 : fell[t]>0 ? fell[t] : elapsed;
+    public float Fell(int t) => Alive(t) ? 0 : fell[t]>0 ? fell[t] : elapsed;
     void RemoveFallen()
     {
         for(int t=0;t<4;t++)
         {
-            if(hp[t]>0 || (eliminated & (1<<t))!=0) continue;
+            if(Alive(t) || (eliminated & (1<<t))!=0) continue;
             eliminated |= 1<<t;
             fell[t]=elapsed;
             for(int l=0;l<3;l++) gateHp[Slot(t,l)]=0;
@@ -145,10 +173,10 @@ public partial class Battle
         for(int t=1;t<Sides;t++)
         {
 #if LASTSTAND_SIM
-            commanders[t]=new Commander(t,Script.Styles[t],level);
+            commanders[t]=new Commander(t,Script.Styles[t],level,step,land);
             Choose(t,Script.Perks[t]);
 #else
-            commanders[t]=new Commander(t,four?(Opening)(t-1):opponent.Value,level);
+            commanders[t]=new Commander(t,four?(Opening)(t-1):opponent.Value,level,step,land);
             Choose(t,Races.Pick(races[t],RivalPerk(commanders[t].style)));
 #endif
             commanders[t].Decide(this);

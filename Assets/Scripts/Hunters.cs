@@ -81,7 +81,7 @@ public partial class Battle
             lodges[u.team].keeperReady=ticks+30*(Has(u.team,Perk.OldOak) ? KeeperRestOak : KeeperRest);
         }
         int by=u.attacker;
-        if(by>=Sides || by==u.team || lodges[by]==null || hp[by]<=0 || u.Worthless) return;
+        if(by>=Sides || by==u.team || lodges[by]==null || !Alive(by) || u.Worthless) return;
         var lodge=lodges[by];
         // The lord of the hunt never wastes prey that falls near him.
         var lord=heroes[by].Body;
@@ -104,7 +104,7 @@ public partial class Battle
         impacts.Add(new Impact { x=HomeX(t),z=HomeZ(t),radius=2.4f,team=t,kind=3,wave=true });
     }
     public int TradePrice(int t,Trade trade) => lodges[t].trades[(int)trade]>=TradeLimit ? 0 : tradeCost[lodges[t].trades[(int)trade]];
-    public bool CanTrade(int t,Trade trade) => economies!=null && !Ended && t>=0 && t<Sides && lodges[t]!=null && hp[t]>0 && trade>=Trade.Bows && trade<=Trade.Cloaks &&
+    public bool CanTrade(int t,Trade trade) => economies!=null && !Ended && t>=0 && t<Sides && lodges[t]!=null && Alive(t) && trade>=Trade.Bows && trade<=Trade.Cloaks &&
         TradePrice(t,trade)>0 && lodges[t].Points>=TradePrice(t,trade);
     public bool Exchange(int t,Trade trade)
     {
@@ -125,7 +125,7 @@ public partial class Battle
 
     // ── The prey ────────────────────────────────────────────────────────
     public int MarkWait(int t) => Math.Max(0,(lodges[t].markReady-ticks+29)/30);
-    public bool CanMark(int t,Fighter v) => economies!=null && !Ended && t>=0 && t<Sides && lodges[t]!=null && hp[t]>0 && lodges[t].Mark==null && MarkWait(t)==0 &&
+    public bool CanMark(int t,Fighter v) => economies!=null && !Ended && t>=0 && t<Sides && lodges[t]!=null && Alive(t) && lodges[t].Mark==null && MarkWait(t)==0 &&
         v!=null && v.hp>0 && v.team!=t && v.team!=Wild && !v.keeper && !v.Worthless && units.Contains(v);
     public bool MarkPrey(int t,Fighter v)
     {
@@ -168,7 +168,7 @@ public partial class Battle
 
     // ── The guardian of the base ────────────────────────────────────────
     public int KeeperWait(int t) => lodges[t].Keeper!=null ? 0 : Math.Max(0,(lodges[t].keeperReady-ticks+29)/30);
-    public bool CanWake(int t) => economies!=null && !Ended && t>=0 && t<Sides && lodges[t]!=null && hp[t]>0 && lodges[t].Keeper==null && lodges[t].Points>=KeeperPrice;
+    public bool CanWake(int t) => economies!=null && !Ended && t>=0 && t<Sides && lodges[t]!=null && Alive(t) && lodges[t].Keeper==null && lodges[t].Points>=KeeperPrice;
     // Points bring the guardian back at once. Otherwise he returns after a while on his own.
     public bool Wake(int t)
     {
@@ -205,11 +205,11 @@ public partial class Battle
 
     void Hunt()
     {
-        for(int i=trophies.Count-1;i>=0;i--) if((trophies[i].age+=Dt)>TrophyTime || hp[trophies[i].team]<=0) trophies.RemoveAt(i);
+        for(int i=trophies.Count-1;i>=0;i--) if((trophies[i].age+=Dt)>TrophyTime || !Alive(trophies[i].team)) trophies.RemoveAt(i);
         for(int t=0;t<Sides;t++)
         {
             var lodge=lodges[t];
-            if(lodge==null || hp[t]<=0) continue;
+            if(lodge==null || !Alive(t)) continue;
             if(lodge.Keeper==null && ticks>=lodge.keeperReady) Guard(t);
             if(lodge.Mark!=null && ((lodge.MarkLeft-=Dt)<=0 || !units.Contains(lodge.Mark))) Finish(t,lodge.Mark);
             if(Has(t,Perk.Raven)) Fetch(t,lodge);

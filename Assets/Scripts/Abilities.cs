@@ -79,7 +79,7 @@ public partial class Battle
 
     // Halfway through the match every side picks one more perk. Troops already in the field stay as they are.
     public const int SecondPerkTime=360;
-    public bool CanChooseSecond(int team) => economies!=null && !Ended && team>=0 && team<Sides && hp[team]>0 && !Off("perk") &&
+    public bool CanChooseSecond(int team) => economies!=null && !Ended && team>=0 && team<Sides && Alive(team) && !Off("perk") &&
         Age>=SecondPerkTime && magic[team].Choice!=Perk.None && magic[team].Second==Perk.None;
     public bool ChooseSecond(int team,Perk perk)
     {
@@ -151,7 +151,7 @@ public partial class Battle
 
     public bool Cast(int team,int line,Spell spell)
     {
-        if(economies==null || Ended || team<0 || team>=Sides || hp[team]<=0 ||
+        if(economies==null || Ended || team<0 || team>=Sides || !Alive(team) ||
            line<0 || line>=Lanes || (spell!=Spell.Rally && spell!=Spell.Heal)) return false;
         var m=magic[team];
         int cost=Magic.Cost(spell);
@@ -182,7 +182,7 @@ public partial class Battle
     void Regenerate()
     {
         for(int t=0;t<Sides;t++)
-            if(hp[t]>0) magic[t].Mana=Math.Min(100,magic[t].Mana+magic[t].Regen);
+            if(Alive(t)) magic[t].Mana=Math.Min(100,magic[t].Mana+magic[t].Regen);
         foreach(var f in units)
             if(f.kind==3 && f.race!=Race.Moon) f.mana=Math.Min(30,f.mana+3);
     }
@@ -190,7 +190,7 @@ public partial class Battle
     // Evaluate the benefit on each front independently of gold purchases.
     void AutoCast(int t)
     {
-        if(hp[t]<=0 || Ended) return;
+        if(!Alive(t) || Ended) return;
         AutoWard(t);
         int heal=-1,rally=-1,bestHeal=59,bestAttack=2;
         for(int l=0;l<Lanes;l++)

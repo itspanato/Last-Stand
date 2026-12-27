@@ -131,7 +131,7 @@ public partial class Battle
 
     public bool Order(int t,Part part,int shop=0)
     {
-        if(economies==null || Ended || t<0 || t>=Sides || forges[t]==null || hp[t]<=0 || part<Part.Legs || part>Part.Head ||
+        if(economies==null || Ended || t<0 || t>=Sides || forges[t]==null || !Alive(t) || part<Part.Legs || part>Part.Head ||
             shop<0 || shop>=Shops(t) || forges[t].shops[shop].Count>=PartsLimit) return false;
         forges[t].shops[shop].Choice=part;
         return true;
@@ -192,7 +192,7 @@ public partial class Battle
         s.damage=(IdolDamage+PartDamage*n)*attack/100*share/100;
         return s;
     }
-    public bool CanLaunch(int t,int line,int shop=0) => economies!=null && !Ended && t>=0 && t<Sides && forges[t]!=null && hp[t]>0 &&
+    public bool CanLaunch(int t,int line,int shop=0) => economies!=null && !Ended && t>=0 && t<Sides && forges[t]!=null && Alive(t) &&
         line>=0 && line<Lanes && shop>=0 && shop<Shops(t) && forges[t].shops[shop].Count>0 && forges[t].shops[shop].Body==null &&
         (!Has(t,Perk.Trinity) || line==shop);
     public bool Launch(int t,int line,int shop=0)
@@ -253,7 +253,7 @@ public partial class Battle
         for(int t=0;t<Sides;t++)
         {
             var forge=forges[t];
-            if(forge==null || hp[t]<=0) continue;
+            if(forge==null || !Alive(t)) continue;
             any=true;
             for(int s=0;s<Shops(t);s++)
             {
@@ -292,7 +292,7 @@ public partial class Battle
             int n=0, foe=four ? Destination(t,l) : 1-t;
             foreach(var f in units)
                 if(f.team!=t && f.team<4 && f.hp>0 && (four ? f.team==foe && f.dest==t || f.dest==t && f.entry==l : arena==null || f.lane==l)) n++;
-            if(four && hp[foe]<=0) n-=5;
+            if(four && !Alive(foe)) n-=5;
             if(n>most) { most=n; best=l; }
         }
         return best;
@@ -321,7 +321,7 @@ public partial class Battle
         for(int t=0;t<Sides;t++)
         {
             var forge=forges[t];
-            if(forge==null || hp[t]<=0) continue;
+            if(forge==null || !Alive(t)) continue;
             for(int s=0;s<Shops(t);s++) if(forge.shops[s].Body!=null) Labour(forge.shops[s].Body);
             if(forge.God!=null) Labour(forge.God);
         }
@@ -511,7 +511,7 @@ public partial class Battle
     // Spoils for the Altar: every demolished building becomes a part, or repairs the prototype when nothing is left to add.
     void Plunder(int t)
     {
-        if(t<0 || t>=Sides || forges[t]==null || hp[t]<=0 || !Has(t,Perk.Spoils) || Gift(t)) return;
+        if(t<0 || t>=Sides || forges[t]==null || !Alive(t) || !Has(t,Perk.Spoils) || Gift(t)) return;
         var f=forges[t].shops[0].Body;
         if(f!=null && f.crawl==0) f.hp=Math.Min(f.stats.maxHp,f.hp+f.stats.maxHp*SpoilsRepair/100);
     }

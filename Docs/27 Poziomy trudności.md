@@ -14,6 +14,8 @@
 
 Oba poziomy mają te same ceny, dochód, armię, perki i zaklęcia. Średni rywal nie jest więc sztucznie osłabiony, tylko wolniej naprawia, broni się i rozwija.
 
+Te dwa poziomy dotyczą zwykłej gry. [[55 Drabina trudności|Drabina]] ma własne przerwy i dodatkowe zasady.
+
 ## Wybór
 
 Przełącznik „Rywale” jest w menu głównym nad przyciskiem Graj. Działa w bitwie czterech stron i w pojedynku, a gra go zapamiętuje. Nowy gracz zaczyna od średniego. Poziom widać w menu pauzy i w wynikach.

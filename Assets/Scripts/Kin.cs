@@ -200,7 +200,7 @@ public partial class Battle
     {
         foreach(var f in newborn)
         {
-            if(hp[f.team]<=0) continue;
+            if(!Alive(f.team)) continue;
             int n=0;
             foreach(var u in units) if(u.team==f.team && u.lane==f.lane) n++;
             if(n<TeamLimit) units.Add(f);

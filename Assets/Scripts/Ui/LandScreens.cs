@@ -39,10 +39,7 @@ public sealed partial class BattleHud
             float w=r.width/Skin.U, tall=r.height/Skin.U-100;
             Skin.Sheet(r);
             if((int)game.Land==i) Skin.Frame(r,Skin.Gold,4,16);
-            var frame=Skin.In(r,9,9,w-18,tall);
-            if(!views[i]) views[i]=Resources.Load<Texture2D>("Mapy/Podglad-"+(Land)i);
-            if(views[i] && Event.current.type==EventType.Repaint) GUI.DrawTexture(frame,views[i],ScaleMode.ScaleAndCrop,false,0,Color.white,0,10*Skin.U);
-            Skin.Frame(frame,Skin.Ink,2,10);
+            Skin.Frame(View(Skin.In(r,9,9,w-18,tall),(Land)i),Skin.Ink,2,10);
             Skin.Text(Skin.In(r,10,tall+10,w-20,26),LandNames[i],19,Skin.Ink,TextAnchor.MiddleCenter,true);
             Skin.Text(Skin.In(r,10,tall+36,w-20,60),LandRules[i],13.5f,Soft,TextAnchor.UpperCenter,true);
             if(!hit) continue;
@@ -100,7 +97,7 @@ public sealed partial class BattleHud
                 now=false;
                 part=b.SeenShare(0);
                 title=$"Widzisz {Mathf.RoundToInt(100*part)}% mapy";
-                where=b.hp[0]<=0 || b.Ended ? "Zamieć opadła" : "Wojsko odsłania teren";
+                where=!b.Alive(0) || b.Ended ? "Zamieć opadła" : "Wojsko odsłania teren";
                 break;
             default:
                 wave=new Color32(220,238,252,255);

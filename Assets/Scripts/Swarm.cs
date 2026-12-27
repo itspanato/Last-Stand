@@ -42,7 +42,7 @@ public partial class Battle
     public int BreedPrice(int t,int kind) => breedPrice[kind]*(Has(t,Perk.Plenty) ? PlentyPrice : 100)*(100+(Has(t,Perk.Plenty) ? PlentyStep : BreedStep)*hives[t].surge[kind])/10000;
     public bool CanBreed(int t,int kind,int l)
     {
-        if(economies==null || Ended || t<0 || t>=Sides || hives[t]==null || hp[t]<=0 || kind<0 || kind>Griffin || l<0 || l>=Lanes) return false;
+        if(economies==null || Ended || t<0 || t>=Sides || hives[t]==null || !Alive(t) || kind<0 || kind>Griffin || l<0 || l>=Lanes) return false;
         if(kind>1 && economies[t].Level(l)<kind) return false;
         if(economies[t].Gold<BreedPrice(t,kind)) return false;
         int n=0;
@@ -87,7 +87,7 @@ public partial class Battle
         // The match on the Rift is short, so the hive learns as much faster as everything else there.
         return n>=geneKills.Length ? 0 : n==0 && Has(t,Perk.Instinct) ? InstinctFirst : (int)(geneKills[n]*(Has(t,Perk.Instinct) ? InstinctShare : 100)*(land==Land.Rift ? RiftPace : 1))/100;
     }
-    public bool CanMutate(int t) => t>=0 && t<Sides && hives[t]!=null && !Ended && hp[t]>0 && GeneGoal(t)>0 && hives[t].Kills>=GeneGoal(t);
+    public bool CanMutate(int t) => t>=0 && t<Sides && hives[t]!=null && !Ended && Alive(t) && GeneGoal(t)>0 && hives[t].Kills>=GeneGoal(t);
     public bool Mutate(int t,Gene gene)
     {
         if(!CanMutate(t) || gene<Gene.Fangs || gene>Gene.Rush) return false;
@@ -100,7 +100,7 @@ public partial class Battle
     }
 
     // ── Slime ───────────────────────────────────────────────────────────
-    public float SlimeReach(int t,int l) => hives[t]==null || hp[t]<=0 ? 0 : hives[t].slime[l];
+    public float SlimeReach(int t,int l) => hives[t]==null || !Alive(t) ? 0 : hives[t].slime[l];
     public float SlimeMost(int t) => SlimeLimit+3*economies[t].Tech(Upgrade.Slime);
     public bool OnSlime(Fighter u)
     {
@@ -113,7 +113,7 @@ public partial class Battle
         for(int t=0;t<Sides;t++)
         {
             var hive=hives[t];
-            if(hive==null || hp[t]<=0) continue;
+            if(hive==null || !Alive(t)) continue;
             float rest=Has(t,Perk.Plenty) ? PlentyCalm : BreedCalm;
             for(int k=0;k<5;k++)
             {

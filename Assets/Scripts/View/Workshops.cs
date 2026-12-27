@@ -41,7 +41,7 @@ public sealed partial class Battlefield
         for(int t=0;t<b.Sides;t++)
         {
             var forge=b.forges[t];
-            if(forge==null || b.hp[t]<=0) continue;
+            if(forge==null || !b.Alive(t)) continue;
             float x=b.HomeX(t), z=b.HomeZ(t);
             var home=new Vector3(x,0,z);
             if(Sees(view,home,11))
