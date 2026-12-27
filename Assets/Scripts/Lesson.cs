@@ -2,8 +2,10 @@
 // Wszystkie liczby do strojenia są tutaj. Kolejne podpowiedzi są w Ui/LessonScreens.cs.
 public static class Lesson
 {
-    // Mapa pierwszej misji kampanii.
-    public static Campaign.Mission Ground => Campaign.Missions[0];
+    // Mapa z Resources/Mapy: dwie drogi przez pola. Wygięcia muszą pasować do namalowanych dróg.
+    public const string Map="Samouczek";
+    const int Lines=2;
+    static readonly float[] bends={ 1,-1 };
     // Dodatkowe złoto na start, żeby od razu starczyło na Targ i koszary II.
     public const int Gold=150;
     // Siła wrogich żołnierzy i wytrzymałość budynków w procentach zwykłej bitwy.
@@ -15,7 +17,7 @@ public static class Lesson
 
     public static Arena Field()
     {
-        var a=new Arena { roads=Ground.roads,bends=Ground.bends,pace=Pace,perk=Perk.Banner,calm=true };
+        var a=new Arena { roads=Lines,bends=bends,pace=Pace,perk=Perk.Banner,calm=true };
         a.sides[0].gold=Gold;
         a.sides[0].walls=MyWalls;
         a.sides[1].health=a.sides[1].attack=FoePower;

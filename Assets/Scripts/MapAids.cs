@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 // Mała pomoc dla rasy, która na jednej mapie wypada tragicznie. Rasa zostaje taka sama, zmienia się tylko jej początek na tej mapie.
-// Pomoc dostaje każdy, kto gra tą rasą: gracz i komputer. Działa tylko w Last Stand, nie w pojedynku ani w kampanii.
+// Pomoc dostaje każdy, kto gra tą rasą: gracz i komputer. Działa tylko w Last Stand, nie w pojedynku.
 public sealed class MapAid
 {
     public Land land;

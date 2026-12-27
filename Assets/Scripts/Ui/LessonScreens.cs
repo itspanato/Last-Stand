@@ -172,7 +172,7 @@ public sealed partial class BattleHud
         if(Skin.Button(LessonYes,"Zaczynamy",Skin.Green,23)) { game.Learn(); return; }
         if(Skin.Button(LessonNo,"Pomiń",Skin.Sand,18)) game.Decline();
     }
-    public static Rect LessonKey => Skin.At(Mathf.Max(24,Skin.W*.06f)+346,308,250,52);
+    public static Rect LessonKey => Skin.At(Mathf.Max(24,Skin.W*.06f)+346,198,250,52);
     void LessonButton()
     {
         if(Skin.Key(LessonKey,Skin.Sand,out var face,16)) { game.Learn(); return; }

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 // Skarbiec gracza: zapis Chwały na urządzeniu i wynik ostatniego meczu. Zasady i liczby są w Glory.
@@ -8,23 +7,16 @@ public sealed class Treasury
     public Glory.Save save;
     // Nagroda za właśnie skończony mecz. Null, dopóki trwa albo gdy nie płaci.
     public Glory.Result result;
-    public readonly List<Glory.News> news=new List<Glory.News>();
     // Automatyczne testy ekranów grają na zapisie w pamięci i nie ruszają zapisu gracza.
     public bool sandbox;
 
     public int Amount => save.glory;
-#if LASTSTAND_PROBA
-    // Wersja próbna nowej rasy: wszystkie rasy od razu, zapis i ceny bez zmian.
-    public bool Owns(Race race) => true;
-#else
-    public bool Owns(Race race) => save.Has(race);
-#endif
+    public bool Owns(Race race) => Glory.Owns(save,race);
 
-    public Treasury(Campaign.Book book)
+    public Treasury()
     {
         Read();
         Visit();
-        Sync(book);
     }
     public void Read()
     {
@@ -53,13 +45,6 @@ public sealed class Treasury
         if(save.day==Today) return;
         Glory.Visit(save,Today);
         Store();
-    }
-    public void Sync(Campaign.Book book)
-    {
-        int known=save.gifts.Count;
-        var fresh=Glory.Sync(save,book);
-        news.AddRange(fresh);
-        if(fresh.Count>0 || save.gifts.Count!=known) Store();
     }
     public void Begin() => result=null;
     // Wywoływane po każdej klatce bitwy. Nagroda zapisuje się od razu, więc zamknięcie gry jej nie zabiera.

@@ -12,13 +12,11 @@ public sealed class Prototype : MonoBehaviour, IGame
     public Land Land { get; private set; }
     int turn;
     public int? Corner;
-    // Kampania: zapisy, otwarty ekran i trwająca misja.
-    public Tour Tour { get; private set; }
     // Chwała i odblokowane rasy.
     public Treasury Treasury { get; private set; }
     // Wyniki wszystkich meczów Last Stand.
     public Chronicle Chronicle { get; private set; }
-    public Scene.Player Scene { get; private set; }
+
     // Samouczek. Welcome znika, gdy gracz raz go zacznie, skończy albo pominie.
     const string LessonKey="game.lesson";
     public bool Welcome { get; set; }
@@ -74,8 +72,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         Welcome=PlayerPrefs.GetInt(LessonKey,0)==0;
         sim=new Battle(UnitProfile.Read());
         hud=new BattleHud();
-        Tour=new Tour();
-        Treasury=new Treasury(Tour.book);
+        Treasury=new Treasury();
         Chronicle=new Chronicle();
         Chronicle.Send();
         // Zapis z wersji sprzed sklepu mógł wskazywać rasę, która jest teraz zablokowana.
@@ -102,8 +99,6 @@ public sealed class Prototype : MonoBehaviour, IGame
     public void Play(Opening? opponent,bool four,Land land=Land.Crossroads)
     {
         // Rywale mają dwa zestawy perków i grają nimi na zmianę.
-        Tour.mission=null;
-        Tour.open=false;
         if(four)
         {
             Land=land;
@@ -111,7 +106,7 @@ public sealed class Prototype : MonoBehaviour, IGame
             PlayerPrefs.Save();
             turn=Corner ?? (turn+Random.Range(1,4))%4;
         }
-        Enter(Fresh(opponent,four,matches++),!four ? duel ??= new Battlefield() : land==Land.Crossroads ? board : Ground(land.ToString(),"Mapy/",true),four || opponent.HasValue);
+        Enter(Fresh(opponent,four,matches++),!four ? duel ??= new Battlefield() : land==Land.Crossroads ? board : Ground(land.ToString(),true),four || opponent.HasValue);
     }
     void Enter(Battle battle,Battlefield view,bool stopped)
     {
@@ -120,9 +115,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         demo=null;
         Treasury.Begin();
         Teaching=false;
-        Scene=null;
         field=view;
-        field.cast=null;
         field.Snap();
         hud.Dispose();
         hud=new BattleHud();
@@ -141,9 +134,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     // ── Samouczek ───────────────────────────────────────────────────────
     public void Learn()
     {
-        Tour.mission=null;
-        Tour.open=false;
-        Enter(Lesson.Start(sim.stats),Ground(Lesson.Ground.id,"Kampania/",false),true);
+        Enter(Lesson.Start(sim.stats),Ground(Lesson.Map,false),true);
         Teaching=true;
     }
     public void Decline()
@@ -155,33 +146,12 @@ public sealed class Prototype : MonoBehaviour, IGame
     // Koniec lekcji: do menu albo od razu do wyboru mapy.
     public void Graduate(bool play) { Leave(); hud.Lands=play; }
 
-    // ── Kampania ────────────────────────────────────────────────────────
-    public void OpenTour() { Tour.open=true; Tour.Show(Tour.Page.Races); }
-    public void CloseTour() { Tour.open=false; Treasury.Sync(Tour.book); }
-    // Misja: mapa z zasobów, opcjonalna scenka, potem wybór perku i bitwa. replay pokazuje obejrzaną scenkę jeszcze raz.
-    public void Embark(int mission,bool replay)
-    {
-        var m=Tour.Path[mission];
-        var save=Tour.Save;
-        if(!Campaign.IsOpen(Tour.race,save,mission)) return;
-        Ground(m.id,"Kampania/",false);
-        Tour.open=false;
-        Tour.Begin(m);
-        Enter(Campaign.Start(sim.stats,Tour.race,save,m,Level),land,true);
-        var scene=Tour.SceneOf(m);
-        if(scene==null || !replay && save.seen.Contains(m.id)) return;
-        if(!save.seen.Contains(m.id)) { save.seen.Add(m.id); Tour.Store(); }
-        Scene=field.cast=new Scene.Player(scene);
-        // Bliski kadr, a postaci trochę nad środkiem, żeby dymek ich nie zasłaniał.
-        zoom=goal=3.9f;
-        Look(new Vector3(Battlefield.StageX,0,Battlefield.RoadZ(sim,Battlefield.StageX)-.4f));
-    }
-    // Mapy misji i nowe mapy Last Stand wczytują się dopiero przed bitwą. W pamięci jest najwyżej jedna.
-    Battlefield Ground(string id,string folder,bool four)
+    // Mapa samouczka i nowe mapy Last Stand wczytują się dopiero przed bitwą. W pamięci jest najwyżej jedna.
+    Battlefield Ground(string id,bool four)
     {
         if(landId==id) return land;
         DropLand();
-        land=new Battlefield(four,Resources.Load<GameObject>(folder+"Mapa-"+id).GetComponent<MapLayout>(),Resources.Load<Material>(folder+"Teren-"+id));
+        land=new Battlefield(four,Resources.Load<GameObject>("Mapy/Mapa-"+id).GetComponent<MapLayout>(),Resources.Load<Material>("Mapy/Teren-"+id));
         landId=id;
         return land;
     }
@@ -191,15 +161,6 @@ public sealed class Prototype : MonoBehaviour, IGame
         land.Release();
         land=null; landId=null;
         Resources.UnloadUnusedAssets();
-    }
-    void Act()
-    {
-        Scene.Step(Mathf.Min(.1f,Time.unscaledDeltaTime));
-        if(!Scene.Over) return;
-        Scene=field.cast=null;
-        zoom=goal=Far;
-        Look(new Vector3(0,0,1));
-        previousTouches=0; blocked=true;
     }
     // Rywale na mapie czterech stron: trzy różne rasy inne niż gracza. Co mecz jedna z nich ustępuje kolejnej, a miejsca się przesuwają.
     Race[] Sides(int match)
@@ -226,7 +187,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     // Zmiana rasy albo bohatera na ekranie perków: ten sam mecz, inna armia.
     public void Pick(Race race)
     {
-        if(menu || !sim.Choosing || Tour.mission!=null || Teaching || !Treasury.Owns(race)) return;
+        if(menu || !sim.Choosing || Teaching || !Treasury.Owns(race)) return;
         Race=race;
         PlayerPrefs.SetInt(RaceKey,(int)race);
         PlayerPrefs.Save();
@@ -234,21 +195,16 @@ public sealed class Prototype : MonoBehaviour, IGame
         field.Snap();
     }
     void OnDestroy() { hud?.Dispose(); board?.Release(); duel?.Release(); land?.Release(); }
-    void OnApplicationQuit() { if(Tour?.mission!=null) Tour.Store(); }
-    public void Restart() { if(Teaching) Learn(); else if(Tour.mission!=null) Embark(Tour.Index,false); else Play(sim.opponent,sim.four,sim.land); }
+    public void Restart() { if(Teaching) Learn(); else Play(sim.opponent,sim.four,sim.land); }
     public void Leave()
     {
         Chronicle.Track(sim,true);
-        // Z misji wraca się na planszę świata.
-        if(Tour.mission!=null) Tour.Finish();
         if(Teaching) { Teaching=false; Decline(); }
-        Scene=null;
         Treasury.Visit();
         menu=true; confirmExit=false; hud.Dispose(); hud=new BattleHud(); field=board; DropLand(); StartDemo();
     }
     public void Menu()
     {
-        if(Scene!=null) { Scene.Skip(); return; }
         if(sim.Choosing || sim.Ended || sim.economies==null) { Leave(); return; }
         wasPaused=paused;
         paused=true;
@@ -260,7 +216,6 @@ public sealed class Prototype : MonoBehaviour, IGame
     void OnApplicationPause(bool suspended)
     {
         if(!suspended || menu) return;
-        if(Tour.mission!=null) Tour.Store();
         paused=wasPaused=true;
         tap=dragging=false;
         previousTouches=0;
@@ -273,10 +228,10 @@ public sealed class Prototype : MonoBehaviour, IGame
     float Far => !menu && sim.arena!=null ? Mathf.Min(20,44/cam.aspect) : Mathf.Min(sim.four||menu?25:20,(GameArt.Width/2-2)/cam.aspect,(GameArt.Depth/2-2)*Slope);
     void Look(Vector3 p)
     {
-        zoom=Mathf.Clamp(zoom,Scene!=null?3:5,Far);
+        zoom=Mathf.Clamp(zoom,5,Far);
         float x=GameArt.Width/2-zoom*cam.aspect-1, z=GameArt.Depth/2-zoom/Slope-1;
         bool four=sim.four||menu;
-        // Mapy misji są obsadzone do 46 metrów od środka.
+        // Mapa samouczka jest obsadzona do 46 metrów od środka.
         if(!four && sim.arena!=null) { x-=18; z-=11; }
         x=Mathf.Clamp(x,0,four?27:20); z=Mathf.Clamp(z,0,four?26:12);
         focus=new Vector3(Mathf.Clamp(p.x,-x,x),0,Mathf.Clamp(p.z,-z,z));
@@ -425,12 +380,6 @@ public sealed class Prototype : MonoBehaviour, IGame
     {
         if(menu)
         {
-            // Plansza kampanii zakrywa cały ekran, więc bitwa w tle odpoczywa.
-            if(Tour.open)
-            {
-                if(Input.GetKeyDown(KeyCode.Escape)) { if(Tour.page==Tour.Page.Races) CloseTour(); else Tour.Show(Tour.page==Tour.Page.Map?Tour.Page.Races:Tour.Page.Map); }
-                return;
-            }
             if(Input.GetKeyDown(KeyCode.Escape)) { if(hud.Shop) hud.CloseShop(); else hud.Lands=hud.Ledger=false; }
             Run(demo,1);
             if(demo.Ended || demo.elapsed>420) StartDemo();
@@ -440,7 +389,6 @@ public sealed class Prototype : MonoBehaviour, IGame
             return;
         }
         if(Input.GetKeyDown(KeyCode.Escape)) { if(hud.Shop) hud.CloseShop(); else if(confirmExit) Resume(); else { Menu(); if(menu) return; } }
-        if(Scene!=null) { Act(); Look(focus); field.Sync(sim); return; }
         if(!sim.Choosing && !confirmExit) CameraControls();
         if(gliding)
         {
@@ -451,7 +399,6 @@ public sealed class Prototype : MonoBehaviour, IGame
         }
         else Look(focus);
         if(!paused && !confirmExit && !sim.Ended) Run(sim,speed);
-        Tour.Track(sim);
         Treasury.Track(sim);
         Chronicle.Track(sim);
         field.Sync(sim,accumulator/Tick);

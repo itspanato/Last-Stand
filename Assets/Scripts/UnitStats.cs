@@ -57,7 +57,7 @@ public class UnitStats
         return s;
     }
 
-    // Campaign bonuses in percent. A separate copy, so the other side keeps its own numbers.
+    // Bonuses of an arena side in percent. A separate copy, so the other side keeps its own numbers.
     public UnitStats Scaled(int health,int attack)
     {
         var s = (UnitStats)MemberwiseClone();

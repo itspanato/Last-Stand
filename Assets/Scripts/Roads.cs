@@ -1,6 +1,6 @@
 using System;
 
-// Percentages and bonuses of one side of a campaign battle. 100 means the same as in Last Stand.
+// Percentages and bonuses of one side of an arena. 100 means the same as in Last Stand.
 public sealed class Boost
 {
     public int health=100, attack=100, walls=100, hero=100, gold, income;
@@ -9,7 +9,7 @@ public sealed class Boost
     public bool champion;
 }
 
-// A campaign battlefield: two castles joined by two, three or four roads. Each road has its own barracks on both ends.
+// A battlefield with roads, today used by the lesson: two castles joined by two, three or four roads. Each road has its own barracks on both ends.
 public sealed class Arena
 {
     public int roads=2;
@@ -20,11 +20,8 @@ public sealed class Arena
     public readonly Boost[] sides={ new Boost(), new Boost() };
     // The place of the rival's perk in the list of its race.
     public Perk perk=Perk.Banner;
-    // After the castle falls the villain comes out of the ruins. He has to be beaten as well.
-    public bool villain;
     // The rival of the lesson only sends waves: no purchases, no spells, no hero.
     public bool calm;
-    public int villainHealth=100, villainAttack=100;
 }
 
 // The shape of the roads. The map generator uses the same numbers, so soldiers always walk on the painted road.
@@ -62,7 +59,7 @@ public static class Roads
 public partial class Battle
 {
     public readonly Arena arena;
-    // Maps with several lines: the four sides of Last Stand and the roads of the campaign.
+    // Maps with several lines: the four sides of Last Stand and the roads of an arena.
     public bool Open => four || arena!=null;
     public readonly float pace=1;
     // Seconds of a normal match that this moment corresponds to.
@@ -85,16 +82,7 @@ public partial class Battle
         tuned[team]=new UnitStats[stats.Length];
         for(int i=0;i<stats.Length;i++) tuned[team][i]=stats[i].Scaled(s.health,s.attack);
     }
-    // The enemy grows after the villain's deadline, also during a battle. Soldiers already on the field stay as they are.
-    public void Escalate(int health,int attack)
-    {
-        var s=arena.sides[1];
-        if(s.health==health && s.attack==attack) return;
-        s.health=health;
-        s.attack=attack;
-        Tune(1);
-    }
-    // Rewards of the campaign that are ready before the first wave.
+    // Bonuses of the arena that are ready before the first wave.
     void Outfit()
     {
         if(arena==null) return;
@@ -144,9 +132,8 @@ public partial class Battle
         int enemy=1-u.team, side=u.team==0 ? 1 : -1;
         if(hp[enemy]<=0)
         {
-            // Only the villain is left. Everyone gathers at the ruins and waits for him.
-            x=villain!=null ? villain.x : side*(Roads.Home-6.5f);
-            z=villain!=null ? villain.z : Roads.GateZ(arena.roads,u.lane)*.7f;
+            x=side*(Roads.Home-6.5f);
+            z=Roads.GateZ(arena.roads,u.lane)*.7f;
             return true;
         }
         gate=gateHp[Slot(enemy,u.lane)]>0;
@@ -165,53 +152,5 @@ public partial class Battle
             return true;
         }
         return false;
-    }
-
-    // ── The villain ─────────────────────────────────────────────────────
-    // A placeholder with the body of the Ancient One. The story will give him a name, a model and his own powers.
-    public const int VillainDelay=5, VillainPeriod=6, VillainWave=70;
-    public const float VillainReach=4.5f;
-    public Fighter villain { get; private set; }
-    public bool VillainLeft => arena!=null && arena.villain && !slain;
-    public float VillainTime { get; private set; }=-100;
-    bool slain;
-    int rising;
-    public int VillainWait => rising==0 ? -1 : Math.Max(0,(rising-ticks+29)/30);
-
-    void ResetVillain() { villain=null; slain=false; rising=0; VillainTime=-100; }
-
-    void Haunt()
-    {
-        if(!VillainLeft || hp[1]>0) return;
-        if(rising==0)
-        {
-            rising=ticks+30*VillainDelay;
-            for(int l=0;l<Lanes;l++) gateHp[Slot(1,l)]=0;
-        }
-        if(villain==null)
-        {
-            if(ticks<rising) return;
-            var body=stats[BeastStats].Scaled(arena.villainHealth,arena.villainAttack);
-            // He marches along the road with the weakest barracks.
-            int l=0;
-            for(int i=1;i<Lanes;i++) if(gateHp[Slot(0,i)]<gateHp[Slot(0,l)]) l=i;
-            villain=new Fighter { id=++nextId,team=1,race=races[1],kind=2,beast=true,stats=body,hp=body.maxHp,attacker=1,lane=l,dest=0,entry=l,
-                x=HomeX(1)-3,z=0,yaw=180 };
-            units.Add(villain);
-            VillainTime=elapsed;
-            impacts.Add(new Impact { x=villain.x,z=villain.z,radius=6,team=1,kind=3,wave=true });
-            return;
-        }
-        if(villain.hp<=0) { slain=true; return; }
-        if((ticks-rising)%(30*VillainPeriod)!=0) return;
-        int power=VillainWave*arena.villainAttack/100;
-        bool hit=false;
-        foreach(var f in units)
-        {
-            if(f.team==1 || f.hp<=0 || Distance2(f,villain.x,villain.z)>VillainReach*VillainReach) continue;
-            Smite(f,power,1);
-            hit=true;
-        }
-        if(hit) impacts.Add(new Impact { x=villain.x,z=villain.z,radius=VillainReach,team=1,kind=3,wave=true });
     }
 }

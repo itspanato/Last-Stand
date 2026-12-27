@@ -579,7 +579,7 @@ public partial class Battle
         units.Add(god);
         impacts.Add(new Impact { x=god.x,z=god.z,radius=7,team=t,kind=3,wave=true });
     }
-    // On campaign maps he takes the road with the weakest barracks.
+    // On an arena he takes the road with the weakest barracks.
     int Best(int t)
     {
         int best=0;

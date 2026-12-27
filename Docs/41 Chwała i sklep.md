@@ -22,8 +22,7 @@ Gałąź `feature/chwala`, od wersji 0.11.0. Chwała to stała waluta gracza: zd
 
 - Na start: ludzie, grzyby i Kamienny Krąg. Demony i nieumarli kosztują po 2500.
 - Blokada dotyczy Last Stand i pojedynku. Rywale grają wszystkimi rasami od początku.
-- Rasa zdobyta w kampanii od razu działa w Last Stand. Jeśli gracz kupił ją wcześniej, wraca tyle Chwały, ile wtedy zapłacił.
-- W drugą stronę to nie działa: zakup nie otwiera kampanii tej rasy. Warunki kampanii są w `Campaign.Condition`.
+- **Od 0.13.1 wszystkie rasy są otwarte** (`Glory.EveryRace`), a kampanii na razie nie ma. Poniższe zasady i ceny wracają po ustawieniu `false`.
 - Gracz ze starszej wersji, który miał wybraną zablokowaną rasę, zaczyna od ludzi.
 
 ## Bohaterowie
@@ -49,7 +48,6 @@ Decyzja Piotra z 26.12.2026: bohaterów kupuje się za **1000 Chwały** albo wyp
 - **Wybór rasy przed meczem:** kłódka prowadzi do sklepu i z powrotem.
 - **Bohater przed meczem:** złoty przycisk w lewym górnym rogu wyboru perku.
 - **Wyniki:** pasek z miejscem, premią i sumą.
-- **Po powrocie z kampanii:** okno z nową rasą, zwrotem albo nagrodą za rozdział.
 
 ## Pliki
 
@@ -70,4 +68,3 @@ Test klikania: `Shots.Player`, potem gra z `-only chwala` albo `-only bohaterowi
 
 - Wyglądy armii i zamków, reklamy testowe i nagroda za nową rangę (200) dojdą osobno. Rangi jeszcze nie istnieją.
 - Nowa rasa trafia do sklepu sama, gdy pojawi się w `Races.All`. Karty dzielą szerokość ekranu, więc od siedmiu ras sklep będzie potrzebował przewijania.
-- Kolejny rozdział kampanii potrzebuje własnego klucza w `Glory.Sync`.

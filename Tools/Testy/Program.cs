@@ -13,7 +13,7 @@ static class Program
             foreach(var name in args)
                 try
                 {
-                    // Całe zestawy: CampaignChecks, LandChecks, LessonChecks, GloryChecks, ScoreChecks.
+                    // Całe zestawy: LandChecks, LessonChecks, GloryChecks, ScoreChecks.
                     var set=typeof(BattleChecks).Assembly.GetType(name);
                     if(set!=null) set.GetMethod("Run").Invoke(null,null);
                     else typeof(BattleChecks).GetMethod(name,System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic,System.Type.EmptyTypes).Invoke(null,null);

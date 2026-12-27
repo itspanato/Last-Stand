@@ -14,8 +14,6 @@ public static class PrototypeBuild
 
     [MenuItem("Last Stand/Build APK krain jako osobną grę")]
     public static void BuildRealms() => BuildApart("Krainy");
-    [MenuItem("Last Stand/Build APK kampanii jako osobną grę")]
-    public static void BuildCampaign() => BuildApart("Fabula");
     [MenuItem("Last Stand/Build APK nowych map jako osobną grę")]
     public static void BuildLands() => BuildApart("Mapy");
     [MenuItem("Last Stand/Build APK samouczka jako osobną grę")]
@@ -26,16 +24,14 @@ public static class PrototypeBuild
     public static void BuildMakers() => BuildApart("Bogoroby");
     // Ta sama wersja próbna na Windows. Własna nazwa daje jej własne zapisy, z dala od zwykłej gry.
     [MenuItem("Last Stand/Build Windows Bogorobów jako osobną grę")]
-    public static void BuildMakersWindows() => Shots.Windows("Bogoroby",Path.GetFullPath("../Builds/Bogoroby/Windows/LastStand-Bogoroby.exe"),new[]{Trial},BuildOptions.None);
+    public static void BuildMakersWindows() => Shots.Windows("Bogoroby",Path.GetFullPath("../Builds/Bogoroby/Windows/LastStand-Bogoroby.exe"),new string[0],BuildOptions.None);
     // Wersja próbna z dwunastoma rasami.
     [MenuItem("Last Stand/Build APK dwunastu ras jako osobną grę")]
     public static void BuildTwelve() => BuildApart("Rasy");
     [MenuItem("Last Stand/Build Windows dwunastu ras jako osobną grę")]
-    public static void BuildTwelveWindows() => Shots.Windows("Rasy",Path.GetFullPath("../Builds/Rasy/Windows/LastStand-Rasy.exe"),new[]{Trial},BuildOptions.None);
-    // Cała wersja 0.13.0 na komputer: osobne zapisy i wszystkie rasy od razu dostępne.
-    public static void BuildWholeWindows() => Shots.Windows("0.13.0 na próbę",Path.GetFullPath("../Builds/0.13.0/Windows/LastStand-0.13.0.exe"),new[]{Trial},BuildOptions.None);
-    // Definicja, z którą wszystkie rasy są od razu dostępne.
-    const string Trial="LASTSTAND_PROBA";
+    public static void BuildTwelveWindows() => Shots.Windows("Rasy",Path.GetFullPath("../Builds/Rasy/Windows/LastStand-Rasy.exe"),new string[0],BuildOptions.None);
+    // Cała wersja na komputer, z osobnymi zapisami.
+    public static void BuildWholeWindows() => Shots.Windows("0.13.1 na próbę",Path.GetFullPath("../Builds/0.13.1/Windows/LastStand-0.13.1.exe"),new string[0],BuildOptions.None);
     // Osobna nazwa i identyfikator: taka gra instaluje się obok zwykłej i jej nie nadpisuje.
     static void BuildApart(string preview)
     {
@@ -58,8 +54,8 @@ public static class PrototypeBuild
         PlayerSettings.SetApplicationIdentifier(android,preview!=null?"com.laststand."+preview.ToLower():"com.laststand.game");
         PlayerSettings.productName = preview!=null?"Last Stand "+preview:"Last Stand";
         PlayerSettings.companyName = "Last Stand";
-        PlayerSettings.bundleVersion = "0.13.0";
-        PlayerSettings.Android.bundleVersionCode = 130;
+        PlayerSettings.bundleVersion = "0.13.1";
+        PlayerSettings.Android.bundleVersionCode = 131;
         PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
@@ -104,8 +100,7 @@ public static class PrototypeBuild
         string folder=preview!=null?"../Builds/"+preview:"../Builds";
         Directory.CreateDirectory(folder);
         string packageName="LastStand-"+PlayerSettings.bundleVersion+(preview!=null?"-"+preview.ToLower():"")+".apk";
-        var options = new BuildPlayerOptions { scenes=new[]{path},locationPathName=Path.GetFullPath(Path.Combine(folder,packageName)),target=BuildTarget.Android,targetGroup=BuildTargetGroup.Android,
-            extraScriptingDefines=(preview=="Bogoroby" || preview=="Rasy")?new[]{Trial}:new string[0] };
+        var options = new BuildPlayerOptions { scenes=new[]{path},locationPathName=Path.GetFullPath(Path.Combine(folder,packageName)),target=BuildTarget.Android,targetGroup=BuildTargetGroup.Android };
         var report = BuildPipeline.BuildPlayer(options);
         if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());
     }

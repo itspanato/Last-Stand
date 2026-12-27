@@ -11,7 +11,7 @@ public sealed partial class BattleHud
     Chronicle Log => game.Chronicle;
     static readonly Color Poor=new Color32(248,186,170,255), Rich=new Color32(192,228,160,255), Plain=new Color32(238,220,186,255);
 
-    public static Rect LedgerKey => Skin.At(Mathf.Max(24,Skin.W*.06f)+346,368,250,52);
+    public static Rect LedgerKey => Skin.At(Mathf.Max(24,Skin.W*.06f)+346,258,250,52);
     void LedgerButton()
     {
         if(Skin.Key(LedgerKey,Skin.Sand,out var face,16)) { Ledger=true; older=0; noteUntil=0; return; }

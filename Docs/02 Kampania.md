@@ -1,5 +1,7 @@
 # Kampania fabularna
 
+> Ta kampania nie jest już w grze od wersji 0.13.1 i powstanie od zera. Kod i mapy są w Git pod znacznikiem `v0.13.0`.
+
 [[00 Projekt gry|Spis treści]] · [[03 Rasy i rozwój armii|Rozwój armii]]
 
 ## Przebieg kampanii

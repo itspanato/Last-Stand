@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Chwała na ekranie: licznik w menu, sklep z rasami, nagroda po meczu i wieści z kampanii.
+// Chwała na ekranie: licznik w menu, sklep z rasami i nagroda po meczu.
 public sealed partial class BattleHud
 {
     // Sklep otwiera się z menu albo z wyboru rasy przed meczem.
@@ -94,8 +94,6 @@ public sealed partial class BattleHud
             Skin.Text(ShopBuy(i),"Odblokowana",16,new Color32(62,128,34,255));
             return;
         }
-        Skin.Text(Skin.In(r,10,h-126,w-20,32),Kin.New(race) ? Campaign.Condition(race) : "Za darmo w kampanii: "+Campaign.Condition(race).ToLower(),11.5f,Soft,TextAnchor.LowerCenter,true);
-        if(!Glory.Sold(race)) { Skin.Text(ShopBuy(i),"Nagroda z kampanii",14.5f,Plum); return; }
         Skin.Bar(Skin.In(r,14,h-88,w-28,18),Vault.Amount/(float)price,Skin.Violet);
         Skin.Text(Skin.In(r,14,h-89,w-28,18),Sum(Mathf.Min(Vault.Amount,price))+" / "+Sum(price),12,Skin.White);
         bool can=Glory.CanBuy(Vault.save,race);
@@ -117,7 +115,6 @@ public sealed partial class BattleHud
         Skin.Text(Skin.In(r,118,18,246,36),"Odblokować rasę?",23,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(r,118,54,246,30),folk.name,19,new Color32(108,62,190,255),TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(r,24,112,332,24),$"Cena: {Sum(Glory.Price(race))} Chwały. Zostanie {Sum(Vault.Amount-Glory.Price(race))}.",16,Skin.Ink);
-        Skin.Text(Skin.In(r,24,138,332,22),"Chwała wróci, jeśli zdobędziesz tę rasę w kampanii.",13,Soft);
         if(Skin.Button(OfferKey(0),"Odblokuj",Skin.Green,20))
         {
             offer=null;
@@ -136,20 +133,5 @@ public sealed partial class BattleHud
         Skin.Text(Skin.In(r,54,0,112,42),"+"+res.Total,24,new Color32(108,62,190,255),TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(r,150,0,300,42),$"{res.place}. miejsce: {res.prize}"+(res.bonus>0?$"  ·  premia za wygraną: {res.bonus}":""),15,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(r,460,0,156,42),"Razem: "+Sum(Vault.Amount),15,Skin.Ink,TextAnchor.MiddleRight);
-    }
-
-    // Wieści z kampanii pokazują się po powrocie do menu.
-    public static Rect NewsKey => Skin.At(Skin.W/2-120,Skin.H/2+66,240,56);
-    void GloryNews()
-    {
-        Dim(.55f);
-        var n=Vault.news[0];
-        var r=Skin.At(W/2-190,H/2-140,380,280);
-        Skin.Sheet(r,20);
-        var folk=n.race.HasValue ? Folk.Of(n.race.Value) : null;
-        Skin.Icon(Skin.In(r,140,16,100,100),folk==null?"Chwala":folk.heroFace+"-0");
-        Skin.Text(Skin.In(r,16,120,348,34),folk==null?"Rozdział ukończony!":folk.name,25,Skin.Ink);
-        Skin.Text(Skin.In(r,24,154,332,46),folk==null?$"Zdobywasz {Sum(n.glory)} Chwały":n.glory>0?$"Masz tę rasę także z kampanii, więc wraca {Sum(n.glory)} Chwały":"Rasa zdobyta w kampanii działa też w Last\u00a0Stand",15.5f,Soft,TextAnchor.MiddleCenter,true);
-        if(Skin.Button(NewsKey,"Świetnie",Skin.Green,20)) Vault.news.RemoveAt(0);
     }
 }

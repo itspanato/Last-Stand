@@ -29,9 +29,8 @@ public sealed class BattleEar
     {
         if(!game) game=Object.FindFirstObjectByType<Prototype>();
         if(!game || game.Sim==null) return;
-        // Kampania ma własną rasę, reszta gry tę z ekranu wyboru.
-        bool tour=game.Tour!=null && (game.Tour.open && game.Tour.page!=Tour.Page.Races || !game.InMenu && game.Tour.mission!=null);
-        sound.Theme(tour ? game.Tour.race : game.Teaching ? Race.Humans : game.Race);
+        // Samouczek gra ludźmi, reszta gry rasą z ekranu wyboru.
+        sound.Theme(game.Teaching ? Race.Humans : game.Race);
         if(game.InMenu || game.Sim.economies==null && game.Sim.units.Count==0) { b=null; sound.Goal=0; return; }
         if(b!=game.Sim) { b=game.Sim; Remember(); sound.Goal=0; }
         Frame();
@@ -270,7 +269,7 @@ public sealed class BattleEar
     // Ile bitwy ma być w muzyce. Liczy się wojsko gracza, nie walki rywali na drugim końcu mapy.
     float Warmth()
     {
-        if(b.Ended || b.Choosing || game.Scene!=null) return 0;
+        if(b.Ended || b.Choosing) return 0;
         if(game.Paused || game.InPause) return Mathf.Min(sound.Goal,.25f);
         int fighting=0;
         foreach(var u in b.units) if(u.team==0 && u.attack>0) fighting++;

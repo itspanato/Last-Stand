@@ -59,7 +59,7 @@ public sealed class Economy
     }
 
     public int Income => IncomeAt(Market)-(demons ? 1 : 0)+extraIncome;
-    // Bonuses bought in the campaign. Last Stand always starts without them.
+    // Bonuses of an arena side. Last Stand always starts without them.
     int extraIncome;
     internal void Grant(int gold,int income,int barracks)
     {

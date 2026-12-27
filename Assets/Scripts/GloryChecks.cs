@@ -9,9 +9,14 @@ public static class GloryChecks
     {
         Matches();
         Days();
-        Shop();
-        Story();
-        Heroes();
+        // Zasady sklepu sprawdzamy na zamkniętych rasach, a na końcu wraca ustawienie gry.
+        bool open=Glory.EveryRace;
+        try
+        {
+            Glory.EveryRace=false; Shop(); Heroes();
+            Glory.EveryRace=true; Open();
+        }
+        finally { Glory.EveryRace=open; }
         Advert();
     }
     static void Matches()
@@ -23,7 +28,6 @@ public static class GloryChecks
         Need(Place(0,0,0,0)==2,"remis to drugie miejsce");
         Need(!Glory.Pays(new Battle(UnitStats.Defaults(),Opening.Army)) && !Glory.Pays(new Battle(UnitStats.Defaults())),"pojedynek i testy nie płacą");
         Need(!Glory.Pays(Lesson.Start(UnitStats.Defaults())),"samouczek nie płaci");
-        Need(!Glory.Pays(Campaign.Start(UnitStats.Defaults(),Race.Humans,new Campaign.Save(),Campaign.Missions[0],Level.Medium)),"misja nie płaci");
         Need(Glory.Places.Length==4,"nagroda dla każdego miejsca");
         for(int i=1;i<4;i++) Need(Glory.Places[i]>0 && Glory.Places[i]<Glory.Places[i-1],"wyższe miejsce płaci więcej");
         for(int place=1;place<=4;place++)
@@ -57,10 +61,17 @@ public static class GloryChecks
             s.glory=Glory.Price(race)-1;
             Need(!Glory.Buy(s,race) && s.glory==Glory.Price(race)-1,"za mało Chwały");
             s.glory=Glory.Price(race)+7;
-            if(!Glory.Sold(race)) { Need(!Glory.Buy(s,race) && !s.Has(race),"nagroda z kampanii nie jest na sprzedaż"); continue; }
             Need(Glory.Buy(s,race)==!free && s.Has(race) && s.glory==(free?Glory.Price(race)+7:7),"zakup "+race);
             s.glory=99999; Need(!Glory.Buy(s,race) && s.glory==99999,"drugi raz się nie kupi");
         }
+    }
+    static void Open()
+    {
+        var s=new Glory.Save { glory=99999 };
+        foreach(var race in Races.All) Need(Glory.Owns(s,race),"otwarta rasa "+race);
+        Need(s.gifts.Count==0 && s.bought.Count==0,"otwarcie ras nie zmienia zapisu");
+        var hero=Champions.All.Find(c=>!c.Free && !s.Has(c.race));
+        if(hero!=null) Need(Glory.BuyHero(s,hero) && !s.Has(hero.race),"bohater otwartej rasy");
     }
     static void Heroes()
     {
@@ -113,20 +124,5 @@ public static class GloryChecks
         Need(Ads.Open && !Ads.Claim(10+Ads.Seconds-.1f) && prizes==0,"nagroda dopiero po reklamie");
         Need(Ads.Claim(10+Ads.Seconds) && prizes==1 && !Ads.Open && !Ads.Claim(99) && prizes==1,"jedna nagroda za reklamę");
         Ads.Show(20,()=>prizes++); Ads.Cancel(); Need(!Ads.Open && !Ads.Claim(99) && prizes==1,"rezygnacja bez nagrody");
-    }
-    static void Story()
-    {
-        var s=new Glory.Save(); var book=new Campaign.Book();
-        Need(Glory.Sync(s,book).Count==0 && s.glory==0,"świeża kampania nic nie daje");
-        // Demony kupione wcześniej, potem zdobyte w kampanii: wraca cena z dnia zakupu.
-        s.bought.Add(new Glory.Bought { race=(int)Race.Demons,paid=1234 });
-        book.Of(Race.Demons).unlocked=true; book.Of(Race.Fungi).unlocked=true;
-        var news=Glory.Sync(s,book);
-        Need(news.Count==1 && news[0].race==Race.Demons && news[0].glory==1234 && s.glory==1234 && s.Has(Race.Demons),"zwrot za kupioną rasę");
-        book.Of(Race.Undead).unlocked=true; news=Glory.Sync(s,book);
-        Need(news.Count==1 && news[0].race==Race.Undead && news[0].glory==0 && s.glory==1234 && s.Has(Race.Undead),"rasa z kampanii za darmo");
-        book.Of(Race.Humans).wins=1; news=Glory.Sync(s,book);
-        Need(news.Count==1 && news[0].race==null && s.glory==1234+Glory.Chapter,"nagroda za rozdział");
-        book.Of(Race.Fungi).wins=2; Need(Glory.Sync(s,book).Count==0 && s.glory==1234+Glory.Chapter,"rozdział płaci raz");
     }
 }

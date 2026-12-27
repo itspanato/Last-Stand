@@ -5,7 +5,6 @@ public static partial class BattleChecks
     public static void Run()
     {
         CheckEconomy();
-        CampaignChecks.Run();
         LandChecks.Run();
         LessonChecks.Run();
         GloryChecks.Run();

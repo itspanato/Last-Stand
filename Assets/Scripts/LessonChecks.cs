@@ -41,7 +41,5 @@ public static class LessonChecks
         var still=Play(1,true);
         Need(still.hp[0]>0 || still.elapsed>300,"bezczynny gracz nie przegrywa od razu");
         Need(still.elapsed>=Battle.LessonHold || still.hp[1]>0,"zamek wroga czeka na koniec lekcji");
-        // Spokojny wróg istnieje tylko w samouczku.
-        Need(!Campaign.Field(Race.Humans,new Campaign.Save(),Campaign.Missions[0]).calm,"kampania ma zwykłych wrogów");
     }
 }

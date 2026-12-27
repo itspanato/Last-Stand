@@ -17,7 +17,7 @@ public sealed class Hero
     };
 
     int growHp=80, growDamage=9;
-    // Campaign upgrades: percent of health and damage, also for every next level.
+    // Bonus of an arena side: percent of health and damage, also for every next level.
     internal void Scale(int percent)
     {
         Stats.maxHp=Stats.maxHp*percent/100;

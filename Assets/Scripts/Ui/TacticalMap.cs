@@ -22,10 +22,11 @@ public sealed class TacticalMap
     }
     void Mark(float x,float z,float radius,Color32 color) { Dot(x,z,radius+1.6f,Ink); Dot(x,z,radius,color); }
 
-    void Paint(Battle b,Camera camera,Campaign.Mission mission)
+    void Paint(Battle b,Camera camera,string map)
     {
-        // Każda misja kampanii ma własne zdjęcie mapy.
-        var photo=mission!=null ? Tour.Picture("Minimapa-"+mission.id) : b.land!=Land.Crossroads ? Resources.Load<Texture2D>("Mapy/Minimapa-"+b.land) : GameArt.Load().Icon("Minimapa");
+        // map to nazwa mapy spoza Last Stand, dziś tylko samouczka.
+        if(map==null && b.land!=Land.Crossroads) map=b.land.ToString();
+        var photo=map!=null ? Resources.Load<Texture2D>("Mapy/Minimapa-"+map) : GameArt.Load().Icon("Minimapa");
         if(texture==null || source!=photo)
         {
             source=photo;
@@ -57,7 +58,6 @@ public sealed class TacticalMap
         if(b.beast!=null) { Mark(b.beast.x,b.beast.z,6,new Color32(255,199,64,255)); Dot(b.beast.x,b.beast.z,3,Ink); }
         // Cel superbroni miga.
         foreach(var d in b.dooms) if(Mathf.Repeat(Time.unscaledTime*2.5f,1)<.5f) Mark(b.HomeX(d.target),b.HomeZ(d.target),11,new Color32(255,70,40,255));
-        if(b.villain!=null && b.villain.hp>0) Mark(b.villain.x,b.villain.z,7,new Color32(255,70,40,255));
         if(b.four) foreach(var c in b.camps) Mark(c.TentX,c.TentZ,5,c.Contested?Hot:c.Owner<0?Light:(Color32)Skin.Side(c.Owner));
         if(b.land==Land.Mine) Mark(0,8.2f,5.5f,b.MineShut?Ink:b.MineOwner<0?Light:(Color32)Skin.Side(b.MineOwner));
         var look=camera.transform.forward;
@@ -73,13 +73,13 @@ public sealed class TacticalMap
         texture.Apply(false);
     }
 
-    public void Draw(Rect r,Battle b,Camera camera,System.Action<Vector2> jump,Campaign.Mission mission=null)
+    public void Draw(Rect r,Battle b,Camera camera,System.Action<Vector2> jump,string map=null)
     {
         if(Event.current.type==EventType.Repaint)
         {
             if(texture==null || Time.unscaledTime>=next)
             {
-                Paint(b,camera,mission);
+                Paint(b,camera,map);
                 next=Time.unscaledTime+.1f;
             }
             Skin.Fill(Skin.Grow(r,3),Skin.Ink,15);

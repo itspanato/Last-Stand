@@ -231,7 +231,6 @@ public partial class Battle
         ResetAuras();
         ResetPowers();
         ResetLand();
-        ResetVillain();
         for(int t=0;t<Sides;t++)
             for(int l=0;l<Lanes;l++) Spawn(t,false,l);
         if(economies!=null) StartCommanders();
@@ -497,7 +496,6 @@ public partial class Battle
             ResolveFronts();
             SendLevies();
         }
-        if(arena!=null) Haunt();
         if(economies!=null && ticks%30==0 && arena?.calm!=true)
             for(int t=1;t<Sides;t++)
             {
@@ -561,7 +559,7 @@ public partial class Battle
             bool urgent = defend && (Open ? Distance2(v,HomeX(u.team),HomeZ(u.team))<100 && Answers(Lanes,u.lane,Side(u.team,v)) : Intruder(u.team,v));
             if(four && !urgent && u.dest!=v.team && v.dest!=u.team &&
                 !(u.viaCenter || u.lane==1 && u.x*u.x+u.z*u.z<64) && !AtHome(v)) continue;
-            // Neighbouring roads fight their own battles. They mix only at the castles and around the villain.
+            // Neighbouring roads fight their own battles. They mix only at the castles.
             if(arena!=null && !urgent && v.lane!=u.lane && !u.beast && !v.beast && !AtHome(v)) continue;
             if (guarding && !urgent) continue;
             bool mage = u.kind==Hero.Kind && v.kind==3 && d<=s.range*s.range;

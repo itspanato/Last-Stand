@@ -56,7 +56,7 @@ public partial class Battle
         }
         if(arena!=null && arena.sides[team].champion)
         {
-            // A campaign talent: the hero stands ready at no cost.
+            // The arena can give a hero who stands ready at no cost.
             economies[team].Refund(heroes[team].Price);
             Summon(team,Lanes/2);
         }

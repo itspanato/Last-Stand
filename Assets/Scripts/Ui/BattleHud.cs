@@ -28,12 +28,6 @@ public interface IGame
     // Chwała i odblokowane rasy.
     Treasury Treasury { get; }
     Chronicle Chronicle { get; }
-    // Kampania.
-    Tour Tour { get; }
-    Scene.Player Scene { get; }
-    void OpenTour();
-    void CloseTour();
-    void Embark(int mission,bool scene);
     // Samouczek: propozycja przy pierwszej grze, trwająca lekcja i jej koniec.
     bool Welcome { get; }
     bool Teaching { get; }
@@ -93,7 +87,6 @@ public sealed partial class BattleHud
     public void Draw(IGame g)
     {
         Setup(g);
-        if(g.Scene!=null) { ScenePanel(); return; }
         if(b.Choosing) { if(Shop) ShopScreen(); else ChoosePerk(); return; }
         if(second)
         {
@@ -117,7 +110,7 @@ public sealed partial class BattleHud
         if(b.Open)
         {
             LaneCards();
-            if(b.selected==null) map.Draw(Skin.At(9,H-157,148,148),b,g.View,g.Jump,g.Teaching?Lesson.Ground:g.Tour.mission);
+            if(b.selected==null) map.Draw(Skin.At(9,H-157,148,148),b,g.View,g.Jump,g.Teaching?Lesson.Map:null);
             var r=Skin.At(163,H-53,44,44);
             if(b.selected==null)
             {
@@ -131,7 +124,7 @@ public sealed partial class BattleHud
         if(slide>0) Drawer(Mathf.SmoothStep(0,1,slide));
         UnitCard();
         Skin.Cover=default;
-        if(results) { if(g.Tour.mission!=null) TourResults(); else if(g.Teaching) LessonResults(); else Results(); }
+        if(results) { if(g.Teaching) LessonResults(); else Results(); }
         else if(b.Ended)
         {
             if(Skin.Button(Skin.At(W/2-80,64,160,46),"Wyniki",Skin.Gold)) results=true;
@@ -188,7 +181,6 @@ public sealed partial class BattleHud
             Skin.Icon(Skin.In(r,3,1,38,38),b.Owned(0)>0?"Oboz-0":"Oboz-4");
             Skin.Text(Skin.In(r,42,0,56,40),b.Owned(0)+" / 4",18,Skin.White);
         }
-        if(game.Tour.mission!=null) MissionChip();
         float side=b.Open?104:60;
         if(b.land!=Land.Crossroads) { LandChip(Skin.At(8,side,164,40)); side+=44; }
         if(b.portals[0]!=null) { PortalChip(Skin.At(8,side,164,40)); side+=44; }
@@ -328,7 +320,6 @@ public sealed partial class BattleHud
         if(Time.unscaledTime<noteUntil) { Toast(mid,note,noteColor); return; }
         var e=b.economies[0];
         if(b.Leader!=leader) { leader=b.Leader; leaderTime=b.elapsed; }
-        if(VillainBar()) return;
         if(b.elapsed-b.LevyTime<5) { Toast(mid,"Pospolite ruszenie! Dwie dodatkowe fale",Skin.Gold); return; }
         var gate=b.portals[0];
         if(gate!=null && gate.Breaking) { Toast(mid,$"Demon zrywa pęta! Wyjdzie za {Mathf.Max(1,gate.Wait)} s",Skin.Red); return; }
@@ -494,5 +485,17 @@ public sealed partial class BattleHud
         float w=Skin.Width(s,size)*Skin.U,i=size*1.25f*Skin.U,x=r.center.x-(w+i+2*Skin.U)/2;
         Skin.Icon(new Rect(x,r.center.y-i/2,i,i),"Zloto");
         Skin.Text(new Rect(x+i+2*Skin.U,r.y,w+2*Skin.U,r.height),s,size,enough?Skin.Ink:new Color32(168,52,36,255));
+    }
+
+    static readonly string[][] Roads2={ new[]{ "Górna","Dolna" }, new[]{ "Górna","Środkowa","Dolna" }, new[]{ "Górna","Druga","Trzecia","Dolna" } };
+    string LaneName(int l) => b.arena==null ? Fronts[b.OnScreen(0,l)] : Roads2[b.Lanes-2][l];
+    // Krótki komunikat na dole ekranu.
+    void Notice()
+    {
+        if(Time.unscaledTime>=noteUntil) return;
+        float w=Skin.Width(note,17)+36;
+        var p=Skin.At((W-w)/2,H-58,w,38);
+        Skin.Pill(p,18);
+        Skin.Text(p,note,17,Color.Lerp(noteColor,Color.white,.25f));
     }
 }

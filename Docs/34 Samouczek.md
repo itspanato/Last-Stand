@@ -5,7 +5,7 @@ Gałąź `feature/samouczek`, od `feature/mapy-last-stand` (0.9.1). Wersja 0.9.2
 ## Jak działa
 
 - Przy pierwszej grze menu proponuje krótką bitwę. Można ją pominąć, a potem włączyć przyciskiem Samouczek w menu.
-- Bitwa toczy się ludźmi przeciw ludziom na mapie pierwszej misji kampanii, na dwóch drogach.
+- Bitwa toczy się ludźmi przeciw ludziom na mapie `Mapy/Mapa-Samouczek`, na dwóch drogach.
 - Wróg wysyła tylko fale: niczego nie kupuje, nie rzuca czarów i nie ma bohatera.
 - Podpowiedź z ramką zatrzymuje bitwę i przyjmuje dotyk tylko w ramce. Między podpowiedziami gra się normalnie.
 - Złota i many zawsze starcza na to, o co prosi podpowiedź (`Battle.Lend`).

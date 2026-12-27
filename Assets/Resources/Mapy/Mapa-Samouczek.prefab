@@ -991,7 +991,7 @@ GameObject:
   - component: {fileID: 6326127384426039323}
   - component: {fileID: 6575156520977142172}
   m_Layer: 0
-  m_Name: Mapa-pola-1
+  m_Name: Mapa-Samouczek
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

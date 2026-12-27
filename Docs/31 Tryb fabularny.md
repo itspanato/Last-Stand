@@ -1,5 +1,7 @@
 # Tryb fabularny
 
+> Ta kampania nie jest już w grze od wersji 0.13.1 i powstanie od zera. Kod i mapy są w Git pod znacznikiem `v0.13.0`.
+
 **Grywalny szkielet · 25 grudnia 2026**
 
 Kampania działa obok Last Stand i niczego w nim nie zmienia. Historia, złoczyńca, nazwy misji i plansza świata są tymczasowe.

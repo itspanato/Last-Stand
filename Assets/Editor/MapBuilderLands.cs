@@ -28,9 +28,6 @@ public static partial class MapBuilder
         pictured=lands;
         try { LandPictures(); } finally { pictured=AllLands; }
     }
-    [MenuItem("Last Stand/Mapa/Zrób obrazki map Last Stand")]
-    public static void LandPictures() => Pictures(false,true);
-
     static void Roadwork(Pen p,float rough)
     {
         for(int t=0;t<4;t++)

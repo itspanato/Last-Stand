@@ -42,7 +42,7 @@ public sealed partial class Battlefield
 
     readonly GameArt art;
     readonly bool four;
-    // Własna mapa: misja kampanii albo nowa mapa Last Stand. Misja nie ma krain ras.
+    // Własna mapa: samouczek albo nowa mapa Last Stand. Samouczek nie ma krain ras.
     readonly MapLayout own;
     readonly bool mission;
     readonly Material soil;
@@ -140,36 +140,6 @@ public sealed partial class Battlefield
         }
     }
 
-    // ── Scenka ──────────────────────────────────────────────────────────
-    // Gdy ustawiona, zamiast wojsk na drodze stoją jej postaci.
-    public Scene.Player cast;
-    public const float StageX=-3.5f;
-    // Nazwa modelu dla ról, które zależą od ras w tej bitwie.
-    public static string Role(string model,Battle b) => model=="bohater" ? Folk.Of(b,0).heroFace : model=="wrog" ? Folk.Of(b,1).heroFace : model=="zwiadowca" ? Folk.Of(b,0).faces[1] : model=="zloczynca" ? "Prastary" : model;
-    public static float RoadZ(Battle b,float x)
-    {
-        var line=Roads.Line(b.arena.roads,b.arena.roads/2,b.arena.bends);
-        for(int i=2;i<line.Length;i+=2)
-            if(line[i]>=x) return Mathf.Lerp(line[i-1],line[i+1],Mathf.InverseLerp(line[i-2],line[i],x));
-        return 0;
-    }
-    void Act(Battle b)
-    {
-        for(int i=0;i<cast.x.Length;i++)
-        {
-            var a=cast.scene.actors[i];
-            var m=art[Role(a.model,b)];
-            float x=StageX+cast.x[i], z=RoadZ(b,x)+a.z, size=a.model=="zloczynca"?1.25f:1.05f;
-            bool talks=cast.Now!=null && cast.Now.actor==i && !cast.Now.leaves && cast.Letters<cast.Now.text.Length;
-            // Idący patrzy przed siebie, stojący trochę w stronę widza.
-            float yaw=-cast.Facing(i)*(cast.walking[i]?90:50);
-            int pose=cast.walking[i] && m.walk>0 ? (int)(Mathf.Repeat(clock*Scene.Walk/(Stride*size),1)*m.walk) : (int)Guard;
-            float nod=talks ? .035f*Mathf.Abs(Mathf.Sin(clock*9)) : 0;
-            stage.Draw(m,Matrix4x4.TRS(new Vector3(x,0,z),Quaternion.Euler(0,yaw,0)*Quaternion.Euler(-60*nod,0,0),new Vector3(size,size*(1+nod),size)),a.side,Mathf.Clamp(pose,0,Mathf.Max(0,m.frames-1)));
-            stage.Shadow(x,z,a.model=="zloczynca"?1.4f:.6f);
-        }
-    }
-
     static float Turn(Vector3 d) => Mathf.Atan2(-d.x,-d.z)*Mathf.Rad2Deg;
 
     // alpha: ile minęło od ostatniego kroku symulacji do następnego, od 0 do 1.
@@ -213,7 +183,7 @@ public sealed partial class Battlefield
         if(four) for(int i=0;i<4;i++) CampSite(b,i,right,up);
         Spores(b,view);
         Echoes(b,view);
-        if(cast!=null) Act(b); else Units(b,Mathf.Clamp01(alpha),right,up,cam,view);
+        Units(b,Mathf.Clamp01(alpha),right,up,cam,view);
         Shots(b,right,up);
         Storms(b,right,up,view);
         Dooms(b,right,up,view);

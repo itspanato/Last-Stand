@@ -127,7 +127,7 @@ public static class LandChecks
         Need(lost.dest==0 && lost.entry==0,"zabłąkany wróg");
         near.Step(Dt);
         Need(guard.targetId==lost.id,"wróg w zasięgu wzroku");
-        // The campaign with two roads.
+        // An arena with two roads.
         var arena=new Battle(opponent:Opening.Army,arena:new Arena { roads=2 }) { autoWaves=false };
         arena.Choose(0,Perk.Order);
         arena.ClearUnits();
@@ -135,7 +135,7 @@ public static class LandChecks
         var up=Man(0,0,arena.GateAtX(0,0),arena.GateAtZ(0,0)); var down=Man(0,1,arena.GateAtX(0,1),arena.GateAtZ(0,1));
         var raider=Man(1,0,arena.HomeX(0)+1,arena.HomeZ(0)+1.5f);
         arena.Step(Dt);
-        Need(up.state=="Obrona" && up.targetId==raider.id && down.state!="Obrona","kampania: broni tylko atakowana droga");
+        Need(up.state=="Obrona" && up.targetId==raider.id && down.state!="Obrona","dwie drogi: broni tylko atakowana droga");
     }
 
     static void Tide()
