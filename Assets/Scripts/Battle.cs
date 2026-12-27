@@ -125,7 +125,7 @@ public partial class Battle
     public int playerLosses;
     public bool autoWaves = true, immortal;
     public Fighter selected;
-    public int collision = 1;
+    public bool collision = true;
     public float interval = 6, elapsed;
     public int[] hp = new int[4];
     public List<Fighter> units = new List<Fighter>();
@@ -503,9 +503,7 @@ public partial class Battle
                 commanders[t].Decide(this);
             }
         PeakUnits=Math.Max(PeakUnits,units.Count);
-        if (collision == 1) Separate(0.18f);
-        if (collision == 2)
-            for (int pass = 0; pass < 4; pass++) Separate(1f);
+        if (collision) Separate(0.18f);
     }
 
     static float BaseX(int attacker) { return attacker == 0 ? 14f : -14f; }

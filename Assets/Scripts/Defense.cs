@@ -16,7 +16,7 @@ public partial class Battle
     }
     // Strong attack is paid for with weaker buildings.
     public const int DemonCastle = 2200, DemonBarracks = 1000;
-    // The free sandbox keeps its original single base.
+    // A battle without economies keeps its original single base.
     public int CastleMax(int t) => economies==null ? 1200 : Base(t,CastleBase)*(10+economies[t].Walls)/10;
     public int BarracksMax(int t) => economies==null ? 600 : Base(t,BarracksBase)*(10+economies[t].Walls)/10;
 

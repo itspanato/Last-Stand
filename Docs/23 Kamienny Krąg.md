@@ -72,7 +72,7 @@ Liczbę i ceny ulepszeń każdej rasy opisuje jedna tabela w `RaceTree.cs`. Pane
 
 ## Rywale
 
-Na mapie czterech stron gra każda rasa, a czwarte miejsce bierze co mecz inna. W pojedynku rywale trzech ras zmieniają się po kolei. Swobodne testy zostały przy ludziach.
+Na mapie czterech stron gra każda rasa, a czwarte miejsce bierze co mecz inna. W pojedynku rywale trzech ras zmieniają się po kolei.
 
 ## Inspiracja
 

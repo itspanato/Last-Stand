@@ -31,11 +31,12 @@ public sealed class BattleEar
         if(!game || game.Sim==null) return;
         // Samouczek gra ludźmi, reszta gry rasą z ekranu wyboru.
         sound.Theme(game.Teaching ? Race.Humans : game.Race);
-        if(game.InMenu || game.Sim.economies==null && game.Sim.units.Count==0) { b=null; sound.Goal=0; return; }
+        if(game.InMenu) { b=null; sound.Goal=0; return; }
         if(b!=game.Sim) { b=game.Sim; Remember(); sound.Goal=0; }
         Frame();
         Blows();
-        if(b.economies!=null) { Events(); Mine(); }
+        Events();
+        Mine();
         End();
         sound.Goal=Warmth();
     }
@@ -119,7 +120,7 @@ public sealed class BattleEar
             else if(i.radius!=Battle.WardRadius && i.team<4 && b.races[i.team]==Race.Stones) At("traf-kamienie",i.x,i.z,.6f,1,.15f,.08f,0,true);
             return;
         }
-        if(b.economies!=null && Wall(i.x,i.z)) { At("mur",i.x,i.z,.75f,2,.16f,.08f,0,true); return; }
+        if(Wall(i.x,i.z)) { At("mur",i.x,i.z,.75f,2,.16f,.08f,0,true); return; }
         // Prastary ma stronę spoza listy ras.
         string magic="traf-"+Of(i.team<4 ? b.races[i.team] : Race.Humans);
         string name=i.kind switch { 0=>"miecz", 1=>"strzala", 2=>"ciezki", 3=>magic, 4=>"pazury", _=>"ciezki" };
@@ -246,7 +247,6 @@ public sealed class BattleEar
     }
     int Wealth()
     {
-        if(b.economies==null) return 0;
         var e=b.economies[0];
         int n=e.Market;
         foreach(var q in e.tree.techs) n+=e.Tech(q.item);
@@ -274,7 +274,6 @@ public sealed class BattleEar
         int fighting=0;
         foreach(var u in b.units) if(u.team==0 && u.attack>0) fighting++;
         float heat=Mathf.Clamp01(fighting/18f)*.8f;
-        if(b.economies==null) return heat;
         if(b.elapsed>b.WeaponFrom*.8f) heat=Mathf.Max(heat,.45f);
         if(b.elapsed-alarmAt<3) heat=Mathf.Max(heat,.8f);
         if(aimed>0 || b.hp[0]*3<b.CastleMax(0)) heat=1;

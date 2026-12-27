@@ -74,7 +74,7 @@ Budynki grzybów nie są domami, tylko organizmami. Mają 80% zdrowia ludzkich m
 
 ## Rywale
 
-Na mapie czterech stron zawsze grają dwie strony każdej rasy. Rywal tej samej rasy co gracz w każdym meczu jest gdzie indziej. W pojedynku rywal raz ma inną rasę, a raz tę samą. Swobodne testy zostały przy ludziach.
+Na mapie czterech stron zawsze grają dwie strony każdej rasy. Rywal tej samej rasy co gracz w każdym meczu jest gdzie indziej. W pojedynku rywal raz ma inną rasę, a raz tę samą.
 
 ## Pomiary
 

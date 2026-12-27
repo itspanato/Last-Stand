@@ -12,7 +12,7 @@ Jeden mecz to jedna linia w pliku `wyniki.jsonl` w folderze danych gry:
 - cztery strony: człowiek czy komputer, rasa, oba perki, bohater, miejsce, zdrowie zamku, chwila upadku, pokonani, obozy, zarobione złoto i pomoc na start,
 - czy mecz jest skończony. Wyjście i „Od nowa” zapisują mecz jako przerwany. Nagłe zamknięcie gry w trakcie meczu nic nie zapisuje.
 
-Pojedynki, swobodne testy, samouczek i kampania się nie liczą. W zapisie nie ma nic o osobie ani o telefonie. **Gra niczego nie wysyła.** Zostaje ostatnich 1000 meczów.
+Pojedynki, samouczek i kampania się nie liczą. W zapisie nie ma nic o osobie ani o telefonie. **Gra niczego nie wysyła.** Zostaje ostatnich 1000 meczów.
 
 ## Jak się liczy
 
