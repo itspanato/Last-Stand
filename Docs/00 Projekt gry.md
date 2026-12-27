@@ -43,7 +43,8 @@ Gra ma dwa niezależne tryby. W kampanii gracz rozwija ulubione rasy przez wiele
 | [[51 Bezcieleśni]] | Dziesiąta rasa: dusze, koszmary, Prastary i perki |
 | [[52 Balans dwunastu ras]] | Wyniki na siedmiu mapach i miejsca z liczbami |
 | [[53 Wersja 0.13.0]] | Co łączy, jakie są paczki |
-| [[58 Wersja 0.14.0]] | Wersja główna: drabina, Śnieżyca, klasyczne Rozdroże i prostsze menu |
+| [[61 Wersja 0.14.1]] | Wersja główna: system tłumaczeń i łatwiejsze Rozdarcie na drabinie |
+| [[58 Wersja 0.14.0]] | Poprzednia wersja główna: drabina, Śnieżyca, klasyczne Rozdroże i prostsze menu |
 | [[60 Tłumaczenie gry]] | Języki: jak tłumaczyć po kawałku, polecenia i zapis |
 | [[54 Wersja 0.13.1]] | Poprzednia wersja główna: bez pierwszej kampanii, wszystkie rasy otwarte |
 | [[39 Przed premierą]] | Lista rzeczy do zrobienia przed publikacją w Google Play |
