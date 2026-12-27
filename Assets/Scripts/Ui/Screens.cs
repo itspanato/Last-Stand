@@ -34,10 +34,16 @@ public sealed partial class BattleHud
         if(g.Teaching) return;
         LedgerButton();
         if(Ledger) return;
-        Skin.Bold(Skin.At(x,282,330,24),"wersja "+Application.version,13,Skin.Sand,TextAnchor.MiddleLeft);
+        // Styl rywala w pojedynku losuje gra.
+        if(Skin.Key(DuelKey,Skin.Sand,out face,16)) { g.Play((Opening)Random.Range(0,3),false); return; }
+        Skin.Icon(Skin.In(face,16,3,46,46),"Wrecz");
+        Skin.Text(Skin.In(face,78,3,240,28),"Pojedynek",20,Skin.Ink);
+        Skin.Text(Skin.In(face,78,29,240,18),"1 na 1, jedna droga",13,Skin.Ink);
+        Skin.Bold(Skin.At(x,346,330,24),"wersja "+Application.version,13,Skin.Sand,TextAnchor.MiddleLeft);
         SoundPanel(true);
     }
 
+    public static Rect DuelKey => Skin.At(Mathf.Max(24,Skin.W*.06f),284,330,58);
     public static Rect LevelTab(int i) => Skin.At(Mathf.Max(24,Skin.W*.06f)+(i==0?76:182),148,i==0?102:148,42);
     public static Rect RaceTab(int i) => Skin.At((Skin.W-836)/2+154+i*(560f/Races.Count),5,560f/Races.Count-3,46);
     void ChoosePerk(bool again=false)

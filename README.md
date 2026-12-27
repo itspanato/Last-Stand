@@ -6,7 +6,7 @@ Otwórz [spis treści](Docs/00%20Projekt%20gry.md) lub cały [folder Docs](Docs/
 
 ## Uruchomienie prototypu
 
-Prototyp offline na Androida ARM64. W Unity 6000.3.30f1 otwórz Assets/Prototype.unity i wybierz Play. Plansza powstaje po uruchomieniu sceny. W menu wybierz Graj.
+Prototyp offline na Androida ARM64. W Unity 6000.3.30f1 otwórz Assets/Prototype.unity i wybierz Play. Plansza powstaje po uruchomieniu sceny. W menu wybierz Graj albo Pojedynek.
 
 ## Last Stand
 
@@ -30,7 +30,11 @@ W Last Stand wybierz linię i dotknij Bohater → Przywołaj za 120. Przycisk Po
 
 ## Podgląd AI
 
-Naciśnij AI na górnym pasku i wybierz kolor rywala. Zobaczysz jego budżet, cel, powód decyzji i ostatni zakup. Przycisk działa też na pauzie. [Decyzje przeciwników](Docs/12%20Decyzje%20rywali%200.0.6.md).
+Naciśnij AI na górnym pasku i wybierz kolor rywala. Zobaczysz jego budżet, cel, powód decyzji i ostatni zakup. Przycisk działa też w pojedynku i na pauzie. [Decyzje przeciwników](Docs/12%20Decyzje%20rywali%200.0.6.md).
+
+## Pojedynek
+
+Walczysz z jednym rywalem na jednej drodze. Jego styl losuje gra. Zaczynasz od wyboru perku.
 
 ## Obrona
 

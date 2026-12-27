@@ -16,7 +16,7 @@ Oba poziomy mają te same ceny, dochód, armię, perki i zaklęcia. Średni rywa
 
 ## Wybór
 
-Przełącznik „Rywale” jest w menu głównym nad przyciskiem Graj. Działa w bitwie czterech stron, a gra go zapamiętuje. Nowy gracz zaczyna od średniego. Poziom widać w menu pauzy i w wynikach.
+Przełącznik „Rywale” jest w menu głównym nad przyciskiem Graj. Działa w bitwie czterech stron i w pojedynku, a gra go zapamiętuje. Nowy gracz zaczyna od średniego. Poziom widać w menu pauzy i w wynikach.
 
 ## Pomiary
 

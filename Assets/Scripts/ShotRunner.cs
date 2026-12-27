@@ -478,13 +478,10 @@ public sealed class ShotRunner : MonoBehaviour
         Expect("Graj na średnim",!(bool)Get(g,"menu") && g.Sim.Choosing && g.Sim.four && g.Sim.level==Level.Medium);
         g.Leave(); yield return null;
         yield return Click(BattleHud.LevelTab(1));
-        // Pod przyciskiem Graj nie ma już stylów rywala ani swobodnych testów.
-        for(int i=0;i<3;i++) yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f)+i*111,308,108,78));
         yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f),396,160,46));
-        Expect("menu bez pojedynku i swobodnych testów",(bool)Get(g,"menu") && !g.Hud.Lands);
-        yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f),198,330,78));
-        yield return Click(BattleHud.LandCard(0));
-        Expect("Graj na zaawansowanym",!(bool)Get(g,"menu") && g.Sim.Choosing && g.Sim.four && g.Sim.level==Level.Advanced);
+        Expect("menu bez swobodnych testów",(bool)Get(g,"menu") && !g.Hud.Lands);
+        yield return Click(BattleHud.DuelKey);
+        Expect("pojedynek na zaawansowanym",!(bool)Get(g,"menu") && g.Sim.Choosing && !g.Sim.four && g.Sim.opponent.HasValue && g.Sim.level==Level.Advanced);
         g.Pick(Race.Stones); Expect("poziom zostaje po zmianie rasy",g.Sim.level==Level.Advanced);
         g.Restart(); Expect("poziom zostaje po restarcie",g.Sim.level==Level.Advanced);
         g.Play(null,true);
