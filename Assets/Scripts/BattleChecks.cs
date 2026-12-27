@@ -75,9 +75,10 @@ public static partial class BattleChecks
     }
 
     // An empty four-sided board with the clock moved forward and every side alive.
-    static Battle Board(int seconds,params Race[] races)
+    static Battle Board(int seconds,params Race[] races) => Board(Land.Crossroads,seconds,races);
+    static Battle Board(Land land,int seconds,params Race[] races)
     {
-        var b=new Battle(four:true,races:races) { autoWaves=false };
+        var b=new Battle(four:true,races:races,land:land) { autoWaves=false };
         b.Choose(0,Races.Pick(races[0],Perk.Order));
         for(int i=0;i<seconds;i++) { b.ClearUnits(); for(int t=0;t<4;t++) b.hp[t]=b.CastleMax(t); b.Step(1); }
         for(int t=0;t<4;t++) b.hp[t]=b.CastleMax(t);
@@ -171,7 +172,7 @@ public static partial class BattleChecks
     {
         Battle Awake()
         {
-            var m=Board(Battle.BeastStart-2,Race.Humans,Race.Fungi,Race.Stones,Race.Demons);
+            var m=Board(Land.Desert,Battle.BeastStart-2,Race.Humans,Race.Fungi,Race.Stones,Race.Demons);
             Require(m,m.beast==null && m.BeastWait>0,"Potwór wstał za wcześnie");
             for(int i=0;i<30*5 && m.beast==null;i++) m.Step(Dt);
             Require(m,m.beast!=null && m.beast.team==Battle.Wild && m.units.Contains(m.beast),"Przebudzenie potwora");
@@ -204,6 +205,13 @@ public static partial class BattleChecks
         duel.Choose(0,Perk.Order);
         for(int i=0;i<Battle.BeastStart+5 && !duel.Ended;i++) { duel.ClearUnits(); duel.Step(1); }
         Require(duel,duel.beast==null,"Potwór w pojedynku");
+        // Rozdroże to klasyczna mapa, a na każdej innej potwór się budzi.
+        foreach(Land land in System.Enum.GetValues(typeof(Land)))
+        {
+            var m=Board(land,Battle.BeastStart+5,Race.Humans,Race.Fungi,Race.Stones,Race.Demons);
+            bool woke=m.BeastTime>0;
+            Require(m,m.Haunted==(land!=Land.Crossroads) && woke==m.Haunted && (woke || m.beast==null && m.BeastWait==0),"Potwór na mapie "+land);
+        }
     }
 
     static void CheckSecondPerk()
@@ -522,9 +530,9 @@ public static partial class BattleChecks
         return f;
     }
     static void Toll(Battle b) { int n=b.bells[0].Tolls; for(int i=0;i<900 && b.bells[0].Tolls==n;i++) { b.Step(Dt); b.units.RemoveAll(u=>u.team!=0); } }
-    static Battle Workshop(Perk perk,int seconds=0)
+    static Battle Workshop(Perk perk,int seconds=0,Land land=Land.Crossroads)
     {
-        var b=new Battle(four:true,races:new[]{Race.Makers,Race.Humans,Race.Fungi,Race.Humans}) { autoWaves=false, immortal=true };
+        var b=new Battle(four:true,races:new[]{Race.Makers,Race.Humans,Race.Fungi,Race.Humans},land:land) { autoWaves=false, immortal=true };
         Require(b,b.Choose(0,perk),"Wybór perku Bogorobów");
         for(int i=0;i<seconds;i++) { b.ClearUnits(); b.Step(1); }
         b.ClearUnits();
@@ -646,12 +654,20 @@ public static partial class BattleChecks
         b.forges[0].shops[0].parts.Clear();
         b.HitGate(0,b.Slot(1,2),99);
         Require(b,b.gateHp[b.Slot(1,2)]==0 && b.forges[0].shops[0].Count==1,"Zburzone koszary dają część");
-        // Skradziona boskość po Prastarym.
-        b=Workshop(Perk.Stolen);
+        // Skradziona boskość po Prastarym, a na Rozdrożu po bohaterze wroga.
+        b=Workshop(Perk.Stolen,0,Land.Desert);
         idol=Idol(b,Part.Arms);
         var beast=Put(b,1,idol.x+2,idol.z,0); beast.team=Battle.Wild; beast.beast=true; beast.attacker=0;
         b.Step(Dt);
         Require(b,b.forges[0].Relic && idol.relic,"Macka Prastarego");
+        foreach(var land in new[]{ Land.Crossroads,Land.Desert })
+        {
+            b=Workshop(Perk.Stolen,0,land);
+            idol=Idol(b,Part.Arms);
+            var champion=Put(b,1,idol.x+2,idol.z,0); champion.kind=Hero.Kind; champion.attacker=0;
+            b.Step(Dt);
+            Require(b,b.forges[0].Relic==(land==Land.Crossroads),"Macka bohatera na mapie "+land);
+        }
         // Matka Nit przenosi część do warsztatu.
         b=Workshop(Perk.Stolen);
         for(int i=0;i<200;i++) b.economies[0].PayIncome();

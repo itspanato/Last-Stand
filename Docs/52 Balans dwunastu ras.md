@@ -25,6 +25,25 @@ Lekki niebalans zostaje celowo. Pomoc dostaje dopiero rasa, która na jakiejś m
 
 Połowa meczów trwa krócej niż 14–16 minut, a na Rozdarciu 9 minut.
 
+## Rozdroże bez Prastarego
+
+Tabela powyżej jest sprzed usunięcia Prastarego z Rozdroża (27.12.2026). Porównanie 480 meczów przed i po, te same ziarna 7 i 8: mediana meczu została przy około 14,4 min, a żadna rasa nie zmieniła wyniku o więcej niż 6 punktów, przy niepewności ±3–4 punktów w każdym pomiarze.
+
+| Rasa | Przed | Po |
+|---|---|---|
+| Ludzie | 15% | 18% |
+| Grzyby | 24% | 23% |
+| Kamienny Krąg | 22% | 17% |
+| Demony | 19% | 20% |
+| Nieumarli | 36% | 38% |
+| Bogoroby | 28% | 29% |
+| Rój | 29% | 31% |
+| Sieć | 30% | 28% |
+| Łowcy Głów | 25% | 21% |
+| Bezcieleśni | 21% | 23% |
+| Paladyni Świtu | 24% | 30% |
+| Księżycowe Elfy | 26% | 24% |
+
 ## Gdzie są liczby
 
 - `Kin.cs`, `strength`: zdrowie i atak zwykłych żołnierzy sześciu nowych ras w procentach (Rój 102, Sieć 87, Łowcy 85, Bezcieleśni 92, Paladyni 116, Elfy 110). Bohaterowie są poza tym.

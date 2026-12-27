@@ -6,7 +6,7 @@ public sealed partial class BattleHud
     public bool Lands;
     static readonly string[] LandNames={ "Rozdroże","Zalane bagna","Przełęcz lawin","Stara kopalnia","Pustynia","Wulkan","Rozdarcie" };
     static readonly string[] LandRules={
-        "Klasyczna mapa: drogi, obozy i Prastary w środku.",
+        "Klasyczna mapa: drogi i obozy, bez dodatków.",
         "Przypływ na zmianę zalewa boczne drogi i środek. Lotnicy lecą dalej.",
         "Co 45 s lawina rani wojsko przy obozach. Właściciel obozu jest bezpieczny.",
         "W środku stoi kopalnia złota. Zarabia dla tego, kto ma tam najwięcej wojska.",

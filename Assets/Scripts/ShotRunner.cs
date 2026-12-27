@@ -158,10 +158,20 @@ public sealed class ShotRunner : MonoBehaviour
             g.Speed=1;
             Debug.Log($"DEMONY wyszło {m.portals[0].Summoned}, uciekło {m.portals[0].Escaped}, poziom {seen}");
         }
+        if(Want("rozdroze"))
+        {
+            // Klasyczna mapa: opis w wyborze mapy, środek po trzeciej minucie i panel obozów bez Prastarego.
+            g.Leave(); yield return null; yield return null; g.Hud.Lands=true; yield return Shot("r1-wybor-mapy",30); g.Hud.Lands=false;
+            New(null,true); var c=g.Sim; c.Choose(0,Races.Pick(race,Perk.Order)); Advance(c,Battle.BeastStart-3,new Commander(0,Opening.Army));
+            g.Paused=true; g.Jump(Vector2.zero); yield return Shot("r2-srodek-przed",50);
+            Advance(c,6,null); yield return Shot("r3-srodek-po",30);
+            Expect("Rozdroże bez Prastarego",!c.Haunted && c.beast==null && c.BeastWait==0);
+            g.Hud.OpenCamps(); yield return Shot("r4-obozy",30); g.Hud.Close(); g.Paused=false;
+        }
         if(Want("moce"))
         {
             // Pięć mechanik wersji 0.6.0: zaklęcie zamku, potwór, drugi perk, superbroń i rozkazy bohatera.
-            New(null,true); var m=g.Sim; m.Choose(0,Races.Pick(race,Perk.Halberds)); var lead=new Commander(0,Opening.Army);
+            g.Play(null,true,Land.Desert); g.Pick(race); var m=g.Sim; m.Choose(0,Races.Pick(race,Perk.Halberds)); var lead=new Commander(0,Opening.Army);
             g.Paused=false; g.Base();
             Advance(m,95,lead);
             for(int i=0;i<16;i++) Foe(m,1+i%3,Battle.X(0)+Battle.DX(0,i%3)*(4+i%5)+Battle.DZ(0,i%3)*(i%4-1.5f),Battle.Z(0)+Battle.DZ(0,i%3)*(4+i%5)-Battle.DX(0,i%3)*(i%4-1.5f));
@@ -595,6 +605,7 @@ public sealed class ShotRunner : MonoBehaviour
         g.Resume(); b.Step(12); for(int i=0;i<30 && !b.units.Any(u=>u.team==0);i++) b.Step(1); b.selected=b.units.First(u=>u.team==0); b.lane=2; g.Paused=true; yield return null;
         yield return Click(Skin.At(230,Skin.H-60,40,40)); Expect("karta zasłania",b.lane==2 && b.selected!=null);
         yield return Click(Skin.At(6+286-54,Skin.H-254+8,46,44)); Expect("zamknięcie karty",b.selected==null);
+        yield return Trophy(g);
     }
 
     static Glory.Save Rich()
@@ -944,6 +955,22 @@ public sealed class ShotRunner : MonoBehaviour
         }
     }
 
+    // Nagroda za Prastarego. Na Rozdrożu go nie ma, więc ten test gra na pustyni.
+    IEnumerator Trophy(Prototype g)
+    {
+        g.Play(null,true,Land.Desert); g.Pick(Race.Humans); var b=g.Sim; b.Choose(0,Perk.Order); g.Paused=true; g.Hud.Close();
+        void Safe() { for(int t=0;t<4;t++) b.hp[t]=b.CastleMax(t); }
+        for(int i=0;i<30;i++) yield return null;
+        foreach(bool monster in new[]{ false,true })
+        {
+            for(int i=0;i<700 && (b.beast==null || b.beast.hp<=0);i++) { Safe(); b.units.RemoveAll(u=>u!=b.beast); b.Step(1); }
+            b.beast.attacker=0; b.beast.incoming=99999; b.Step(.04f); int gold=b.economies[0].Gold;
+            Expect("nagroda czeka",b.PrizeTeam==0);
+            yield return Click(Skin.At(Skin.W/2-160+(monster?162:10),108+31,148,58));
+            Expect(monster?"nagroda: potwór":"nagroda: złoto",b.PrizeTeam<0 && (monster ? b.units.Any(u=>u.beast && u.team==0) : b.economies[0].Gold>=gold+Battle.PrizeGold));
+        }
+    }
+
     // Nowe klawisze i ekrany wersji 0.6.0.
     IEnumerator Powers(Prototype g,Battle b,float dx,System.Func<string> page)
     {
@@ -960,14 +987,7 @@ public sealed class ShotRunner : MonoBehaviour
         g.Hud.Show(4); for(int i=0;i<30;i++) yield return null;
         yield return Click(Skin.At(dx+10,4+158,352,58)); Expect("zaklęcie z obrony",b.wards[0]==cast+2); g.Hud.Close(); for(int i=0;i<30;i++) yield return null;
 
-        foreach(bool monster in new[]{ false,true })
-        {
-            for(int i=0;i<700 && (b.beast==null || b.beast.hp<=0);i++) { Safe(); b.units.RemoveAll(u=>u!=b.beast); b.Step(1); }
-            b.beast.attacker=0; b.beast.incoming=99999; b.Step(.04f); int gold=b.economies[0].Gold;
-            Expect("nagroda czeka",b.PrizeTeam==0);
-            yield return Click(Skin.At(Skin.W/2-160+(monster?162:10),108+31,148,58));
-            Expect(monster?"nagroda: potwór":"nagroda: złoto",b.PrizeTeam<0 && (monster ? b.units.Any(u=>u.beast && u.team==0) : b.economies[0].Gold>=gold+Battle.PrizeGold));
-        }
+        Expect("Rozdroże bez potwora",!b.Haunted && b.beast==null && b.BeastWait==0);
         Wait(()=>b.CanChooseSecond(0));
         float side=b.portals[0]!=null || b.bells[0]!=null?148:b.forges[0]!=null || Kin.New(g.Race) && g.Race<=Race.Bodiless?151:104; g.Paused=false; b.ClearUnits();
         yield return Click(Skin.At(8,side,164,50)); Expect("drugi perk zatrzymuje bitwę",(bool)Get(g.Hud,"second") && g.Paused);
