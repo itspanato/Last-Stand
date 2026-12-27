@@ -28,8 +28,8 @@ public sealed partial class BattleHud
     void LandScreen()
     {
         Dim(.55f);
-        Skin.Bold(Skin.At(W/2-200,8,400,48),Climbing?$"Stopień {Rung}: wybierz mapę":"Wybierz mapę",27,Skin.Gold);
-        if(Skin.Button(LandBack,Climbing?"Wróć":"Menu",Skin.Sand)) { Lands=false; return; }
+        Skin.Bold(Skin.At(W/2-200,8,400,48),"Wybierz mapę",27,Skin.Gold);
+        if(Skin.Button(LandBack,"Menu",Skin.Sand)) { Lands=false; return; }
         for(int i=0;i<LandNames.Length;i++)
         {
             var r=LandCard(i);
@@ -38,14 +38,11 @@ public sealed partial class BattleHud
             float w=r.width/Skin.U, tall=r.height/Skin.U-100;
             Skin.Sheet(r);
             if((int)game.Land==i) Skin.Frame(r,Skin.Gold,4,16);
-            var frame=Skin.In(r,9,9,w-18,tall);
-            if(!views[i]) views[i]=Resources.Load<Texture2D>("Mapy/Podglad-"+(Land)i);
-            if(views[i] && Event.current.type==EventType.Repaint) GUI.DrawTexture(frame,views[i],ScaleMode.ScaleAndCrop,false,0,Color.white,0,10*Skin.U);
-            Skin.Frame(frame,Skin.Ink,2,10);
+            Skin.Frame(View(Skin.In(r,9,9,w-18,tall),(Land)i),Skin.Ink,2,10);
             Skin.Text(Skin.In(r,10,tall+10,w-20,26),LandNames[i],19,Skin.Ink,TextAnchor.MiddleCenter,true);
             Skin.Text(Skin.In(r,10,tall+36,w-20,60),LandRules[i],13.5f,Soft,TextAnchor.UpperCenter,true);
             if(!hit) continue;
-            game.Play(null,true,(Land)i,Climbing?Rung:0);
+            game.Play(null,true,(Land)i);
             return;
         }
     }

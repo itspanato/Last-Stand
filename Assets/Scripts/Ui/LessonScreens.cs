@@ -133,7 +133,7 @@ public sealed partial class BattleHud
                 if(button && Skin.Button(LessonNext,"Dalej",Skin.Green,19)) next=true;
             }
         }
-        if(step<steps.Length && (page==Page.None || Locked)) { if(Skin.Button(LessonSkip,"Pomiń samouczek",Skin.Sand,14)) { game.Graduate(false); return; } }
+        if(step<steps.Length && (page==Page.None || Locked)) { if(Skin.Button(LessonSkip,"Pomiń samouczek",Skin.Sand,14)) { game.Leave(); return; } }
         // Między klatkami blokada zostaje, bo mapa pyta o nią w Update.
         Lock();
     }
@@ -191,7 +191,7 @@ public sealed partial class BattleHud
         Skin.Icon(Skin.In(r,170,8,80,72),won?"Korona":"Czaszka");
         Skin.Text(Skin.In(r,14,82,392,38),won?"Wygrana! Umiesz już grać":"Tym razem się nie udało",27,won?new Color32(196,112,16,255):Skin.Red);
         Skin.Text(Skin.In(r,24,124,372,92),won?"W pełnej bitwie walczą cztery strony naraz. Wybierz rasę, zdobywaj obozy po drodze i zburz trzy zamki.":"Spróbuj jeszcze raz. Podpowiedzi zaczną się od początku.",16.5f,Soft,TextAnchor.MiddleCenter,true);
-        if(Skin.Button(LessonEnd(0),won?"Zagraj pełną bitwę":"Jeszcze raz",Skin.Green,19)) { if(won) game.Graduate(true); else game.Restart(); return; }
-        if(Skin.Button(LessonEnd(1),"Menu",Skin.Sand,19)) game.Graduate(false);
+        if(Skin.Button(LessonEnd(0),won?"Zagraj pełną bitwę":"Jeszcze raz",Skin.Green,19)) { if(won) game.Leave(true); else game.Restart(); return; }
+        if(Skin.Button(LessonEnd(1),"Menu",Skin.Sand,19)) game.Leave();
     }
 }

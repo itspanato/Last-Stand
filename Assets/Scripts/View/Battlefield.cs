@@ -73,9 +73,9 @@ public sealed partial class Battlefield
     int stamp;
 
     public void ShowMap(bool active) => shown=active;
-    // Proporzec gracza za drabinę trudności: 0 brak, 1 brąz, 2 srebro, 3 złoto.
+    // Proporzec gracza za drabinę trudności: 0 brak, 1 brąz, 2 srebro, 3 złoto, 4 królewski fiolet ze złotym pasem.
     public int Pennant;
-    static readonly Color32[] Metals={ default,new Color32(206,124,62,255),new Color32(206,218,232,255),new Color32(255,205,72,255) };
+    static readonly Color32[] Metals={ default,new Color32(206,124,62,255),new Color32(206,218,232,255),new Color32(255,205,72,255),new Color32(146,92,232,255) };
     public void Release()
     {
         lands.Release();
@@ -291,7 +291,7 @@ public sealed partial class Battlefield
         overlay.Face(foot+up*1.85f,right*.13f,up*1.9f,Ink);
         overlay.Face(foot+up*1.85f,right*.06f,up*1.84f,new Color32(150,96,58,255));
         overlay.Face(top,right*.2f,up*.2f,Ink);
-        overlay.Face(top,right*.13f,up*.13f,Metals[Pennant]);
+        overlay.Face(top,right*.13f,up*.13f,Metals[Mathf.Min(Pennant,3)]);
         var cloth=Metals[Pennant];
         var shade=Color32.Lerp(cloth,Ink,.28f);
         const int parts=6;
@@ -305,6 +305,7 @@ public sealed partial class Battlefield
                 var color=layer==0 ? Ink : Mathf.Sin(clock*4.2f-i*.95f)>0 ? cloth : shade;
                 overlay.Quad(At(i,-a),At(i,0),At(i+1,0)-out_*(notch-edge),At(i+1,-a)+out_*edge,color);
                 overlay.Quad(At(i,0),At(i,a),At(i+1,a)+out_*edge,At(i+1,0)-out_*(notch-edge),color);
+                if(layer==1 && Pennant>3) overlay.Quad(At(i,-.15f),At(i,.15f),At(i+1,.15f)-out_*notch*.7f,At(i+1,-.15f)-out_*notch*.7f,Metals[3]);
             }
     }
     // Wysokość i rozmiar kryształu nad zamkiem albo koszarami kręgu.

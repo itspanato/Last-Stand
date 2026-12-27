@@ -9,8 +9,8 @@ public sealed partial class BattleHud
     {
         Setup(g);
         if(Shop) { ShopScreen(); return; }
-        if(Lands) { LandScreen(); return; }
         if(Climbing) { LadderScreen(); return; }
+        if(Lands) { LandScreen(); return; }
         if(Ledger) { LedgerScreen(); return; }
         if(g.Welcome) { Invite(); return; }
         Dim(.18f);
@@ -52,30 +52,22 @@ public sealed partial class BattleHud
     }
 
     public static Rect LevelTab(int i) => Skin.At(Mathf.Max(24,Skin.W*.06f)+(i==0?76:182),148,i==0?102:148,42);
-    public static Rect RaceTab(int i) => Skin.At((Skin.W-836)/2+154+i*(560f/Races.Count),5,560f/Races.Count-3,46);
     void ChoosePerk(bool again=false)
     {
         Dim(.55f);
         float x=(W-836)/2;
-        // Na drabinie rasę wybiera się wcześniej, razem ze stopniem.
         bool climb=!again && b.step>0;
-        if(climb) LadderStrip(x);
         if(again || game.Teaching) Skin.Bold(Skin.At(x,4,156,46),again?"Drugi perk":"Wybierz perk",23,Skin.Gold,TextAnchor.MiddleLeft);
-        else if(HeroTab()) return;
-        for(int i=0;i<(again || climb || game.Teaching?0:Races.Count);i++)
+        else
         {
-            var race=(Race)i;
-            var tab=RaceTab(i);
-            bool on=b.races[0]==race, mine=Vault.Owns(race);
-            // Zablokowana rasa prowadzi do sklepu.
-            if(Skin.Key(tab,on?Skin.Green:mine?Skin.Sand:Skin.Grey,out var face) && !on) { if(mine) game.Pick(race); else OpenShop(); return; }
-            // Dwanaście ras: na karcie mieści się twarz, a nazwę wybranej widać pod spodem.
-            Skin.Icon(Skin.In(face,2,1,39,39),Folk.Of(race).heroFace+"-0",1,!mine);
-            if(!mine) Skin.Icon(Skin.In(face,24,22,19,19),"Klodka");
+            if(HeroTab()) return;
+            // Rasa jest już wybrana, a ten przycisk wraca do kart.
+            if(climb) LadderStrip(x); else RaceStrip(x);
+            if(Skin.Button(CardsKey,climb && Ladder.Cards(b.step)>0?"Inna karta":"Inna rasa",Skin.Blue,17)) { Cards=true; return; }
         }
         var folk=Mine;
         if(!again && game.Teaching) Skin.Bold(Skin.At(x+160,4,546,46),"Perk to premia na całą bitwę",22,Skin.White);
-        Skin.Bold(Skin.At(x,53,836,22),!again && game.Teaching?"Na początek polecam kartę w złotej ramce, ale możesz wybrać inną.":again?"Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.":climb?LadderNote:folk.name+": "+folk.motto+AidNote(),15,Skin.White);
+        Skin.Bold(Skin.At(x,53,836,22),!again && game.Teaching?"Na początek polecam kartę w złotej ramce, ale możesz wybrać inną.":again?"Bitwa czeka. Drugi perk dostaną nowe oddziały i od razu bohater.":climb?LadderNote:folk.motto+AidNote(),15,Skin.White);
         if(again) { if(Skin.Button(Skin.At(x+696,6,140,46),"Później",Skin.Sand)) { EndSecond(); return; } }
         else if(Skin.Button(Skin.At(x+716,8,120,44),climb?"Drabina":"Menu",Skin.Sand)) { game.Menu(); return; }
         for(int i=0;i<6;i++)
@@ -114,7 +106,7 @@ public sealed partial class BattleHud
         var r=Skin.At(W/2-190,H/2-130,380,260);
         Skin.Sheet(r,20);
         Skin.Text(Skin.In(r,0,16,380,40),"Pauza",27,Skin.Ink);
-        Skin.Text(Skin.In(r,20,54,340,28),g.Sim.economies==null?"Wyjście i restart kończą tę bitwę.":(g.Sim.step>0?$"Drabina, stopień {g.Sim.step}. ":$"Rywale: {LevelNames[(int)g.Sim.level].ToLower()}. ")+"Wyjście kończy tę bitwę.",14.5f,Soft);
+        Skin.Text(Skin.In(r,20,54,340,28),g.Sim.economies==null?"Wyjście i restart kończą tę bitwę.": g.Sim.step>0?$"Drabina, stopień {g.Sim.step}. Po wyjściu zostaną te same karty.":$"Rywale: {LevelNames[(int)g.Sim.level].ToLower()}. Wyjście kończy tę bitwę.",14.5f,Soft);
         if(Skin.Button(Skin.In(r,24,92,332,64),"Graj dalej",Skin.Green,23)) { g.Resume(); return; }
         if(Skin.Button(Skin.In(r,24,168,162,60),"Od nowa",Skin.Sand,17)) { g.Restart(); return; }
         if(Skin.Button(Skin.In(r,194,168,162,60),g.Sim.step>0?"Drabina":"Menu główne",Skin.Sand,17)) { g.Leave(); return; }
@@ -152,9 +144,9 @@ public sealed partial class BattleHud
         }
         if(climb) LadderRow(Skin.In(r,16,108+n*line,628,42));
         if(paid) GloryRow(Skin.In(r,16,108+n*line+(climb?46:0),628,42));
-        // Po wygranej na drabinie od razu następny stopień, na tej samej mapie.
-        bool next=climb && won && b.step<Ladder.Steps;
-        if(Skin.Button(ResultKey(r,0),next?$"Stopień {b.step+1}":"Zagraj ponownie",Skin.Green,21)) { if(next) game.Play(null,true,b.land,b.step+1); else game.Restart(); return; }
+        // Na drabinie po każdym meczu czeka nowe rozdanie: po wygranej na następnym stopniu, po przegranej na tym samym.
+        int step=won ? Mathf.Min(b.step+1,Ladder.Steps) : b.step;
+        if(Skin.Button(ResultKey(r,0),!climb?"Zagraj ponownie":step>b.step?$"Stopień {step}":"Jeszcze raz",Skin.Green,21)) { if(climb) game.Climb(step); else game.Restart(); return; }
         if(Skin.Button(ResultKey(r,1),climb?"Drabina":"Menu główne",Skin.Sand,19)) game.Leave();
     }
 }

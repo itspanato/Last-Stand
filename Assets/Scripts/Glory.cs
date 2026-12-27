@@ -33,8 +33,11 @@ public static class Glory
         public List<string> heroes=new List<string>(), picks=new List<string>();
         public string rented="";
         public bool trying;
-        // Drabina trudności: najwyższy wygrany stopień każdej rasy, po numerze rasy.
+        // Drabina trudności: najwyższy stopień wygrany każdą rasą, po numerze rasy.
         public List<int> ladder=new List<int>();
+        // Rozdanie na najbliższy mecz na drabinie: numer mapy i karty ras.
+        public int ground;
+        public List<int> hand=new List<int>();
 
         public bool Has(Race race) => Array.IndexOf(Starting,race)>=0 || gifts.Contains((int)race) || bought.Exists(x=>x.race==(int)race);
     }
@@ -131,17 +134,56 @@ public static class Glory
     }
 
     // ── Drabina trudności ───────────────────────────────────────────────
-    // Stopnie i ich zasady są w Ladder. Tu jest tylko to, dokąd gracz doszedł każdą rasą.
+    // Stopnie i ich zasady są w Ladder. Drabina jest jedna, a każda rasa ma na niej własną odznakę: najwyższy stopień, który nią wygrano.
     public static int Won(Save s,Race race) => (int)race<s.ladder.Count ? Math.Max(0,Math.Min(Ladder.Steps,s.ladder[(int)race])) : 0;
+    // Dokąd gracz doszedł, obojętnie którą rasą.
+    public static int Top(Save s) { int n=0; foreach(var race in Races.All) n=Math.Max(n,Won(s,race)); return n; }
     // Najwyższy stopień, na którym można zagrać. Wszystkie niższe zostają otwarte.
-    public static int Open(Save s,Race race) => Math.Min(Ladder.Steps,Won(s,race)+1);
-    public static int Climbed(Save s) { int n=0; foreach(var race in Races.All) n+=Won(s,race); return n; }
-    // Wygrany stopień. Prawda tylko za pierwszym razem. Przegrana niczego nie zapisuje, więc niczego nie odbiera.
+    public static int Open(Save s) => Math.Min(Ladder.Steps,Top(s)+1);
+    // Wygrany mecz podnosi odznakę rasy. Prawda, gdy gracz jest dzięki temu wyżej na drabinie. Przegrana niczego nie zapisuje, więc niczego nie odbiera.
     public static bool Climb(Save s,Race race,int step)
     {
-        if(step<1 || step>Ladder.Steps || step!=Won(s,race)+1) return false;
+        if(step<1 || step>Open(s)) return false;
+        bool higher=step>Top(s);
         while(s.ladder.Count<=(int)race) s.ladder.Add(0);
-        s.ladder[(int)race]=step;
+        s.ladder[(int)race]=Math.Max(Won(s,race),step);
+        return higher;
+    }
+
+    // Rozdanie: losowa mapa i karty ras na najbliższy mecz. Nowe przychodzi dopiero po skończonym meczu,
+    // więc wyjście z meczu ani zmiana stopnia nie dają innych kart.
+    public static Land Ground(Save s) => (Land)s.ground;
+    // Karty, z których gracz wybiera na tym stopniu. Pusto znaczy, że może wziąć każdą swoją rasę.
+    public static List<Race> Cards(Save s,int step)
+    {
+        var cards=new List<Race>();
+        for(int i=0;i<Math.Min(Ladder.Cards(step),s.hand.Count);i++) cards.Add((Race)s.hand[i]);
+        return cards;
+    }
+    static int Grounds => Enum.GetValues(typeof(Land)).Length;
+    // Czy zapisane rozdanie dalej pasuje do ras gracza i do map w grze.
+    public static bool Dealt(Save s)
+    {
+        int owned=0;
+        foreach(var race in Races.All) if(Owns(s,race)) owned++;
+        if(s.ground<0 || s.ground>=Grounds || s.hand.Count!=Math.Min(Ladder.Hand,owned)) return false;
+        for(int i=0;i<s.hand.Count;i++)
+            if(Array.IndexOf(Races.All,(Race)s.hand[i])<0 || !Owns(s,(Race)s.hand[i]) || s.hand.IndexOf(s.hand[i])!=i) return false;
         return true;
+    }
+    // Nowe rozdanie: inna mapa niż przed chwilą i karty, których nie było w poprzednim. Stare wracają, tylko gdy nowych nie starczy.
+    public static void Deal(Save s,Random dice)
+    {
+        s.ground=Dealt(s) ? (s.ground+1+dice.Next(Grounds-1))%Grounds : dice.Next(Grounds);
+        List<int> fresh=new List<int>(), old=new List<int>(), hand=new List<int>();
+        foreach(var race in Races.All) if(Owns(s,race)) (s.hand.Contains((int)race) ? old : fresh).Add((int)race);
+        while(hand.Count<Ladder.Hand && fresh.Count+old.Count>0)
+        {
+            var pool=fresh.Count>0 ? fresh : old;
+            int i=dice.Next(pool.Count);
+            hand.Add(pool[i]);
+            pool.RemoveAt(i);
+        }
+        s.hand=hand;
     }
 }

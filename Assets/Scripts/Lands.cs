@@ -34,8 +34,7 @@ public partial class Battle
         for(int t=0;t<Sides;t++)
         {
             int health=Health(land,races[t]), attack=Attack(land,races[t]);
-            if(t>0 && Faces(Hurdle.Health)) health+=Ladder.Toughness;
-            if(t>0 && Faces(Hurdle.Attack)) attack+=Ladder.Sharpness;
+            if(t>0 && Faces(Hurdle.Army)) { health+=Ladder.Toughness; attack+=Ladder.Sharpness; }
             if(health==100 && attack==100) continue;
             tuned[t]=new UnitStats[stats.Length];
             for(int i=0;i<stats.Length;i++) tuned[t][i]=stats[i].Scaled(health,attack);

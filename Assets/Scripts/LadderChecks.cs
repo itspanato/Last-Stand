@@ -1,6 +1,7 @@
 using System;
+using System.Linq;
 
-// Testy drabiny trudności: stopnie, zasady w bitwie i postęp każdej rasy. Uruchamia je BattleChecks razem z resztą.
+// Testy drabiny trudności: stopnie, zasady w bitwie, rozdanie map i kart oraz postęp. Uruchamia je BattleChecks razem z resztą.
 public static class LadderChecks
 {
     static void Need(bool ok,string what) { if(!ok) throw new InvalidOperationException("Drabina: "+what); }
@@ -13,9 +14,9 @@ public static class LadderChecks
         Plain();
         Rests();
         Rules();
-        Monster();
         Everyone();
         Progress();
+        Deals();
         Records();
     }
     // Stopień, na którym pojawia się zasada.
@@ -28,16 +29,20 @@ public static class LadderChecks
             var now=Ladder.Hurdles(s);
             var before=Ladder.Hurdles(s-1);
             Need(Ladder.Rest(s)>0 && (s==1 || Ladder.Rest(s)<=Ladder.Rest(s-1)),"rywale nie zwalniają na stopniu "+s);
-            Need(now.Length==before.Length || now.Length==before.Length+1,"najwyżej jedna nowa zasada na stopniu "+s);
             for(int i=0;i<before.Length;i++) Need(now[i]==before[i],"wcześniejsze zasady zostają na stopniu "+s);
-            Need(s==1 || now.Length>before.Length || Ladder.Rest(s)<Ladder.Rest(s-1),"każdy stopień jest trudniejszy: "+s);
             Need(now.Length>before.Length ? Ladder.Newest(s)==now[now.Length-1] : Ladder.Newest(s)==null,"nowość stopnia "+s);
+            Need(Ladder.Fewer(s)==(s>1 && Ladder.Cards(s)!=Ladder.Cards(s-1)),"mniej kart na stopniu "+s);
+            int news=now.Length-before.Length+(s>1 && Ladder.Rest(s)<Ladder.Rest(s-1) ? 1 : 0)+(Ladder.Fewer(s) ? 1 : 0);
+            Need(news==(s==1 ? 0 : 1),"dokładnie jedna nowość na stopniu "+s);
             foreach(Hurdle h in Enum.GetValues(typeof(Hurdle))) Need(Ladder.Has(s,h)==(Array.IndexOf(now,h)>=0),"spis zasad stopnia "+s);
         }
         foreach(Hurdle h in Enum.GetValues(typeof(Hurdle))) Need(First(h)>0,"każda zasada ma swój stopień: "+h);
-        Need(Ladder.Medal(0)==0 && Ladder.Medal(1)==1 && Ladder.Medal(Ladder.Steps)==3,"brąz po pierwszej wygranej, złoto na końcu");
-        for(int s=1;s<=Ladder.Steps;s++) Need(Ladder.Medal(s)>=Ladder.Medal(s-1) && Ladder.Castle(s)>=Ladder.Castle(s-1) && Ladder.Castle(s)<4,"odznaki tylko rosną");
-        Need(Ladder.Castle(0)==0 && Ladder.Castle(Ladder.Steps)==3,"zamek na karcie rośnie do końca");
+        // Najpierw dowolna rasa, potem jedna z trzech kart, na końcu jedna z dwóch.
+        Need(Ladder.Cards(0)==0 && Ladder.Cards(1)==0 && Ladder.Cards(Ladder.Steps)==2,"swoboda na początku, dwie karty na końcu");
+        for(int s=2;s<=Ladder.Steps;s++) Need(!Ladder.Fewer(s) || Ladder.Cards(s)==(Ladder.Cards(s-1)==0 ? Ladder.Hand : Ladder.Cards(s-1)-1),"kart ubywa po kolei, stopień "+s);
+        Need(Ladder.Medal(0)==0 && Ladder.Medal(1)==1 && Ladder.Medal(Ladder.Steps-1)==3 && Ladder.Medal(Ladder.Steps)==4,"brąz po pierwszej wygranej, królewska odznaka na końcu");
+        for(int s=2;s<Ladder.Steps;s++) Need(Ladder.Medal(s)==Ladder.Medal(s-1)+(Ladder.Fewer(s) ? 1 : 0),"nowy kolor razem z nową liczbą kart, stopień "+s);
+        Need(Ladder.Castle(0)==0 && Ladder.Castle(1)==1 && Ladder.Castle(Ladder.Steps)==3,"zamek na karcie rośnie do końca");
     }
     // Zwykły mecz i pojedynek nie wiedzą o drabinie.
     static void Plain()
@@ -92,51 +97,15 @@ public static class LadderChecks
             for(int t=1;t<4;t++) Need(b.economies[t].Gold==a.economies[t].Gold+Economy.StartGold*Ladder.Dowry/100 && b.economies[t].Earned==a.economies[t].Earned,"rywal zaczyna bogatszy "+t);
         });
         Fighter Of(Battle x,int t) => x.units.Find(u=>u.team==t && u.kind==0);
-        Both(Hurdle.Health,(a,b)=>
+        Both(Hurdle.Army,(a,b)=>
         {
             Need(Of(b,0).stats.maxHp==Of(a,0).stats.maxHp && Of(b,0).stats.damage==Of(a,0).stats.damage,"wojsko gracza bez zmian");
-            for(int t=1;t<4;t++) Need(Of(b,t).stats.maxHp>Of(a,t).stats.maxHp && Of(b,t).hp==Of(b,t).stats.maxHp && Of(b,t).stats.damage==Of(a,t).stats.damage,"więcej zdrowia wojska rywala "+t);
-        });
-        Both(Hurdle.Attack,(a,b)=>
-        {
-            Need(Of(b,0).stats.maxHp==Of(a,0).stats.maxHp && Of(b,0).stats.damage==Of(a,0).stats.damage,"wojsko gracza dalej bez zmian");
-            for(int t=1;t<4;t++) Need(Of(b,t).stats.damage>Of(a,t).stats.damage && Of(b,t).stats.maxHp==Of(a,t).stats.maxHp,"mocniejszy atak wojska rywala "+t);
+            for(int t=1;t<4;t++) Need(Of(b,t).stats.maxHp>Of(a,t).stats.maxHp && Of(b,t).hp==Of(b,t).stats.maxHp && Of(b,t).stats.damage>Of(a,t).stats.damage,"silniejsze wojsko rywala "+t);
         });
         // Kilka upustów i podwyżek naraz dalej daje pełne piątki.
         var pact=At(Ladder.Steps,Race.Demons);
         int full=pact.economies[0].Cost(Upgrade.Market);
         Need(pact.Choose(0,Perk.Pact) && pact.economies[0].Cost(Upgrade.Market)<full && pact.economies[0].Cost(Upgrade.Market)%5==0,"pakt krwi obniża także droższe ceny");
-    }
-    static void Monster()
-    {
-        int first=First(Hurdle.Monster);
-        Fighter Won(int step,int team,bool monster,out Battle b)
-        {
-            var x=b=At(step);
-            x.autoWaves=false;
-            x.Step(Battle.BeastStart+1);
-            Need(x.beast!=null,"Prastary się budzi");
-            x.units.RemoveAll(u=>u!=x.beast);
-            x.claws[team]=10;
-            x.beast.hp=0;
-            x.Step(1/30f);
-            // Rywal wybiera sam, więc nagrodę odbieramy w tej samej chwili.
-            if(x.PrizeTeam==team) x.Claim(team,monster);
-            return x.units.Find(u=>u.beast && u.team==team);
-        }
-        for(int team=1;team<4;team++)
-        {
-            var usual=Won(first-1,team,true,out _);
-            var sent=Won(first,team,false,out var b);
-            Need(Won(first-1,team,false,out _)==null,"zwykle rywal może wziąć złoto");
-            Need(usual!=null && usual.dest==Battle.Destination(team,1) && usual.hp<usual.stats.maxHp,"zwykle Prastary idzie ranny naprzeciw");
-            Need(sent!=null && sent.dest==0 && sent.entry==1 && sent.hp>usual.hp && sent.stats.maxHp>=usual.stats.maxHp,"na drabinie zawsze idzie na gracza i ma więcej zdrowia, strona "+team);
-            sent.hp=sent.stats.maxHp=1000000;
-            for(int i=0;i<120 && b.hp[0]==b.CastleMax(0) && b.gateHp[b.Slot(0,1)]==b.BarracksMax(0);i++) b.Step(1);
-            Need(b.hp[0]<b.CastleMax(0) || b.gateHp[b.Slot(0,1)]<b.BarracksMax(0),"i dochodzi do jego zamku, strona "+team);
-        }
-        var own=Won(first,0,true,out _);
-        Need(own.dest==2 && own.hp<own.stats.maxHp && Won(first,0,false,out _)==null,"Prastary gracza i złoto bez zmian");
     }
     // Każda rasa na każdej mapie zaczyna najwyższy stopień i gra minutę.
     static void Everyone()
@@ -152,19 +121,61 @@ public static class LadderChecks
     static void Progress()
     {
         var s=new Glory.Save();
-        foreach(var race in Races.All) Need(Glory.Won(s,race)==0 && Glory.Open(s,race)==1,"na początku otwarty jest pierwszy stopień: "+race);
+        Need(Glory.Top(s)==0 && Glory.Open(s)==1 && Races.All.All(r=>Glory.Won(s,r)==0),"na początku otwarty jest pierwszy stopień");
         Need(!Glory.Climb(s,Race.Moon,2) && !Glory.Climb(s,Race.Moon,0) && Glory.Won(s,Race.Moon)==0,"stopnia nie da się przeskoczyć");
-        Need(Glory.Climb(s,Race.Moon,1) && Glory.Won(s,Race.Moon)==1 && Glory.Open(s,Race.Moon)==2,"wygrana otwiera następny");
-        Need(!Glory.Climb(s,Race.Moon,1) && Glory.Won(s,Race.Moon)==1,"drugi raz nic nie dochodzi");
-        Need(Glory.Won(s,Race.Humans)==0 && Glory.Open(s,Race.Humans)==1 && Glory.Climbed(s)==1,"każda rasa ma swoją drabinę");
-        for(int i=2;i<=Ladder.Steps;i++) Need(Glory.Climb(s,Race.Moon,i),"stopień "+i);
-        Need(!Glory.Climb(s,Race.Moon,Ladder.Steps+1) && Glory.Won(s,Race.Moon)==Ladder.Steps && Glory.Open(s,Race.Moon)==Ladder.Steps,"szczyt drabiny");
+        Need(Glory.Climb(s,Race.Moon,1) && Glory.Won(s,Race.Moon)==1 && Glory.Open(s)==2,"wygrana otwiera następny");
+        Need(!Glory.Climb(s,Race.Moon,1) && Glory.Top(s)==1,"drugi raz nic nie dochodzi");
+        // Drabina jest wspólna: następny stopień można wygrać inną rasą, a odznaka każdej rasy rośnie osobno.
+        Need(Glory.Climb(s,Race.Humans,2) && Glory.Won(s,Race.Humans)==2 && Glory.Won(s,Race.Moon)==1 && Glory.Open(s)==3,"następny stopień inną rasą");
+        Need(!Glory.Climb(s,Race.Moon,2) && Glory.Won(s,Race.Moon)==2 && Glory.Open(s)==3,"odznaka drugiej rasy bez nowego stopnia");
+        Need(!Glory.Climb(s,Race.Humans,1) && Glory.Won(s,Race.Humans)==2,"niższy stopień nie obniża odznaki");
+        for(int i=3;i<=Ladder.Steps;i++) Need(Glory.Climb(s,(Race)(i%Races.Count),i),"stopień "+i);
+        Need(!Glory.Climb(s,Race.Moon,Ladder.Steps+1) && Glory.Top(s)==Ladder.Steps && Glory.Open(s)==Ladder.Steps,"szczyt drabiny");
         // Mecz i nagroda: wygrana i przegrana niczego nie odbierają.
         int glory=s.glory;
         Glory.Finish(s,4,10);
-        Need(s.glory==glory+Glory.Places[3] && Glory.Climbed(s)==Ladder.Steps,"przegrana niczego nie odbiera");
+        Need(s.glory==glory+Glory.Places[3] && Glory.Top(s)==Ladder.Steps,"przegrana niczego nie odbiera");
         s.ladder[(int)Race.Moon]=99; s.ladder[0]=-5;
         Need(Glory.Won(s,Race.Moon)==Ladder.Steps && Glory.Won(s,Race.Humans)==0,"zepsuty zapis nie wychodzi poza drabinę");
+    }
+    // Rozdanie: każda mapa i każda rasa kiedyś wypada, a karty zależą tylko od zapisu.
+    static void Deals()
+    {
+        var dice=new Random(7);
+        var s=new Glory.Save();
+        int lands=Enum.GetValues(typeof(Land)).Length, before=-1;
+        Need(!Glory.Dealt(s) && Glory.Cards(s,Ladder.Steps).Count==0,"nowy zapis czeka na rozdanie");
+        var maps=new int[lands]; var races=new int[Races.Count];
+        var last=new int[0];
+        for(int n=0;n<600;n++)
+        {
+            Glory.Deal(s,dice);
+            Need(Glory.Dealt(s) && s.hand.Count==Ladder.Hand,"pełne rozdanie");
+            Need(s.ground!=before && !s.hand.Any(last.Contains),"inna mapa i inne karty niż przed chwilą");
+            before=s.ground; last=s.hand.ToArray();
+            maps[s.ground]++; foreach(int r in s.hand) races[r]++;
+            for(int step=1;step<=Ladder.Steps;step++)
+            {
+                var cards=Glory.Cards(s,step);
+                Need(cards.Count==Ladder.Cards(step) && cards.Distinct().Count()==cards.Count,"tyle kart, ile mówi stopień "+step);
+                for(int i=0;i<cards.Count;i++) Need((int)cards[i]==s.hand[i],"mniej kart to początek tej samej ręki");
+            }
+        }
+        Need(maps.Min()>50 && maps.Max()<125 && races.Min()>100 && races.Max()<200,"każda mapa i każda rasa wypada podobnie często");
+        // Zepsuty zapis i rasa, której gracz już nie ma, dają nowe rozdanie zamiast błędu.
+        s.hand[1]=s.hand[0]; Need(!Glory.Dealt(s),"dwie takie same karty");
+        s.hand[1]=99; Need(!Glory.Dealt(s),"nieznana rasa");
+        Glory.Deal(s,dice); s.ground=lands; Need(!Glory.Dealt(s),"nieznana mapa");
+        Glory.Deal(s,dice); Need(Glory.Dealt(s),"rozdanie naprawia zapis");
+        bool every=Glory.EveryRace;
+        Glory.EveryRace=false;
+        try
+        {
+            for(int n=0;n<40;n++) { Glory.Deal(s,dice); Need(Glory.Dealt(s) && s.hand.All(r=>s.Has((Race)r)),"tylko rasy gracza, nawet gdy ma ich trzy"); }
+            s.gifts.Add((int)Race.Moon); s.gifts.Add((int)Race.Net);
+            for(int n=0;n<40;n++) { last=s.hand.ToArray(); Glory.Deal(s,dice); Need(s.hand.Count(r=>!last.Contains(r))==2,"najpierw rasy, których nie było"); }
+        }
+        finally { Glory.EveryRace=every; }
     }
     static void Records()
     {

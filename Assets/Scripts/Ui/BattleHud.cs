@@ -11,14 +11,15 @@ public interface IGame
     Race Race { get; }
     Level Level { get; }
     void Set(Level level);
-    // step to stopień drabiny trudności, 0 to zwykły mecz.
-    void Play(Opening? opponent,bool four,Land land=Land.Crossroads,int step=0);
+    void Play(Opening? opponent,bool four,Land land=Land.Crossroads);
+    // Mecz na tym stopniu drabiny. Mapę i karty ras daje rozdanie.
+    void Climb(int step);
     Land Land { get; }
     void Pick(Race race);
-    void Enlist(Race race);
     void Restart();
     void Menu();
-    void Leave();
+    // Do menu albo od razu do wyboru mapy. Z drabiny wraca się na drabinę.
+    void Leave(bool maps=false);
     void Resume();
     void Base();
     void Rival(int team);
@@ -35,7 +36,6 @@ public interface IGame
     bool Teaching { get; }
     void Learn();
     void Decline();
-    void Graduate(bool play);
 }
 
 // Ekran bitwy: mapa zostaje na całym ekranie, a sterowanie leży przy krawędziach pod kciukami.
@@ -89,7 +89,7 @@ public sealed partial class BattleHud
     public void Draw(IGame g)
     {
         Setup(g);
-        if(b.Choosing) { if(Shop) ShopScreen(); else ChoosePerk(); return; }
+        if(b.Choosing) { if(Shop) ShopScreen(); else if(Cards) CardScreen(); else ChoosePerk(); return; }
         if(second)
         {
             if(b.CanChooseSecond(0)) { ChoosePerk(true); return; }
