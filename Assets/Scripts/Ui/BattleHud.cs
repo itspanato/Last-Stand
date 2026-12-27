@@ -60,7 +60,6 @@ public sealed partial class BattleHud
     int frame=-1, samples, fps, activeFrames;
     float sampleTime, activeSeconds;
 
-    public bool Expanded => tests;
     public bool Blocks(Vector2 p) => Skin.Blocks(p);
     public void Dispose() => map.Dispose();
 
@@ -79,8 +78,8 @@ public sealed partial class BattleHud
     public void OpenCamps() => Open(Page.Camps);
     public void OpenRival(int t) { rival=t; Open(Page.Rival); }
     public void Close() => page=Page.None;
-    // Strona szuflady według numeru, dla automatycznych zdjęć. 100 otwiera panel testów.
-    public void Show(int number,int detail=-1) { if(number==100) { tests=true; return; } Open((Page)number); unit=detail; }
+    // Strona szuflady według numeru, dla automatycznych zdjęć.
+    public void Show(int number,int detail=-1) { Open((Page)number); unit=detail; }
     void Open(Page p) { if(page!=p) Sound.Touch("panel"); page=p; unit=-1; b.selected=null; results=false; }
     void Toggle(Page p) { if(page==p) page=Page.None; else Open(p); }
 
@@ -94,7 +93,6 @@ public sealed partial class BattleHud
             EndSecond();
         }
         Sample();
-        if(b.economies==null) { DrawTests(); return; }
         if(g.Teaching) Teach();
         if(b.Ended && !finished) { finished=results=true; page=Page.None; b.selected=null; }
         if(b.Ended && page!=Page.None) page=Page.None;

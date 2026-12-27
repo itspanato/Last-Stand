@@ -6,7 +6,6 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <DefineConstants>$(DefineConstants);LASTSTAND_TESTY</DefineConstants>
     <Rules>../../Assets/Scripts</Rules>
     <NoWarn>CS0649;CS0169;CS0414</NoWarn>
     <TieredPGO>true</TieredPGO><ConcurrentGarbageCollection>false</ConcurrentGarbageCollection><ServerGarbageCollection>true</ServerGarbageCollection>

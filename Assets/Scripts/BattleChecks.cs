@@ -60,18 +60,6 @@ public static partial class BattleChecks
         CheckBase(0);
         CheckBase(1);
         CheckImmortalBases();
-#if !LASTSTAND_TESTY
-        var setup = new Battle { collision=2, interval=4.5f, immortal=true, autoWaves=false };
-        setup.counts[0,2]=14;
-        setup.counts[1,3]=8;
-        setup.bonus[0]=7;
-        var restored = new Battle();
-        float speed = Scenario.Restore(restored,Scenario.Encode(setup,2));
-        Require(restored, speed==2 && restored.counts[0,2]==14 && restored.counts[1,3]==8 &&
-            restored.bonus[0]==7 && restored.immortal && !restored.autoWaves &&
-            restored.interval==4.5f && restored.collision==2 && restored.elapsed==0 &&
-            restored.units.Count==34, "Błąd odtworzenia ustawień bitwy");
-#endif
     }
 
     // An empty four-sided board with the clock moved forward and every side alive.
@@ -1023,7 +1011,7 @@ public static partial class BattleChecks
             row[i]=Add(b,1,0,i<4?.7f*i:.7f,i<4?0:1.5f);
             row[i].stats=new UnitStats { label="Cel",maxHp=150,attackInterval=1,range=1,detection=5 };
         }
-        b.collision=0;
+        b.collision=false;
         for(int i=0;i<45;i++) b.Step(Dt);
         Require(b,bow.Crossbowman && row[0].hp==136 && row[1].hp==142 && row[2].hp==146 && row[3].hp==150 && row[4].hp==150,
             "Bełt przebija trzech wrogów w linii");
@@ -1034,7 +1022,7 @@ public static partial class BattleChecks
     static void CheckPriests()
     {
         var b=Duel(Perk.Priests);
-        b.collision=0;
+        b.collision=false;
         var priest=Add(b,0,3,-4);
         var worst=Add(b,0,0,-3);
         var near=Add(b,0,1,-2);
@@ -1141,7 +1129,7 @@ public static partial class BattleChecks
         Fighter Learn(int kind,int choice,out Battle b)
         {
             b=Duel(Perk.Banner);
-            b.collision=0;
+            b.collision=false;
             for(int i=0;i<200;i++) { b.economies[0].PayIncome(); b.economies[1].PayIncome(); }
             int gold=b.economies[0].Gold;
             var old=Add(b,0,kind,-4);
@@ -1361,7 +1349,7 @@ public static partial class BattleChecks
         b.units.Add(new Fighter {team=2,kind=0,stats=b.stats[0],hp=0,attacker=0});
         b.Step(Dt);
         Require(b,b.economies[0].Gold==gold+3,"Podwójna nagroda przy własnej bazie");
-        Require(b,new Battle().hp[0]==1200 && new Battle().interval==6,"Swobodne testy bez zmian");
+        Require(b,new Battle().hp[0]==1200 && new Battle().interval==6,"Bitwa bez gospodarki bez zmian");
     }
 
     static void CheckGriffins()
@@ -1758,7 +1746,7 @@ public static partial class BattleChecks
 
     static Battle Empty()
     {
-        var b = new Battle { autoWaves = false, collision = 0 };
+        var b = new Battle { autoWaves = false, collision = false };
         b.ClearUnits();
         System.Array.Clear(b.counts, 0, b.counts.Length);
         Require(b, b.units.Count == 0, "ClearUnits pozostawiło jednostki");
@@ -1785,7 +1773,7 @@ public static partial class BattleChecks
         var b = Empty();
         int left = b.hp[0], right = b.hp[1];
         b.interval = 3;
-        b.collision = 2;
+        b.collision = false;
         b.immortal = true;
         b.bonus[1] = 7;
         b.counts[0, 0] = 2;
@@ -1804,7 +1792,7 @@ public static partial class BattleChecks
             "Reset nie przywrócił stanu początkowego");
         for (int t = 0; t < 2; t++)
             Require(b, b.kills[t] == 0 && b.dealt[t] == 0, "Reset pozostawił wyniki walki");
-        Require(b, !b.autoWaves && b.immortal && b.interval == 3 && b.collision == 2 &&
+        Require(b, !b.autoWaves && b.immortal && b.interval == 3 && !b.collision &&
             b.bonus[1] == 7 && b.counts[0, 0] == 2 && b.counts[1, 1] == 1,
             "Reset zmienił ustawienia");
         b.ClearUnits();
@@ -1818,18 +1806,16 @@ public static partial class BattleChecks
 
     static void CheckCollisions()
     {
-        float previous = 0;
-        for (int mode = 0; mode <= 2; mode++)
+        foreach (bool on in new[] { false, true })
         {
             var b = Empty();
-            b.collision = mode;
+            b.collision = on;
             var a = Add(b, 0, 0, 0);
             var other = Add(b, 0, 0, 0.1f);
             b.Step(Dt);
             float gap = System.Math.Abs(a.x - other.x);
-            Require(b, mode == 0 ? System.Math.Abs(gap - 0.1f) < 0.001f : gap > previous,
+            Require(b, on ? gap > 0.101f : System.Math.Abs(gap - 0.1f) < 0.001f,
                 "Nieprawidłowe rozsuwanie jednostek");
-            previous = gap;
         }
     }
 

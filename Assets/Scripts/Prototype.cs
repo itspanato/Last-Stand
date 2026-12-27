@@ -106,9 +106,9 @@ public sealed class Prototype : MonoBehaviour, IGame
             PlayerPrefs.Save();
             turn=Corner ?? (turn+Random.Range(1,4))%4;
         }
-        Enter(Fresh(opponent,four,matches++),!four ? duel ??= new Battlefield() : land==Land.Crossroads ? board : Ground(land.ToString(),true),four || opponent.HasValue);
+        Enter(Fresh(opponent,four,matches++),!four ? duel ??= new Battlefield() : land==Land.Crossroads ? board : Ground(land.ToString(),true));
     }
-    void Enter(Battle battle,Battlefield view,bool stopped)
+    void Enter(Battle battle,Battlefield view)
     {
         Chronicle.Track(sim,true);
         sim=battle;
@@ -123,7 +123,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         menu=tap=dragging=confirmExit=false;
         previousTouches=0;
         blocked=true;
-        paused=stopped;
+        paused=true;
         speed=1;
         accumulator=0;
         gliding=false;
@@ -134,7 +134,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     // ── Samouczek ───────────────────────────────────────────────────────
     public void Learn()
     {
-        Enter(Lesson.Start(sim.stats),Ground(Lesson.Map,false),true);
+        Enter(Lesson.Start(sim.stats),Ground(Lesson.Map,false));
         Teaching=true;
     }
     public void Decline()
@@ -172,17 +172,17 @@ public sealed class Prototype : MonoBehaviour, IGame
         for(int i=0;i<3;i++) sides[1+(i+match)%3]=rivals[(i+match)%rivals.Count];
         return sides;
     }
-    // W pojedynku rywal na zmianę ma inną i tę samą rasę. Swobodne testy zostają przy ludziach.
+    // W pojedynku rywal na zmianę ma inną i tę samą rasę.
     Battle Fresh(Opening? opponent,bool four,int match)
     {
         var sides=four ? Sides(match) : new Race[4];
-        if(!four && opponent.HasValue)
+        if(!four)
         {
             var others=System.Array.FindAll(Races.All,r=>r!=Race);
             sides[0]=Race;
             sides[1]=match%2==0 ? others[match/2%others.Length] : Race;
         }
-        return new Battle(sim.stats,opponent,four,match%2==0,sides,Level,null,Land,turn,opponent.HasValue || four ? Treasury.HeroOf(Race) : null);
+        return new Battle(sim.stats,opponent,four,match%2==0,sides,Level,null,Land,turn,Treasury.HeroOf(Race));
     }
     // Zmiana rasy albo bohatera na ekranie perków: ten sam mecz, inna armia.
     public void Pick(Race race)
@@ -205,7 +205,7 @@ public sealed class Prototype : MonoBehaviour, IGame
     }
     public void Menu()
     {
-        if(sim.Choosing || sim.Ended || sim.economies==null) { Leave(); return; }
+        if(sim.Choosing || sim.Ended) { Leave(); return; }
         wasPaused=paused;
         paused=true;
         confirmExit=true;
@@ -311,7 +311,7 @@ public sealed class Prototype : MonoBehaviour, IGame
             if(!Near2(new Vector3(f.x,f.rooted?1.9f:f.stats.flying?1.9f:.6f,f.z),p,ref wide)) continue;
             nearest=f; reach=f.rooted?wide/2:wide;
         }
-        if(sim.economies!=null && !(nearest!=null && reach<Screen.height*.02f))
+        if(!(nearest!=null && reach<Screen.height*.02f))
         {
             float size=Mathf.Max(Screen.height*.05f,Screen.height/zoom*1.05f);
             int pick=-1;
@@ -348,7 +348,7 @@ public sealed class Prototype : MonoBehaviour, IGame
             {
                 blocked=hud.Blocks(a.position);
                 start=a.position;
-                tap=!blocked && !hud.Expanded;
+                tap=!blocked;
             }
             if((start-a.position).magnitude>Screen.height*.02f) tap=false;
             if(n>=2)
@@ -366,7 +366,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         else if(!Application.isMobilePlatform)
         {
             var mouse=Input.mousePosition;
-            if(Input.GetMouseButtonDown(0)) { dragging=!hud.Blocks(mouse); last=mouse; start=mouse; tap=dragging && !hud.Expanded; }
+            if(Input.GetMouseButtonDown(0)) { dragging=!hud.Blocks(mouse); last=mouse; start=mouse; tap=dragging; }
             if(Vector2.Distance(start,mouse)>Screen.height*.02f) tap=false;
             if(tap && Input.GetMouseButtonUp(0)) Pick(mouse);
             if(dragging && Input.GetMouseButton(0)) { if(mouse!=last) Drag(last,mouse); }

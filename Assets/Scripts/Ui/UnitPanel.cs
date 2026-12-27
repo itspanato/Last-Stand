@@ -3,14 +3,13 @@ using UnityEngine;
 // Karta dotkniętego żołnierza. Zastępuje na chwilę minimapę.
 public sealed partial class BattleHud
 {
-    Rect CardArea => Skin.At(6,H-(b.economies==null?304:254),286,b.economies==null?298:248);
+    Rect CardArea => Skin.At(6,H-254,286,248);
     void UnitCard()
     {
         var f=b.selected;
         if(f==null || f.hp<=0 || results) return;
         var v=f.stats;
         const float w=286;
-        bool lab=b.economies==null;
         var r=CardArea;
         Skin.Zone(r); Skin.Sheet(r);
         bool hero=f.kind==Hero.Kind;
@@ -49,7 +48,6 @@ public sealed partial class BattleHud
             f.regrow>0?$"Odzyskuje {f.regrow} HP/s":f.state;
         Skin.Text(Skin.In(r,14,194,w-28,22),skill,13.5f,Skin.Ink,TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(r,14,216,w-28,22),effect,13.5f,new Color32(58,120,44,255),TextAnchor.MiddleLeft);
-        if(lab && Skin.Button(Skin.In(r,12,242,w-24,46),"Test: +5 ataku na 10 s",Skin.Gold,15)) f.buff=10;
     }
     string UndeadSkill(Fighter f)
     {

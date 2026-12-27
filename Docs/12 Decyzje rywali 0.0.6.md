@@ -8,7 +8,7 @@ Czy gracz może wykorzystać to, że rywal wydaje złoto na obronę jednej linii
 
 ## Reguły próby
 
-- Czerwoni otwierają targiem, złoci koszarami, a zieloni uzbrojeniem. W pojedynku otwarcie rywala wybiera gracz. Każdy zachowuje preferencję dla swojej specjalizacji.
+- Czerwoni otwierają targiem, złoci koszarami, a zieloni uzbrojeniem. W pojedynku otwarcie rywala losuje gra. Każdy zachowuje preferencję dla swojej specjalizacji.
 - Po otwarciu rywal podejmuje maksymalnie jedną decyzję zakupową na sekundę symulacji. Obowiązują wspólne ceny, nagrody, czasy odnowienia i limity. Pauza zatrzymuje decyzje.
 - Siła oddziału zależy od pozostałego życia, obrażeń, tempa ataku i ataku obszarowego. Komputer porównuje zbliżające się oddziały z lokalną obroną. Uwzględnia odległość od bazy i ubytki zdrowia koszar.
 - Przy ubytku 200 HP pierwszeństwo ma naprawa zamku. Potem komputer rozważa naprawę zagrożonych koszar i posiłki na najtrudniejszej linii. Gdy wróg się zbliża, a posiłki będą niedługo dostępne, może zachować 75 złota na ich zakup.

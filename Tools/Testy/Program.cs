@@ -1,5 +1,5 @@
 // Testy zasad bez Unity, w kilka sekund:  dotnet run -c Release --project Tools/Testy
-// Pełny zestaw, razem z zapisem ustawień, uruchamia Unity przy imporcie i budowaniu.
+// Ten sam zestaw uruchamia Unity przy imporcie i budowaniu.
 namespace UnityEngine { public sealed class SerializeReference : System.Attribute { } }
 static class Program
 {
