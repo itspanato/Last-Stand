@@ -31,7 +31,7 @@ public static class Shots
     public static void Windows(string preview,string path,string[] defines,BuildOptions options)
     {
         PrepareScene();
-        PlayerSettings.bundleVersion="0.13.1";
+        PlayerSettings.bundleVersion="0.14.0";
         string name=PlayerSettings.productName;
         PlayerSettings.productName="Last Stand "+preview;
         PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone,ScriptingImplementation.Mono2x);
@@ -44,7 +44,7 @@ public static class Shots
         if(r.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(3);
     }
     public static void ImportAndPlayer() { ImportAndIcons(); HomelandChecks.Validate(); IconChecks.Run(); Debug.Log("Homelands passed"); Player(); }
-    public static void BakeAndPlayer() { IconBaker.Bake(); IconChecks.Run(); PlayerSettings.bundleVersion="0.13.1"; Player(); }
+    public static void BakeAndPlayer() { IconBaker.Bake(); IconChecks.Run(); PlayerSettings.bundleVersion="0.14.0"; Player(); }
     static void PrepareScene()
     {
         var p=AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
