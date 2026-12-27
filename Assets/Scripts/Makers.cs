@@ -470,7 +470,7 @@ public partial class Battle
             if(u.kind==Griffin) bursts.Add(new Burst { team=u.team,x=u.x,z=u.z,damage=(CrashDamage+2*u.bonus)*(more ? 2 : 1),radius=CrashRadius+(more ? .5f : 0) });
         }
         // Divinity can be stolen from the Ancient One, and where he never comes, from the hero of the enemy.
-        if(by<Sides && by!=u.team && forges[by]!=null && Has(by,Perk.Stolen) && !forges[by].Relic && (four ? u.beast && u.team==Wild : u.kind==Hero.Kind))
+        if(by<Sides && by!=u.team && forges[by]!=null && Has(by,Perk.Stolen) && !forges[by].Relic && (Haunted ? u.beast && u.team==Wild : u.kind==Hero.Kind))
             for(int s=0;s<Shops(by);s++)
             {
                 var f=forges[by].shops[s].Body;

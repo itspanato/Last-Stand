@@ -268,12 +268,14 @@ public partial class Battle
     public const int BeastStats=FiendStats+1;
     public const int BeastStart=180, BeastRest=150, BeastWarning=15, PrizeTime=15, PrizeGold=150, PrizeGrowth=10, PrizeHealth=60;
     public const float BeastLeash=7.5f;
+    // The Crossroads are the plain map: nobody sleeps in the middle there, nor in a duel.
+    public bool Haunted => four && land!=Land.Crossroads;
     // The living monster, still on nobody's side.
     public Fighter beast { get; private set; }
     // Damage each side has dealt to it. The largest share takes the prize, not the last blow.
     public readonly int[] claws=new int[4], prizes=new int[4];
     int beastWake;
-    public int BeastWait => beast!=null || !four || economies==null ? 0 : Math.Max(0,(beastWake-ticks+29)/30);
+    public int BeastWait => beast!=null || !Haunted || economies==null ? 0 : Math.Max(0,(beastWake-ticks+29)/30);
     public float BeastTime { get; private set; }=-100;
     // The side that still has to choose: gold or the monster.
     public int PrizeTeam { get; private set; }=-1;
@@ -287,7 +289,7 @@ public partial class Battle
 
     void Awaken()
     {
-        if(!four || Off("potwór")) return;
+        if(!Haunted || Off("potwór")) return;
         if(PrizeTeam>=0 && (ticks>=prizeEnd || hp[PrizeTeam]<=0)) Claim(PrizeTeam,false);
         if(beast!=null || PrizeTeam>=0 || ticks<beastWake) return;
         var profile=stats[BeastStats].Strengthened(BeastSteps);

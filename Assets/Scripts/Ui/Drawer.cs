@@ -14,7 +14,7 @@ public sealed partial class BattleHud
         Skin.Zone(box);
         Skin.Sheet(box);
         bool tabs=shown<=Page.Hero;
-        string title=shown==Page.Own?OwnTitle:shown==Page.Forge?"Prototyp boga":shown==Page.Weapon?Mine.weapon:shown==Page.Camps?"Obozy i środek":shown==Page.Rival?Teams[rival]:shown==Page.Army?"Ulepszenia armii":shown==Page.Units?"Jednostki":shown==Page.Defence?"Obrona":shown==Page.Hero?"Bohater":"Koszary";
+        string title=shown==Page.Own?OwnTitle:shown==Page.Forge?"Prototyp boga":shown==Page.Weapon?Mine.weapon:shown==Page.Camps?(b.Haunted?"Obozy i środek":"Obozy"):shown==Page.Rival?Teams[rival]:shown==Page.Army?"Ulepszenia armii":shown==Page.Units?"Jednostki":shown==Page.Defence?"Obrona":shown==Page.Hero?"Bohater":"Koszary";
         Skin.Text(D(16,9,190,42),title,22,Skin.Ink,TextAnchor.MiddleLeft);
         var purse=D(206,13,104,34);
         Skin.Fill(purse,Skin.Ink,12);
@@ -386,16 +386,20 @@ public sealed partial class BattleHud
             if(c.Challenger>=0) Skin.Bar(Skin.In(r,250,22,90,14),c.Progress/(float)Camp.CaptureTicks,Skin.Side(c.Challenger));
             else if(c.Owner>=0) Skin.Text(Skin.In(r,244,0,100,58),$"+{b.CampPay(c.Owner)}/s",18,new Color32(176,104,20,255));
         }
-        var lair=D(10,326,DW-20,58);
-        if(Skin.Tap(lair,out bool held)) game.Jump(Vector2.zero);
-        Skin.Card(lair,held?Skin.Shade:b.beast!=null?Skin.Gold:Skin.Sand);
-        Skin.Icon(Skin.In(lair,8,1,56,56),"Prastary-4",b.beast!=null?1:.6f);
-        Skin.Text(Skin.In(lair,80,5,260,26),"Prastary",18,Skin.Ink,TextAnchor.MiddleLeft);
-        Skin.Text(Skin.In(lair,80,30,264,22),b.beast!=null?$"Czeka w środku! Nagroda {b.PrizeValue} złota albo potwór":b.PrizeTeam>=0?Teams[b.PrizeTeam]+" wybierają nagrodę":$"Zbudzi się w środku za {Clock(b.BeastWait)}",14,Soft,TextAnchor.MiddleLeft);
-        if(b.beast!=null) Skin.Bar(Skin.In(lair,170,11,170,13),b.beast.hp/(float)b.beast.stats.maxHp,Skin.Red);
+        // Na Rozdrożu nikt nie śpi w środku, więc opis podchodzi wyżej.
+        if(b.Haunted)
+        {
+            var lair=D(10,326,DW-20,58);
+            if(Skin.Tap(lair,out bool held)) game.Jump(Vector2.zero);
+            Skin.Card(lair,held?Skin.Shade:b.beast!=null?Skin.Gold:Skin.Sand);
+            Skin.Icon(Skin.In(lair,8,1,56,56),"Prastary-4",b.beast!=null?1:.6f);
+            Skin.Text(Skin.In(lair,80,5,260,26),"Prastary",18,Skin.Ink,TextAnchor.MiddleLeft);
+            Skin.Text(Skin.In(lair,80,30,264,22),b.beast!=null?$"Czeka w środku! Nagroda {b.PrizeValue} złota albo potwór":b.PrizeTeam>=0?Teams[b.PrizeTeam]+" wybierają nagrodę":$"Zbudzi się w środku za {Clock(b.BeastWait)}",14,Soft,TextAnchor.MiddleLeft);
+            if(b.beast!=null) Skin.Bar(Skin.In(lair,170,11,170,13),b.beast.hp/(float)b.beast.stats.maxHp,Skin.Red);
+        }
         string bonus=Has(Perk.Menhirs)?"Kolejne obozy dają armii po warstwie: życie, atak, pancerz, tempo.":b.CampZeal>0?$"Każdy obóz daje całej armii +{b.CampZeal}% ataku.":Has(Perk.Crypts)?$"Stare Krypty: z każdego obozu wychodzą {Battle.CryptSkeletons} kościotrupy przy każdym biciu dzwonu.":Has(Perk.Rings)?$"Czarcie Kręgi: obóz co {Battle.RingPeriod} s wypuszcza {Battle.RingSprouts} grzybki.":Has(Perk.Camps)?
             (b.CampBonus(0)==0?"Zdobądź obóz, żeby wzmocnić posiłki.":$"Posiłki: +{10*b.CampBonus(0)}% siły, co {b.GuardPeriod(0):0.0} s.".Replace('.',',')):$"Od {(b.ZealFrom+59)/60}. minuty każdy obóz wzmacnia atak armii.";
-        Skin.Text(D(18,388,336,70),"Obóz przejmuje "+(b.races[0]==Race.Swarm?"taranik, rozpruwacz":b.races[0]==Race.Net?"tłocznik, Kolos":b.races[0]==Race.Hunters?"kat":b.races[0]==Race.Bodiless?"bezkształtny, bestia":b.races[0]==Race.Paladins?"Brat Młotnik":b.races[0]==Race.Moon?"Rycerz Półksiężyca":b.races[0]==Race.Makers?"kroczący kocioł, prototyp":b.races[0]==Race.Undead?"plugawiec, kościany olbrzym":b.races[0]==Race.Demons?"rogacz, demon z portalu":Stony?(Has(Perk.Dolmens)?"dolmen":"głaz"):!Fungal?"ciężka piechota":Has(Perk.Stumps)?"pniak":"huba")+" "+(b.Bodiless(0)?"":"albo bohater ")+"po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
+        Skin.Text(D(18,b.Haunted?388:330,336,70),"Obóz przejmuje "+(b.races[0]==Race.Swarm?"taranik, rozpruwacz":b.races[0]==Race.Net?"tłocznik, Kolos":b.races[0]==Race.Hunters?"kat":b.races[0]==Race.Bodiless?"bezkształtny, bestia":b.races[0]==Race.Paladins?"Brat Młotnik":b.races[0]==Race.Moon?"Rycerz Półksiężyca":b.races[0]==Race.Makers?"kroczący kocioł, prototyp":b.races[0]==Race.Undead?"plugawiec, kościany olbrzym":b.races[0]==Race.Demons?"rogacz, demon z portalu":Stony?(Has(Perk.Dolmens)?"dolmen":"głaz"):!Fungal?"ciężka piechota":Has(Perk.Stumps)?"pniak":"huba")+" "+(b.Bodiless(0)?"":"albo bohater ")+"po 2 s w kręgu.\n"+bonus,13.5f,Soft,TextAnchor.UpperLeft,true);
     }
 
     void RivalPage()

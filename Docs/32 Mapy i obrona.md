@@ -20,7 +20,7 @@ Graj otwiera ekran wyboru mapy. Drogi, osady i obozy są na każdej mapie w tych
 
 | Mapa | Zasada | Liczby |
 |---|---|---|
-| Rozdroże | bez zmian | |
+| Rozdroże | klasyczna mapa bez dodatków; jako jedyna nie ma Prastarego w środku | |
 | Zalane bagna | przypływ na zmianę zalewa boczne drogi i środek; piesi czekają na brzegu, złapani w wodzie brną wolniej, lotnicy lecą dalej | pierwszy po 45 s, co 40 s, trwa 14 s, zapowiedź 6 s |
 | Przełęcz lawin | na wszystkie cztery obozy spada lawina; rani i spowalnia wojsko na drodze, żołnierze właściciela obozu są bezpieczni | pierwsza po 60 s, co 45 s, 110 obrażeń, zapowiedź 5 s |
 

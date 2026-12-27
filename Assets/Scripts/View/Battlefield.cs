@@ -870,7 +870,7 @@ public sealed partial class Battlefield
     // Środek mapy przed przebudzeniem potwora: krąg zapełnia się przez ostatnie sekundy.
     void Lair(Battle b,Vector3 right,Vector3 up,in Rect view)
     {
-        if(!four || b.beast!=null || b.PrizeTeam>=0 || b.BeastWait<=0 || b.BeastWait>Battle.BeastWarning || !Sees(view,Vector3.zero,4)) return;
+        if(!b.Haunted || b.beast!=null || b.PrizeTeam>=0 || b.BeastWait<=0 || b.BeastWait>Battle.BeastWarning || !Sees(view,Vector3.zero,4)) return;
         float part=1-b.BeastWait/(float)Battle.BeastWarning;
         marks.Ring(0,0,2.6f,.3f,Ink,.034f);
         marks.Ring(0,0,2.55f,.2f,Gold,.038f,part);

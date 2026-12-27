@@ -88,7 +88,7 @@ Koszary to kuźnie podobne do kaplic, cztery poziomy. Prototyp jest mniejszą we
 ## Co zmieniłem w zasadach
 
 - **Trzy bożki:** fala z koszar jest o połowę mniejsza dopiero wtedy, gdy bożek ma pierwszą część. Każdy bożek ma 52% siły zwykłego prototypu. Zburzone koszary go nie budują.
-- **Skradziona boskość:** w pojedynku nie ma Prastarego, więc mackę daje dobicie bohatera wroga.
+- **Skradziona boskość:** w pojedynku i na Rozdrożu nie ma Prastarego, więc mackę daje dobicie bohatera wroga.
 - **Łupy na ołtarz:** gdy prototyp ma komplet, łup naprawia ten w polu.
 - **Komputer** wybiera części, wysyła prototyp, rzuca Iskrę i budzi boga tak jak gracz.
 

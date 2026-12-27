@@ -350,7 +350,7 @@ public sealed partial class BattleHud
         if(doom!=null && doom.target!=0) Toast(mid,b.Making(doom.team)?$"{(doom.team==0?"Twój bóg":Teams[doom.team]+": bóg")} rusza za {Mathf.CeilToInt(doom.time)} s, cel: {Teams[doom.target].ToLower()}":doom.team==0?$"{Mine.weapon} leci w cel: {Teams[doom.target].ToLower()}":$"{Teams[doom.team]} strzelają z superbroni w cel: {Teams[doom.target].ToLower()}",Skin.Side(doom.team));
         else if(b.elapsed-b.BeastTime<5) Toast(mid,"Prastary obudził się w środku mapy!",Skin.Gold);
         else if(b.elapsed-b.WinTime<4 && b.BeastWinner>0) Toast(mid,$"{Teams[b.BeastWinner]} pokonali Prastarego",Skin.Side(b.BeastWinner));
-        else if(b.four && b.beast==null && b.PrizeTeam<0 && b.BeastWait>0 && b.BeastWait<=6) Toast(mid,$"Prastary zbudzi się w środku za {b.BeastWait} s",Skin.Gold);
+        else if(b.Haunted && b.beast==null && b.PrizeTeam<0 && b.BeastWait>0 && b.BeastWait<=6) Toast(mid,$"Prastary zbudzi się w środku za {b.BeastWait} s",Skin.Gold);
         else if(b.elapsed>=b.WeaponFrom && b.elapsed<b.WeaponFrom+6) Toast(mid,"Superbronie gotowe! Kosztują "+Battle.WeaponCost+" złota",Skin.Gold);
         else if(e.Loot>0 && b.elapsed-e.LootTime<4) Toast(mid,$"+{e.Loot} złota za {(e.Loot>=Battle.CastleSalvage?"zamek":"koszary")}!",Skin.Gold);
         else if(leader>=0 && b.elapsed-leaderTime<6) Toast(mid,b.arena!=null?(leader==0?$"Prowadzisz! Wróg dostaje {Battle.Bounty}× złota za twoje wojsko":$"Wróg prowadzi: {Battle.Bounty}× złota za jego wojsko"):leader==0?"Prowadzisz! Rywale celują w ciebie":$"{Teams[leader]} prowadzą: {Battle.Bounty}× złota za ich wojsko",Skin.Side(leader));

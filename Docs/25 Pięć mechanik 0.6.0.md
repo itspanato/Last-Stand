@@ -45,7 +45,7 @@ Prastary, kamienny olbrzym, budzi się na środku mapy czterech stron w 3. minuc
 
 - Nagrodę bierze strona, która zadała mu **najwięcej ran**, a nie ta, która trafiła ostatnia.
 - Do wyboru w 15 s: **złoto** (150 i 10 za każdą minutę meczu) albo **potwór** z 60% zdrowia, który idzie środkiem na zamek naprzeciwko. Bez wyboru wpada złoto.
-- W pojedynku potwora nie ma.
+- W pojedynku i na Rozdrożu potwora nie ma. Rozdroże to klasyczna mapa bez dodatków, a na pozostałych mapach czterech stron Prastary budzi się jak dawniej (`Battle.Haunted`).
 
 ## Drugi perk
 
