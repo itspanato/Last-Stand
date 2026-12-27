@@ -1,6 +1,6 @@
 # Wersja 0.13.1
 
-Wersja główna, na gałęzi `main`. To [[53 Wersja 0.13.0]] z dwiema zmianami.
+Zastąpiła ją [[58 Wersja 0.14.0]]. To [[53 Wersja 0.13.0]] z dwiema zmianami.
 
 - **Bez kampanii.** Powstanie od zera. Zniknęły misje, plansza świata, ulepszenia, talenty, scenki, zegar i złoczyńca.
 - **Wszystkie 12 ras od razu.** Decyduje o tym `Glory.EveryRace`. Wartość `false` przywraca kupowanie ras za Chwałę.
