@@ -21,7 +21,7 @@ Komputer przeciw komputerowi, poziom zaawansowany, cztery losowe rasy w meczu. R
 | Paladyni Świtu | 31% | 38% | 28% | 23% | 34% | 23% | 22% | **28%** |
 | Księżycowe Elfy | 12% | 18% | 20% | 29% | 31% | 31% | 20% | **23%** |
 
-Lekki niebalans zostaje celowo. Pomoc dostaje dopiero rasa, która na jakiejś mapie wypada tragicznie ([[43 Wyniki i pomoc na mapach]]), a takiej teraz nie ma. Najbliżej są demony na Kopalni: 14% w tym pomiarze, 19% w poprzednim.
+Lekki niebalans zostaje celowo. Pomoc dostaje dopiero rasa, która na jakiejś mapie wypada tragicznie ([[43 Wyniki i pomoc na mapach]]), a takiej teraz nie ma. Najbliżej są demony na Kopalni: 14% w tym pomiarze, 19% w poprzednim. Księżycowe Elfy na Rozstajach mają tu 12%, ale razem ze wcześniejszym pomiarem 22% ze 153 gier.
 
 Połowa meczów trwa krócej niż 14–16 minut, a na Rozdarciu 9 minut.
 

@@ -941,6 +941,7 @@ public sealed class ShotRunner : MonoBehaviour
         yield return Shot("81-rasy");
         int locked=race==Race.Undead?3:4;
         yield return Click(BattleHud.TourRace(locked)); Expect("zablokowana rasa nie wpuszcza",tour.page==Tour.Page.Races);
+        if((int)race>=6) { yield return Click(Skin.At(Skin.W-130,8,120,46)); yield return Shot("81-rasy-2"); }
         yield return Click(BattleHud.TourRace((int)race)); Expect("plansza świata",tour.page==Tour.Page.Map && tour.race==race);
         yield return Shot("82-swiat");
         var path=tour.Path; var s=tour.Save;

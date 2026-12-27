@@ -47,3 +47,5 @@ Przybysze z Pustki. **Zaczynają jako słabe szepty, a każdy stopień manifesta
 Zaklęcie zamku: **Szept Otchłani**. Superbroń: **Wizja Imperium**. Armia przez 14 s jest Zgrozą, a potem przez 20 s o stopień słabsza.
 
 **Słabość:** początek meczu i brak bohatera na polu walki.
+
+![Prastary: puste miejsce, poziom 1, poziom 8 i widok z daleka](Prastary-gra.png)
