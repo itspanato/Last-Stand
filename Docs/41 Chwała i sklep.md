@@ -15,7 +15,7 @@ Gałąź `feature/chwala`, od wersji 0.11.0. Chwała to stała waluta gracza: zd
 - **Miejsce:** mecz kończy się, gdy padnie zamek gracza, więc każdy rywal, który jeszcze stoi, jest wyżej. Gdy wszystkie zamki padną naraz, gracz jest drugi.
 - **Premia:** codziennie dochodzi jedna, czekają najwyżej trzy, a każda wygrana zużywa jedną. Nowy gracz zaczyna z jedną. Doba zmienia się o północy czasu telefonu. Cofnięcie zegara nic nie daje i nic nie blokuje.
 - Pojedynek, swobodne testy, samouczek i porzucony mecz nie płacą.
-- Oba poziomy rywali płacą tyle samo.
+- Oba poziomy rywali i wszystkie stopnie [[55 Drabina trudności|drabiny]] płacą tyle samo.
 - Nagroda zapisuje się w chwili końca meczu, jeszcze przed ekranem wyników.
 
 ## Rasy

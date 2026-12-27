@@ -28,8 +28,8 @@ public sealed partial class BattleHud
     void LandScreen()
     {
         Dim(.55f);
-        Skin.Bold(Skin.At(W/2-200,8,400,48),"Wybierz mapę",27,Skin.Gold);
-        if(Skin.Button(LandBack,"Menu",Skin.Sand)) { Lands=false; return; }
+        Skin.Bold(Skin.At(W/2-200,8,400,48),Climbing?$"Stopień {Rung}: wybierz mapę":"Wybierz mapę",27,Skin.Gold);
+        if(Skin.Button(LandBack,Climbing?"Wróć":"Menu",Skin.Sand)) { Lands=false; return; }
         for(int i=0;i<LandNames.Length;i++)
         {
             var r=LandCard(i);
@@ -45,7 +45,7 @@ public sealed partial class BattleHud
             Skin.Text(Skin.In(r,10,tall+10,w-20,26),LandNames[i],19,Skin.Ink,TextAnchor.MiddleCenter,true);
             Skin.Text(Skin.In(r,10,tall+36,w-20,60),LandRules[i],13.5f,Soft,TextAnchor.UpperCenter,true);
             if(!hit) continue;
-            game.Play(null,true,(Land)i);
+            game.Play(null,true,(Land)i,Climbing?Rung:0);
             return;
         }
     }

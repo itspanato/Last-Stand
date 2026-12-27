@@ -103,16 +103,17 @@ public sealed class RaceTree
     public const int Upgrades=(int)Upgrade.Rest+1;
     public static RaceTree Of(Race race) => trees[(int)race];
 
-    readonly int[] places=new int[Upgrades];
-    bool ready;
+    int[] places;
     // Position of the technology in the table, -1 when the race does not know it.
     public int Find(Upgrade item)
     {
-        if(!ready)
+        if(places==null)
         {
-            for(int i=0;i<places.Length;i++) places[i]=-1;
-            for(int i=0;i<techs.Length;i++) places[(int)techs[i].item]=i;
-            ready=true;
+            // The simulator plays many matches at once, so the table appears only when it is complete.
+            var all=new int[Upgrades];
+            for(int i=0;i<all.Length;i++) all[i]=-1;
+            for(int i=0;i<techs.Length;i++) all[(int)techs[i].item]=i;
+            places=all;
         }
         return places[(int)item];
     }

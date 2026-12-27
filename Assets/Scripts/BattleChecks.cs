@@ -9,6 +9,7 @@ public static partial class BattleChecks
         LessonChecks.Run();
         GloryChecks.Run();
         ScoreChecks.Run();
+        LadderChecks.Run();
         CheckDefense();
         CheckFronts();
         CheckCommanders();

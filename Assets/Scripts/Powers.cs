@@ -280,6 +280,8 @@ public partial class Battle
     int prizeEnd;
     public int PrizeLeft => PrizeTeam<0 ? 0 : Math.Max(0,(prizeEnd-ticks+29)/30);
     int BeastSteps => (int)(elapsed/60);
+    // On the ladder a rival never takes the gold: its monster always marches on the player.
+    bool Sent(int team) => team>0 && Faces(Hurdle.Monster);
     public int PrizeValue => PrizeGold+PrizeGrowth*BeastSteps;
     // Last winner, for the message on the screen.
     public int BeastWinner { get; private set; }=-1;
@@ -318,10 +320,11 @@ public partial class Battle
         if(team<0 || team!=PrizeTeam || Ended) return false;
         PrizeTeam=-1;
         if(hp[team]<=0) return true;
-        if(!monster) { economies[team].Prize(PrizeValue); return true; }
+        bool sent=Sent(team);
+        if(!monster && !sent) { economies[team].Prize(PrizeValue); return true; }
         var profile=stats[BeastStats].Strengthened(BeastSteps);
-        var f=new Fighter { id=++nextId,team=team,race=races[team],kind=2,beast=true,stats=profile,hp=profile.maxHp*PrizeHealth/100,attacker=team,
-            lane=1,dest=Destination(team,1),entry=1 };
+        var f=new Fighter { id=++nextId,team=team,race=races[team],kind=2,beast=true,stats=profile,hp=profile.maxHp*(sent ? Ladder.Vigor : PrizeHealth)/100,attacker=team,
+            lane=1,dest=sent ? 0 : Destination(team,1),entry=1 };
         Equip(f);
         units.Add(f);
         impacts.Add(new Impact { x=0,z=0,radius=2.5f,team=team,kind=3,wave=true });

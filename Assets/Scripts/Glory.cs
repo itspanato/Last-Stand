@@ -33,6 +33,8 @@ public static class Glory
         public List<string> heroes=new List<string>(), picks=new List<string>();
         public string rented="";
         public bool trying;
+        // Drabina trudności: najwyższy wygrany stopień każdej rasy, po numerze rasy.
+        public List<int> ladder=new List<int>();
 
         public bool Has(Race race) => Array.IndexOf(Starting,race)>=0 || gifts.Contains((int)race) || bought.Exists(x=>x.race==(int)race);
     }
@@ -126,5 +128,20 @@ public static class Glory
         if(rented!=null && rented.race==race) return rented;
         foreach(var id in s.picks) { var c=Champions.Find(id); if(c!=null && c.race==race && HasHero(s,c)) return c; }
         return Champions.Default(race);
+    }
+
+    // ── Drabina trudności ───────────────────────────────────────────────
+    // Stopnie i ich zasady są w Ladder. Tu jest tylko to, dokąd gracz doszedł każdą rasą.
+    public static int Won(Save s,Race race) => (int)race<s.ladder.Count ? Math.Max(0,Math.Min(Ladder.Steps,s.ladder[(int)race])) : 0;
+    // Najwyższy stopień, na którym można zagrać. Wszystkie niższe zostają otwarte.
+    public static int Open(Save s,Race race) => Math.Min(Ladder.Steps,Won(s,race)+1);
+    public static int Climbed(Save s) { int n=0; foreach(var race in Races.All) n+=Won(s,race); return n; }
+    // Wygrany stopień. Prawda tylko za pierwszym razem. Przegrana niczego nie zapisuje, więc niczego nie odbiera.
+    public static bool Climb(Save s,Race race,int step)
+    {
+        if(step<1 || step>Ladder.Steps || step!=Won(s,race)+1) return false;
+        while(s.ladder.Count<=(int)race) s.ladder.Add(0);
+        s.ladder[(int)race]=step;
+        return true;
     }
 }

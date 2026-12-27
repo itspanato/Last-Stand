@@ -26,6 +26,8 @@ public static class Scores
         public int version=1;
         public string id, time, game, source, map, level;
         public int corner, seconds;
+        // Stopień drabiny trudności albo 0, gdy to zwykły mecz. Na drabinie level nic nie znaczy.
+        public int step;
         // Fałsz, gdy gracz wyszedł przed końcem. Taki mecz zostaje w zapisie, ale nie liczy się do siły ras.
         public bool finished;
         public Seat[] seats;
@@ -35,7 +37,7 @@ public static class Scores
     // Zręcznego fałszerstwa to nie wykryje: pewny wynik da dopiero mecz rozegrany na serwerze.
     public static bool Sane(Match m)
     {
-        if(m==null || m.version!=1 || m.id==null || m.id.Length!=32 || m.seats==null || m.seats.Length!=4 || m.seconds<0 || m.seconds>7200) return false;
+        if(m==null || m.version!=1 || m.id==null || m.id.Length!=32 || m.seats==null || m.seats.Length!=4 || m.seconds<0 || m.seconds>7200 || m.step<0 || m.step>Ladder.Steps) return false;
         if(!Named(typeof(Land),m.map) || !Named(typeof(Level),m.level)) return false;
         int first=0;
         foreach(var s in m.seats)
@@ -63,7 +65,7 @@ public static class Scores
         var m=new Match
         {
             id=Guid.NewGuid().ToString("N"),time=utc.ToString("yyyy-MM-ddTHH:mm:ssZ",System.Globalization.CultureInfo.InvariantCulture),
-            game=game,source=source,map=b.land.ToString(),level=b.level.ToString(),corner=b.turn,seconds=(int)b.elapsed,finished=b.Ended,seats=new Seat[b.Sides]
+            game=game,source=source,map=b.land.ToString(),level=b.level.ToString(),corner=b.turn,step=b.step,seconds=(int)b.elapsed,finished=b.Ended,seats=new Seat[b.Sides]
         };
         for(int t=0;t<b.Sides;t++)
             m.seats[t]=new Seat

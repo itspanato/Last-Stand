@@ -50,9 +50,10 @@ public sealed class Commander
     static readonly string[] SupportNames = { "Naprawa zamku", "Naprawa koszar", "Posiłki" };
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
 
-    public Commander(int team, Opening style, Level level=Level.Advanced)
+    // A step of the ladder brings its own rest instead of the level.
+    public Commander(int team, Opening style, Level level=Level.Advanced, int step=0)
     {
-        pause=level==Level.Medium ? Pause : 0;
+        pause=step>0 ? Ladder.Rest(step) : level==Level.Medium ? Pause : 0;
         this.team=team;
         this.style=style;
     }

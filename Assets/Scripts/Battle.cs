@@ -151,8 +151,9 @@ public partial class Battle
     public readonly Level level;
     // The hero picked by the player. Rivals always bring the free one.
     public readonly Champion champion;
-    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null, Level level = Level.Advanced, Arena arena = null, Land land = Land.Crossroads, int turn = 0, Champion champion = null)
+    public Battle(UnitStats[] stats = null, Opening? opponent = null, bool four = false, bool alternate = false, Race[] races = null, Level level = Level.Advanced, Arena arena = null, Land land = Land.Crossroads, int turn = 0, Champion champion = null, int step = 0)
     {
+        this.step=four && arena==null ? step : 0;
         this.champion=champion ?? Champions.Default(races!=null ? races[0] : Race.Humans);
         this.level=level;
         this.land=four ? land : Land.Crossroads;
@@ -220,7 +221,7 @@ public partial class Battle
                 economies[t].Reset();
                 if(t==Sides-1) Outfit();
             }
-        if (economies != null) Assist();
+        if (economies != null) { Assist(); Climb(); }
         if (economies != null) for (int t = 0; t < Sides; t++) ApplyUpgrades(t);
         ResetDefense();
         ResetSpores();

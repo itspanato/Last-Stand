@@ -89,6 +89,7 @@ static class Program
         if(a.Length>5) Battle.Mine=int.Parse(a[5]);
         int n=a.Length>0?int.Parse(a[0]):200;
         string mode=a.Length>1?a[1]:"mieszane";
+        if(mode=="drabina") { Climbing.Run(n,a.Length>2?int.Parse(a[2]):1,extra,Battle.Map); return; }
         var rnd=new Random(a.Length>2?int.Parse(a[2]):1);
         var later=new Random((a.Length>2?int.Parse(a[2]):1)+1000);
         var setups=new List<(Perk[],Perk[],Opening[])>();

@@ -73,6 +73,9 @@ public sealed partial class Battlefield
     int stamp;
 
     public void ShowMap(bool active) => shown=active;
+    // Proporzec gracza za drabinę trudności: 0 brak, 1 brąz, 2 srebro, 3 złoto.
+    public int Pennant;
+    static readonly Color32[] Metals={ default,new Color32(206,124,62,255),new Color32(206,218,232,255),new Color32(255,205,72,255) };
     public void Release()
     {
         lands.Release();
@@ -250,6 +253,7 @@ public sealed partial class Battlefield
             {
                 Place(!live?castleRuins[race]:b.Unguarded(t)?throne:castles[race,level],x,z,live?t:4,Pop(keep[t],!live?9:b.Unguarded(t)?8:level),live?2.9f:0);
                 if(live && race==(int)Race.Stones) { var c=Crystal(true,level); Hover(x,c.x,z,t,c.y,t); }
+                if(live && t==0 && Pennant>0) Standard(x,z,right,up);
                 if(live && b.hp[t]<b.CastleMax(t)) overlay.Bar(new Vector3(x,0,z)-up*2.35f,right*2.1f,up*.2f,b.hp[t]/(float)b.CastleMax(t),Sides[t]);
             }
             if(b.economies==null) continue;
@@ -277,6 +281,32 @@ public sealed partial class Battlefield
         }
     }
 
+    // Proporzec stoi po zewnętrznej stronie zamku i powiewa na zewnątrz: drzewce, gałka i sześć pasów materiału z wcięciem.
+    void Standard(float x,float z,Vector3 right,Vector3 up)
+    {
+        float side=x<0 ? -1 : 1;
+        var foot=new Vector3(x+side*2.7f,.05f,z-1.2f);
+        Vector3 out_=right*side, top=foot+up*3.7f;
+        marks.Disc(foot.x,foot.z,.42f,new Color32(43,28,20,120));
+        overlay.Face(foot+up*1.85f,right*.13f,up*1.9f,Ink);
+        overlay.Face(foot+up*1.85f,right*.06f,up*1.84f,new Color32(150,96,58,255));
+        overlay.Face(top,right*.2f,up*.2f,Ink);
+        overlay.Face(top,right*.13f,up*.13f,Metals[Pennant]);
+        var cloth=Metals[Pennant];
+        var shade=Color32.Lerp(cloth,Ink,.28f);
+        const int parts=6;
+        const float length=.34f, half=.56f;
+        Vector3 At(int i,float y) => top-up*.85f+out_*(.1f+i*length)+up*(y+.09f*Mathf.Sin(clock*4.2f-i*.95f)*i/parts*1.6f);
+        for(int layer=0;layer<2;layer++)
+            for(int i=0;i<parts;i++)
+            {
+                // Najpierw ciemna obwódka, potem materiał: każdy pas trochę innej barwy, jak fałda.
+                float edge=layer==0 ? .09f : 0, a=half+edge, notch=i==parts-1 ? .3f : 0;
+                var color=layer==0 ? Ink : Mathf.Sin(clock*4.2f-i*.95f)>0 ? cloth : shade;
+                overlay.Quad(At(i,-a),At(i,0),At(i+1,0)-out_*(notch-edge),At(i+1,-a)+out_*edge,color);
+                overlay.Quad(At(i,0),At(i,a),At(i+1,a)+out_*edge,At(i+1,0)-out_*(notch-edge),color);
+            }
+    }
     // Wysokość i rozmiar kryształu nad zamkiem albo koszarami kręgu.
     public static Vector2 Crystal(bool castle,int level) => castle ? new Vector2(1.9f+.35f*level,.95f+.15f*level) : new Vector2(1.3f+.2f*level,.42f+.07f*level);
     // Kryształ kręgu wisi w powietrzu: kołysze się i powoli obraca.

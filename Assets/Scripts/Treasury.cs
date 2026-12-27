@@ -7,6 +7,8 @@ public sealed class Treasury
     public Glory.Save save;
     // Nagroda za właśnie skończony mecz. Null, dopóki trwa albo gdy nie płaci.
     public Glory.Result result;
+    // Stopień drabiny zdobyty w tym meczu po raz pierwszy. Zero, gdy nic nie doszło.
+    public int climbed;
     // Automatyczne testy ekranów grają na zapisie w pamięci i nie ruszają zapisu gracza.
     public bool sandbox;
 
@@ -46,7 +48,7 @@ public sealed class Treasury
         Glory.Visit(save,Today);
         Store();
     }
-    public void Begin() => result=null;
+    public void Begin() { result=null; climbed=0; }
     // Wywoływane po każdej klatce bitwy. Nagroda zapisuje się od razu, więc zamknięcie gry jej nie zabiera.
     public void Track(Battle b)
     {
@@ -54,6 +56,7 @@ public sealed class Treasury
         if(save.rented!="" && !b.Choosing && b.champion!=null && b.champion.id==save.rented) { Glory.Return(save); Store(); }
         if(result!=null || !b.Ended || !Glory.Pays(b)) return;
         result=Glory.Finish(save,Glory.Place(b),Today);
+        if(result.place==1 && Glory.Climb(save,b.races[0],b.step)) climbed=b.step;
         Store();
     }
     public Champion HeroOf(Race race) => Glory.HeroOf(save,race);

@@ -11,9 +11,11 @@ public interface IGame
     Race Race { get; }
     Level Level { get; }
     void Set(Level level);
-    void Play(Opening? opponent,bool four,Land land=Land.Crossroads);
+    // step to stopień drabiny trudności, 0 to zwykły mecz.
+    void Play(Opening? opponent,bool four,Land land=Land.Crossroads,int step=0);
     Land Land { get; }
     void Pick(Race race);
+    void Enlist(Race race);
     void Restart();
     void Menu();
     void Leave();
@@ -320,6 +322,7 @@ public sealed partial class BattleHud
         if(Time.unscaledTime<noteUntil) { Toast(mid,note,noteColor); return; }
         var e=b.economies[0];
         if(b.Leader!=leader) { leader=b.Leader; leaderTime=b.elapsed; }
+        if(b.step>0 && b.elapsed<7) { Toast(mid,$"Stopień {b.step}. {NewRule(b.step)}",Skin.Gold); return; }
         if(b.elapsed-b.LevyTime<5) { Toast(mid,"Pospolite ruszenie! Dwie dodatkowe fale",Skin.Gold); return; }
         var gate=b.portals[0];
         if(gate!=null && gate.Breaking) { Toast(mid,$"Demon zrywa pęta! Wyjdzie za {Mathf.Max(1,gate.Wait)} s",Skin.Red); return; }

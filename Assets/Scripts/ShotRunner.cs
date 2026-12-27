@@ -41,6 +41,7 @@ public sealed class ShotRunner : MonoBehaviour
         g.Treasury.sandbox=true; g.Treasury.save=Rich();
         if(only=="bohaterowie") { yield return Heroes(g); Application.Quit(); yield break; }
         if(only=="wyniki") { yield return Ledgers(g); Application.Quit(); yield break; }
+        if(only=="drabina") { yield return Ladders(g); Application.Quit(); yield break; }
         if(only=="chwala") { yield return Glories(g); Application.Quit(); yield break; }
         if(Want("menu")) yield return Shot("01-menu",40);
         // -rasa grzyby robi te same zdjęcia drugą rasą.
@@ -688,6 +689,76 @@ public sealed class ShotRunner : MonoBehaviour
         log.Agree(false); log.Track(Won()); Expect("po cofnięciu zgody cisza",post.Count==2 && !log.Agreed);
         Chronicle.Courier=null;
         GUIUtility.systemCopyBuffer=clip; PlayerPrefs.SetInt("game.race",race); PlayerPrefs.SetInt("game.land",land); PlayerPrefs.Save();
+    }
+    // Drabina trudności prawdziwym dotykiem: wybór rasy i stopnia, mapa, mecz, wygrana, przegrana, zapis i proporzec.
+    IEnumerator Ladders(Prototype g)
+    {
+        target=g;
+        const string key="chwala.v1", raceKey="game.race", landKey="game.land";
+        string kept=PlayerPrefs.GetString(key,""); int keptRace=PlayerPrefs.GetInt(raceKey,0), keptLand=PlayerPrefs.GetInt(landKey,0);
+        var v=g.Treasury; v.sandbox=false; v.save=new Glory.Save { day=Glory.Day(System.DateTime.Now),bonuses=1 };
+        IEnumerator Frames(int n) { for(int i=0;i<n;i++) yield return null; }
+        int Won(Race race) => Glory.Won(v.save,race);
+        int Rung() => g.Hud.Rung;
+        g.Enlist(Race.Humans); g.Leave(); yield return Frames(2);
+        yield return Shot("l01-menu",40);
+        yield return Click(BattleHud.LadderKey); Expect("przycisk otwiera drabinę",g.Hud.Climbing && (bool)Get(g,"menu"));
+        yield return Shot("l02-pusta");
+        yield return Click(BattleHud.LadderRace((int)Race.Stones)); Expect("wybór rasy",g.Race==Race.Stones && g.Hud.Climbing);
+        yield return Click(BattleHud.LadderStep(8)); Expect("podgląd zamkniętego stopnia",Rung()==8); yield return Shot("l03-zamkniety");
+        yield return Click(BattleHud.LadderPlay); Expect("zamknięty stopień nie rusza, tylko prowadzi do otwartego",!g.Hud.Lands && Rung()==1);
+        yield return Click(BattleHud.LadderStep(10)); yield return Shot("l04-szczyt",5);
+        yield return Click(BattleHud.LadderStep(1)); yield return Click(BattleHud.LadderPlay); Expect("start prowadzi do wyboru mapy",g.Hud.Lands && Rung()==1);
+        yield return Shot("l05-mapa");
+        yield return Click(BattleHud.LandBack); Expect("powrót z mapy na drabinę",!g.Hud.Lands && g.Hud.Climbing);
+        yield return Click(BattleHud.LadderPlay); yield return Click(BattleHud.LandCard((int)Land.Marsh)); yield return Frames(3);
+        Expect("mecz na stopniu 1",g.Sim.step==1 && g.Sim.Choosing && g.Sim.races[0]==Race.Stones && g.Sim.land==Land.Marsh); yield return Shot("l06-perk");
+        yield return Click(BattleHud.RaceTab(1)); Expect("rasa jest już wybrana",g.Sim.races[0]==Race.Stones);
+        yield return Click(BattleHud.HeroPick); Expect("bohater do wyboru",g.Hud.Shop); yield return Click(BattleHud.ShopBack); Expect("dalej ten sam stopień",g.Sim.step==1 && g.Sim.Choosing);
+        yield return Click(Skin.At((Skin.W+836)/2-120,8,120,44)); yield return Frames(2); Expect("wyjście przed meczem wraca na drabinę",(bool)Get(g,"menu") && g.Hud.Climbing);
+        yield return Click(BattleHud.LadderPlay); yield return Click(BattleHud.LandCard((int)Land.Crossroads)); yield return Frames(3);
+        yield return Click(Skin.At((Skin.W-836)/2,78,276,Skin.H/2-45)); yield return Frames(40); Expect("bitwa się zaczyna",!g.Sim.Choosing && g.Sim.magic[0].Choice!=Perk.None);
+        g.Paused=false; yield return Shot("l07-poczatek",40);
+        g.Menu(); yield return Shot("l08-pauza",10); g.Resume();
+
+        // Wygrana: stopień, zapis na dysku i od razu następny.
+        void Win() { var b=g.Sim; Advance(b,40,new Commander(0,Opening.Army)); b.hp[1]=b.hp[2]=b.hp[3]=0; }
+        void Lose() { var b=g.Sim; Advance(b,40,new Commander(0,Opening.Army)); b.hp[0]=0; }
+        Rect Result(int i) => BattleHud.ResultKey(BattleHud.ResultSheet(4,true,true),i);
+        void Start(Race race,int step,Land land=Land.Crossroads) { g.Enlist(race); g.Play(null,true,land,step); g.Sim.Choose(0,Races.Pick(race,Perk.Order)); }
+        Win(); yield return Frames(30);
+        Expect("stopień zdobyty",v.climbed==1 && Won(Race.Stones)==1 && Won(Race.Humans)==0 && v.result.place==1);
+        Expect("postęp jest na dysku",Glory.Won(JsonUtility.FromJson<Glory.Save>(PlayerPrefs.GetString(key)),Race.Stones)==1);
+        Expect("stopień w zapisie meczu",g.Chronicle.matches.Last().step==1); yield return Shot("l09-wygrana");
+        yield return Click(Result(0)); yield return Frames(3); Expect("następny stopień jednym dotknięciem",g.Sim.step==2 && g.Sim.Choosing && g.Sim.races[0]==Race.Stones);
+        g.Sim.Choose(0,Races.Pick(g.Race,Perk.Order)); Lose(); yield return Frames(30);
+        Expect("przegrana niczego nie odbiera",v.climbed==0 && Won(Race.Stones)==1 && Glory.Open(v.save,Race.Stones)==2); yield return Shot("l10-przegrana");
+        yield return Click(Result(0)); yield return Frames(3); Expect("jeszcze raz ten sam stopień",g.Sim.step==2 && g.Sim.Choosing);
+        g.Sim.Choose(0,Races.Pick(g.Race,Perk.Order)); Lose(); yield return Frames(30);
+        yield return Click(Result(1)); yield return Frames(2); Expect("z wyników na drabinę",(bool)Get(g,"menu") && g.Hud.Climbing && Rung()==2);
+        Start(Race.Stones,1); Win(); yield return Frames(30); Expect("powtórka stopnia nic nie dodaje",v.climbed==0 && Won(Race.Stones)==1); yield return Shot("l11-powtorka");
+        for(int i=0;i<3;i++) { g.Restart(); yield return null; Expect("od nowa ten sam stopień",g.Sim.step==1); }
+
+        // Różny postęp, srebro i złoto.
+        v.save.ladder=new System.Collections.Generic.List<int> { 4,10,1,0,7,5,3,9,0,2,6,1 };
+        g.Leave(); yield return Frames(2); yield return Shot("l12-w-trakcie");
+        yield return Click(BattleHud.LadderRace((int)Race.Humans)); yield return Shot("l13-ludzie-5");
+        Start(Race.Humans,5); g.Paused=false; yield return Shot("l14-braz",60); Win(); yield return Frames(30); Expect("srebro od stopnia 5",Won(Race.Humans)==5); yield return Shot("l15-srebro");
+        Start(Race.Net,10); yield return Shot("l16-najwyzszy",5); g.Paused=false; g.Base(); yield return Shot("l17-proporzec-srebrny",70);
+        Win(); yield return Frames(30); Expect("szczyt",Won(Race.Net)==10 && v.climbed==10); yield return Shot("l18-szczyt");
+        yield return Click(Result(0)); yield return Frames(3); Expect("po szczycie gra się dalej na szczycie",g.Sim.step==10 && g.Sim.Choosing); yield return Shot("l19-perk-szczyt");
+        g.Sim.Choose(0,Races.Pick(g.Race,Perk.Order)); g.Paused=false; g.Base(); yield return Shot("l20-proporzec-zloty",70);
+        // Inna rasa przed meczem gra na swoim otwartym stopniu.
+        g.Play(null,true,Land.Crossroads,8); g.Pick(Race.Moon); Expect("zmiana rasy nie otwiera stopni",g.Sim.step==2 && g.Sim.races[0]==Race.Moon);
+        g.Leave(); yield return Frames(2); yield return Click(BattleHud.ShopBack); Expect("z drabiny do menu",!g.Hud.Climbing && (bool)Get(g,"menu")); yield return Shot("l21-menu-koniec");
+        yield return Click(BattleHud.LedgerKey); yield return Click(BattleHud.LedgerTab(1)); Expect("mecze z drabiny na liście",g.Hud.Ledger && g.Chronicle.matches.Count(m=>m.step>0)>4); yield return Shot("l22-lista"); yield return Click(BattleHud.ShopBack);
+        yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f),198,330,78)); Expect("zwykła gra bez drabiny",g.Hud.Lands && !g.Hud.Climbing);
+        yield return Click(BattleHud.LandCard(0)); yield return Frames(3); Expect("zwykły mecz",g.Sim.step==0 && g.Sim.Choosing && g.Sim.level==g.Level);
+        yield return Click(BattleHud.RaceTab((int)Race.Fungi)); Expect("zwykły mecz ma zakładki ras",g.Sim.races[0]==Race.Fungi); g.Leave(); yield return Frames(2); Expect("zwykły mecz wraca do menu",!g.Hud.Climbing);
+        v.Read(); Expect("zapis przetrwał wczytanie",Won(Race.Net)==10 && Won(Race.Humans)==5);
+
+        if(kept=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,kept);
+        PlayerPrefs.SetInt(raceKey,keptRace); PlayerPrefs.SetInt(landKey,keptLand); PlayerPrefs.Save(); v.sandbox=true;
     }
     // Chwała prawdziwym dotykiem: licznik, sklep, nagrody za mecz, zapis i zablokowane rasy.
     IEnumerator Glories(Prototype g)
