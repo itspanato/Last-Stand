@@ -816,7 +816,7 @@ public sealed class ShotRunner : MonoBehaviour
     static Land[] Chosen()
     {
         var args=System.Environment.GetCommandLineArgs(); int i=System.Array.IndexOf(args,"-mapa");
-        return i>=0 && System.Enum.TryParse(args[i+1],out Land one) ? new[]{ one } : new[]{ Land.Marsh,Land.Mountains,Land.Mine,Land.Desert,Land.Volcano,Land.Rift };
+        return i>=0 && System.Enum.TryParse(args[i+1],out Land one) ? new[]{ one } : new[]{ Land.Marsh,Land.Mountains,Land.Mine,Land.Desert,Land.Volcano,Land.Rift,Land.Blizzard };
     }
     IEnumerator LandShots(Prototype g,Race race)
     {
@@ -830,7 +830,7 @@ public sealed class ShotRunner : MonoBehaviour
             yield return Click(BattleHud.LandCard((int)land));
             Expect("mapa "+land,!(bool)Get(g,"menu") && g.Sim.land==land && g.Sim.Choosing);
             g.Pick(race); Expect("mapa zostaje po zmianie rasy",g.Sim.land==land);
-            var b=g.Sim; string n=land switch { Land.Marsh=>"91-bagna",Land.Mountains=>"92-gory",Land.Mine=>"94-kopalnia",Land.Desert=>"95-pustynia",Land.Rift=>"97-rozdarcie",_=>"96-wulkan" };
+            var b=g.Sim; string n=land switch { Land.Marsh=>"91-bagna",Land.Mountains=>"92-gory",Land.Mine=>"94-kopalnia",Land.Desert=>"95-pustynia",Land.Rift=>"97-rozdarcie",Land.Blizzard=>"98-sniezyca",_=>"96-wulkan" };
             b.Choose(0,Races.Pick(race,Perk.Order)); g.Base(); yield return Shot(n+"-baza",60);
             var p=new Commander(0,Opening.Army);
             bool marsh=land==Land.Marsh;
@@ -872,6 +872,26 @@ public sealed class ShotRunner : MonoBehaviour
                 Until(()=>b.QuakeWait==3); b.mercy[0]=true; g.Base(); yield return Shot(n+"-laska",60);
                 Until(()=>b.elapsed>330); g.Jump(Vector2.zero); yield return Shot(n+"-szerokie",60);
                 g.Overview(); yield return Shot(n+"-calosc",60);
+            }
+            else if(land==Land.Blizzard)
+            {
+                bool Screen(float x,float z) { var q=g.View.WorldToViewportPoint(new Vector3(x,1,z)); return q.x>0 && q.x<1 && q.y>0 && q.y<1; }
+                void Touch(float x,float z) => typeof(Prototype).GetMethod("Pick",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic,null,new[]{ typeof(Vector2) },null).Invoke(g,new object[]{ (Vector2)g.View.WorldToScreenPoint(new Vector3(x,1.6f,z)) });
+                int hidden=Enumerable.Range(1,3).First(t=>!b.SeesCastle(0,t) && b.hp[t]>0);
+                g.Paused=true; g.Rival(hidden); yield return Shot(n+"-zamek-ukryty",90);
+                g.Hud.Close(); Touch(b.HomeX(hidden),b.HomeZ(hidden)); Expect("dotknięcie ukrytego zamku nic nie otwiera",Screen(b.HomeX(hidden),b.HomeZ(hidden)) && Get(g.Hud,"page").ToString()=="None");
+                g.Overview(); yield return Shot(n+"-calosc",90);
+                // Zwiadowca pod zamkiem rywala odsłania go razem z osadą.
+                float sx=b.HomeX(hidden)*.72f, sz=b.HomeZ(hidden)*.72f;
+                for(int i=0;i<9;i++) { Foe(b,0,sx+(i%3-1)*.9f,sz+(i/3-1)*.9f); b.units[b.units.Count-1].hp=9999; b.units[b.units.Count-1].stun=2; }
+                b.Step(.3f); g.Rival(hidden); g.Hud.Close(); Expect("zwiadowcy odsłonili zamek",b.SeesCastle(0,hidden)); yield return Shot(n+"-zamek-odkryty",100);
+                b.units.RemoveAll(u=>u.id>800000);
+                b.Step(.3f); Expect("zamek znów ginie w zamieci",!b.SeesCastle(0,hidden)); g.Hud.OpenRival(hidden); yield return Shot(n+"-rywal",60);
+                Fighter foe=null; Until(()=>(foe=b.units.FirstOrDefault(u=>u.team!=0 && u.team<4 && b.Sees(0,u.x,u.z)))!=null);
+                g.Hud.Close(); g.Jump(new Vector2(foe.x,foe.z)); b.selected=foe; yield return Shot(n+"-walka",70); Expect("widocznego wroga można zaznaczyć",b.selected==foe);
+                foe.x=b.HomeX(hidden); foe.z=b.HomeZ(hidden); yield return null; yield return null; Expect("wróg w zamieci traci zaznaczenie",b.selected==null);
+                Until(()=>b.elapsed>430); g.Overview(); yield return Shot(n+"-pozniej",90); g.Jump(Vector2.zero); yield return Shot(n+"-srodek",70);
+                Until(()=>b.CanFire(0,hidden) || b.elapsed>600); g.Hud.Show(8); yield return Shot(n+"-superbron",40); g.Hud.Close();
             }
             else if(land==Land.Volcano)
             {

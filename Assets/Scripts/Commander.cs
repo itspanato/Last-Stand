@@ -71,7 +71,7 @@ public sealed class Commander
         float x=b.HomeX(team), z=b.HomeZ(team);
         foreach(var f in b.units)
         {
-            if(f.team!=team && b.four && f.dest!=team) continue;
+            if(f.team!=team && (b.four && f.dest!=team || !b.Sees(team,f.x,f.z))) continue;
             float dx=x-f.x, dz=z-f.z;
             float d=dx*dx+dz*dz;
             if(f.team==team)
@@ -129,15 +129,15 @@ public sealed class Commander
         int Power(int t)
         {
             // Shares, not raw health, because every race builds with different walls.
-            int n=100*b.hp[t]/b.CastleMax(t)+100*b.economies[t].Earned/rich;
-            for(int l=0;l<b.Lanes;l++) n+=60/b.Lanes*b.gateHp[b.Slot(t,l)]/b.BarracksMax(t);
+            int n=100*b.KnownCastle(team,t)/b.CastleMax(t)+100*b.economies[t].Earned/rich;
+            for(int l=0;l<b.Lanes;l++) n+=60/b.Lanes*b.KnownGate(team,b.Slot(t,l))/b.BarracksMax(t);
             return n;
         }
         int strong=-1, weak=-1;
         for(int t=0;t<b.Sides;t++)
         {
             if(t==team || b.hp[t]<=0 || b.TargetWait(t)>0) continue;
-            if(b.hp[t]*100<=b.CastleMax(t)*b.WeaponPower) return t;
+            if(b.KnownCastle(team,t)*100<=b.CastleMax(t)*b.WeaponPower) return t;
             if(strong<0 || Power(t)>Power(strong)) strong=t;
             if(weak<0 || Power(t)<Power(weak)) weak=t;
         }
@@ -213,7 +213,7 @@ public sealed class Commander
         {
             int foe=b.four ? Battle.Destination(team,l) : 1-team;
             int slot=b.four ? b.Slot(foe,2-l) : b.Slot(foe,b.arena!=null ? l : 0);
-            int score=b.hp[foe]<=0 ? -60 : 100-60*b.hp[foe]/b.CastleMax(foe)-40*b.gateHp[slot]/b.BarracksMax(foe);
+            int score=b.hp[foe]<=0 ? -60 : 100-60*b.KnownCastle(team,foe)/b.CastleMax(foe)-40*b.KnownGate(team,slot)/b.BarracksMax(foe);
             score+=Math.Min(60,fronts[l].advance/6);
             if(score>most) { most=score; best=l; }
         }

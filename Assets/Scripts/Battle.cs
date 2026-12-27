@@ -233,6 +233,7 @@ public partial class Battle
         ResetLand();
         for(int t=0;t<Sides;t++)
             for(int l=0;l<Lanes;l++) Spawn(t,false,l);
+        ResetFog();
         if(economies!=null) StartCommanders();
         PeakUnits=units.Count;
     }
@@ -496,6 +497,7 @@ public partial class Battle
             ResolveFronts();
             SendLevies();
         }
+        if(ticks%SightTicks==0) Scout();
         if(economies!=null && ticks%30==0 && arena?.calm!=true)
             for(int t=1;t<Sides;t++)
             {

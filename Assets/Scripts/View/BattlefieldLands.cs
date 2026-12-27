@@ -24,6 +24,7 @@ public sealed partial class Battlefield
         else if(b.land==Land.Desert) Sandstorm(b,right,up,view);
         else if(b.land==Land.Volcano) for(int i=0;i<4;i++) Eruption(b,i,right,up,view);
         else if(b.land==Land.Rift) Rift(b,right,up,view);
+        else if(b.land==Land.Blizzard) Blizzard(b,right,up,view);
     }
 
     void Mine(Battle b,Vector3 right,Vector3 up,in Rect view)

@@ -28,7 +28,7 @@ public sealed partial class BattleHud
         foreach(var f in b.units)
         {
             float d=(f.x-p.x)*(f.x-p.x)+(f.z-p.z)*(f.z-p.z);
-            if(d<best && b.CanMark(0,f)) { best=d; prey=f; }
+            if(d<best && b.CanMark(0,f) && b.Sees(0,f.x,f.z)) { best=d; prey=f; }
         }
         return prey!=null && Mark(prey);
     }
@@ -215,7 +215,7 @@ public sealed partial class BattleHud
         if(b.MarkWait(0)>0) return null;
         foreach(var f in b.units)
         {
-            if(f.team==0 || !b.CanMark(0,f)) continue;
+            if(f.team==0 || !b.CanMark(0,f) || !b.Sees(0,f.x,f.z)) continue;
             float d=Vector2.Distance(new Vector2(f.x,f.z),new Vector2(b.HomeX(0),b.HomeZ(0)));
             if(d>26) continue;
             float score=b.MarkValue(0,f)*2-d-f.hp/60f;

@@ -67,7 +67,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         Race=(Race)PlayerPrefs.GetInt(RaceKey,0);
         if(System.Array.IndexOf(Races.All,Race)<0) Race=Race.Humans;
         Level=PlayerPrefs.GetInt(LevelKey,(int)Level.Medium)==(int)Level.Advanced ? Level.Advanced : Level.Medium;
-        Land=(Land)Mathf.Clamp(PlayerPrefs.GetInt(LandKey,0),0,(int)Land.Rift);
+        Land=(Land)Mathf.Clamp(PlayerPrefs.GetInt(LandKey,0),0,(int)Land.Blizzard);
         turn=Random.Range(0,4);
         Welcome=PlayerPrefs.GetInt(LessonKey,0)==0;
         sim=new Battle(UnitProfile.Read());
@@ -305,6 +305,7 @@ public sealed class Prototype : MonoBehaviour, IGame
         Fighter nearest=null;
         foreach(var f in sim.units)
         {
+            if(!sim.Sees(0,f.x,f.z)) continue;
             // Prastary jest wielki, więc łatwiej w niego trafić palcem.
             float wide=f.rooted?reach*2:reach;
             if(!Near2(new Vector3(f.x,f.rooted?1.9f:f.stats.flying?1.9f:.6f,f.z),p,ref wide)) continue;
@@ -317,7 +318,7 @@ public sealed class Prototype : MonoBehaviour, IGame
             for(int l=0;l<sim.Lanes;l++)
                 if(Near2(sim.Open?new Vector3(sim.GateAtX(0,l),.8f,sim.GateAtZ(0,l)):Battlefield.BarracksCenter,p,ref size)) pick=l;
             for(int t=0;t<sim.Sides;t++)
-                if(sim.hp[t]>0 && Near2(new Vector3(sim.HomeX(t),1.6f,sim.HomeZ(t)),p,ref size)) pick=10+t;
+                if(sim.hp[t]>0 && sim.SeesCastle(0,t) && Near2(new Vector3(sim.HomeX(t),1.6f,sim.HomeZ(t)),p,ref size)) pick=10+t;
             if(sim.four) for(int i=0;i<4;i++)
                 if(Near2(new Vector3(sim.camps[i].TentX,.8f,sim.camps[i].TentZ),p,ref size)) pick=20;
             if(sim.forges[0]!=null && sim.hp[0]>0) for(int i=0;i<sim.Shops(0);i++)
@@ -399,6 +400,8 @@ public sealed class Prototype : MonoBehaviour, IGame
         }
         else Look(focus);
         if(!paused && !confirmExit && !sim.Ended) Run(sim,speed);
+        // Wróg, który znika w zamieci, przestaje być zaznaczony.
+        if(sim.selected!=null && !sim.Sees(0,sim.selected.x,sim.selected.z)) sim.selected=null;
         Treasury.Track(sim);
         Chronicle.Track(sim);
         field.Sync(sim,accumulator/Tick);

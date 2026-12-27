@@ -39,7 +39,73 @@ public static class LandChecks
         Desert();
         Volcano();
         Rift();
+        Blizzard();
         Climate();
+    }
+
+    // The blizzard hides everything that stands far from own soldiers and buildings.
+    static void Blizzard()
+    {
+        var plain=Empty(Land.Desert);
+        Need(!plain.Blind && plain.Sees(0,plain.HomeX(2),plain.HomeZ(2)) && plain.SeesCastle(0,2) && plain.SeenShare(0)==1 && plain.KnownRank(0,2)==plain.CastleRank(2),"inna mapa bez mgły");
+        Need(Battle.SightCastle<2*19-Battle.BuildingWide,"zamek nie widzi zamku");
+        for(int turn=0;turn<4;turn++)
+        {
+            var b=Empty(Land.Blizzard,turn);
+            foreach(var c in b.commanders) if(c!=null) c.pause=9999;
+            void Pass(float time) { for(int i=0;i<time*30;i++) { b.units.RemoveAll(u=>u.id<700000); foreach(var u in b.units) { u.hp=u.stats.maxHp; u.stun=99; } b.Step(Dt); } }
+            Pass(.5f);
+            for(int t=0;t<4;t++)
+                for(int e=0;e<4;e++)
+                {
+                    Need(b.SeesCastle(t,e)==(t==e),"na początku widać tylko swój zamek");
+                    for(int l=0;l<3;l++) Need(b.SeesGate(t,b.Slot(e,l))==(t==e),"na początku widać tylko swoje koszary");
+                    Need(b.KnownCastle(t,e)==b.CastleMax(e) && b.KnownGate(t,b.Slot(e,1))==b.BarracksMax(e),"na początku budynki są całe");
+                    Need(b.KnownCamp(t,e)==-1 && !b.SeesCamp(t,e),"obozy są w zamieci");
+                }
+            Need(b.SeenShare(0)>.08f && b.SeenShare(0)<.35f,"widać mniejszą część mapy "+b.SeenShare(0));
+
+            // A soldier lights his surroundings, and only for his own side.
+            var scout=Put(b,0,b.HomeX(2)*.3f,b.HomeZ(2)*.3f);
+            Pass(.4f);
+            Need(b.Sees(0,scout.x+5,scout.z) && !b.Sees(1,scout.x,scout.z) && !b.Sees(0,scout.x+Battle.SightUnit+2,scout.z),"żołnierz widzi okolicę");
+            Need(!b.SeesCastle(0,2) && b.UnseenFor(0,2)>=0,"zamek dalej ukryty");
+            // Damage behind the snow stays unknown until somebody comes near.
+            b.hp[2]-=100; b.gateHp[b.Slot(2,1)]-=30;
+            Pass(.4f);
+            Need(b.KnownCastle(0,2)==b.CastleMax(2) && b.KnownGate(0,b.Slot(2,1))==b.BarracksMax(2) && b.KnownCastle(2,2)==b.hp[2],"nikt nie wie o ukrytych szkodach");
+            scout.x=b.HomeX(2)*.8f; scout.z=b.HomeZ(2)*.8f;
+            Pass(.4f);
+            Need(b.SeesCastle(0,2) && b.KnownCastle(0,2)==b.hp[2] && b.KnownGate(0,b.Slot(2,1))==b.gateHp[b.Slot(2,1)] && b.UnseenFor(0,2)==0,"zwiadowca widzi zamek");
+            int before=b.hp[2];
+            b.units.Clear(); Pass(.4f);
+            b.hp[2]-=50; Pass(2);
+            Need(!b.SeesCastle(0,2) && b.KnownCastle(0,2)==before && b.UnseenFor(0,2)>=1,"zostaje ostatni widziany stan");
+            // The fall of a castle is known everywhere, and a fallen player sees the whole map.
+            b.hp[3]=0; b.hp[1]=0; Pass(.4f);
+            Need(b.KnownCastle(0,3)==0 && b.Sees(1,b.HomeX(2),b.HomeZ(2)) && !b.Sees(0,b.HomeX(2),b.HomeZ(2)),"upadek znają wszyscy, pokonany widzi wszystko");
+            b.Reset();
+            Need(!b.SeesCastle(0,2) && b.KnownCastle(0,2)==b.CastleMax(2),"reset zamieci");
+        }
+
+        // Nobody ever fights an enemy he cannot see, and hidden things never leak to the computer.
+        var war=new Battle(four:true,land:Land.Blizzard,races:new[]{ Race.Humans,Race.Fungi,Race.Demons,Race.Undead });
+        war.Choose(0,Perk.Order);
+        int blind=0, fights=0;
+        for(int s=0;s<30*240;s++)
+        {
+            war.Step(Dt);
+            if(s%6!=0) continue;
+            foreach(var u in war.units)
+            {
+                if(u.hp<=0 || u.team>3 || u.targetId<=0) continue;
+                var foe=war.units.Find(v=>v.id==u.targetId);
+                if(foe==null || foe.hp<=0) continue;
+                fights++; if(!war.Sees(u.team,foe.x,foe.z,1)) blind++;
+            }
+        }
+        Need(fights>500,"walki trwają w zamieci "+fights);
+        Need(blind*200<=fights,"żołnierze widzą swoje cele "+blind+" z "+fights);
     }
 
     // The correction of races is small and works only on the maps that ask for it.
