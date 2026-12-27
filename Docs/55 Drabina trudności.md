@@ -98,6 +98,8 @@ Wersja 0.14.0 ma dodatkowo Śnieżycę i Rozdroże bez Prastarego. Zmierzone oso
 | Śnieżyca | 94% | 65% | 24% |
 | Rozdroże bez Prastarego | 94% | 70% | 18% |
 
+Kontrola na złożonej wersji 0.14.0, inne ziarno, losowo ze wszystkich ośmiu map, po 240 meczów mocnego gracza: 90% na stopniu 1, 61% na 6 i 19% na 10. Stopnie zostają bez zmian, a żadna mapa wyraźnie nie odstaje.
+
 ### Rasy
 
 | Rasa gracza | Stopnie 1–4 | Stopnie 9–10 |

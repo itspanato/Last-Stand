@@ -44,6 +44,25 @@ Tabela powyżej jest sprzed usunięcia Prastarego z Rozdroża (27.12.2026). Por�
 | Paladyni Świtu | 24% | 30% |
 | Księżycowe Elfy | 26% | 24% |
 
+## Śnieżyca i Wulkan w 0.14.0
+
+240 meczów na mapę, ziarno 9701. Na Wulkanie lotnicy omijają już lawę. Jedna kratka może się mylić o około 10 punktów.
+
+| Rasa | Śnieżyca | Wulkan |
+|---|---|---|
+| Ludzie | 18% | 24% |
+| Grzyby | 30% | 30% |
+| Kamienny Krąg | 24% | 32% |
+| Demony | 19% | 16% |
+| Nieumarli | 29% | 21% |
+| Bogoroby | 30% | 16% |
+| Rój | 28% | 27% |
+| Sieć | 37% | 23% |
+| Łowcy Głów | 19% | 36% |
+| Bezcieleśni | 28% | 17% |
+| Paladyni Świtu | 19% | 33% |
+| Księżycowe Elfy | 20% | 22% |
+
 ## Gdzie są liczby
 
 - `Kin.cs`, `strength`: zdrowie i atak zwykłych żołnierzy sześciu nowych ras w procentach (Rój 102, Sieć 87, Łowcy 85, Bezcieleśni 92, Paladyni 116, Elfy 110). Bohaterowie są poza tym.

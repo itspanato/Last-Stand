@@ -2,7 +2,7 @@
 
 Wersja główna, na gałęzi `main`. To [[54 Wersja 0.13.1]] i zmiany z siedmiu osobnych gałęzi.
 
-- **Drabina trudności.** Jedna dla wszystkich ras, z losową mapą i kartami ras: [[55 Drabina trudności]].
+- **Drabina trudności.** Dziesięć stopni wspólnych dla wszystkich ras, z losową mapą. Na stopniach 1–4 rasa jest dowolna, na 5–7 jest to jedna z trzech kart, a na 8–10 jedna z dwóch. Od stopnia 4 walczy się do ostatnich koszar: [[55 Drabina trudności]].
 - **Mapa Śnieżyca.** Zamieć ukrywa wrogów i ich budynki: [[57 Śnieżyca]].
 - **Klasyczne Rozdroże.** Bez Prastarego. Na pozostałych mapach Prastary zostaje.
 - **Prostsze menu.** Bez swobodnych testów i zakładek stylu rywala. Pojedynek to jeden przycisk, a styl rywala losuje gra.
