@@ -343,8 +343,10 @@ public static class LandChecks
             var b=Empty(Land.Volcano,turn);
             Need(b.LavaWait==Battle.LavaFirst && b.LavaRoads<0 && b.LavaNext==0 && !b.Closed(0) && !b.Molten(b.camps[0].x,b.camps[0].z),"spokojny początek przy wulkanie");
             Wait(b,()=>b.LavaRoads>=0);
-            for(int phase=0;phase<2;phase++)
+            for(int pass=0;pass<4;pass++)
             {
+                // First on foot, later the same on wings.
+                int phase=pass&1, kind=pass<2 ? 0 : Battle.Griffin;
                 Need(b.LavaRoads==phase && b.LavaNext==1-phase,"kolej lawy");
                 for(int i=0;i<4;i++) Need(b.Closed(i)==((i&1)==phase) && b.Molten(b.camps[i].x,b.camps[i].z)==b.Closed(i),"droga "+i);
                 Need(!b.Molten(0,0),"środek zawsze otwarty");
@@ -354,7 +356,7 @@ public static class LandChecks
                     b.ClearUnits();
                     int shut=0;
                     var men=new Fighter[3];
-                    for(int l=0;l<3;l++) men[l]=Put(b,t,b.HomeX(t)+b.WayX(t,l)*8.5f,b.HomeZ(t)+b.WayZ(t,l)*8.5f,l);
+                    for(int l=0;l<3;l++) men[l]=Put(b,t,b.HomeX(t)+b.WayX(t,l)*8.5f,b.HomeZ(t)+b.WayZ(t,l)*8.5f,l,kind);
                     b.Step(Dt);
                     for(int l=0;l<3;l+=2)
                     {
@@ -365,27 +367,29 @@ public static class LandChecks
                     Need(shut==1 && men[1].viaCenter && men[1].entry==1,"jedna droga zamknięta");
                 }
                 b.ClearUnits();
-                if(phase==0) Wait(b,()=>b.LavaRoads==1);
+                if(pass<3) Wait(b,()=>b.LavaRoads==1-phase);
             }
-            // Caught on the road: one waits at the edge and turns, one inside runs out burnt, one flies over.
+            // Caught on the road: one waits at the edge and turns, one inside runs out burnt.
+            // Those who fly turn as well: from the edge, and from above the lava without a burn.
             b.Reset(); b.ClearUnits();
             Wait(b,()=>b.LavaRoads==0);
             var c=b.camps[0];
             float hx=b.HomeX(0)-c.x, hz=b.HomeZ(0)-c.z, n=(float)Math.Sqrt(hx*hx+hz*hz); hx/=n; hz/=n;
             var late=Put(b,0,c.x+hx*(Battle.LavaRadius+.3f),c.z+hz*(Battle.LavaRadius+.3f),0);
             var wet=Put(b,0,c.x+hx*2,c.z+hz*2,0); var wing=Put(b,0,c.x+hx*(Battle.LavaRadius+1),c.z+hz*(Battle.LavaRadius+1),0,Battle.Griffin);
-            late.hp=wet.hp=wing.hp=5000;
-            bool flew=false;
+            var over=Put(b,0,c.x+hx*2,c.z+hz*2,0,Battle.Griffin);
+            late.hp=wet.hp=wing.hp=over.hp=5000;
             for(int i=0;i<30*9;i++)
             {
-                b.units.RemoveAll(u=>u!=late && u!=wet && u!=wing);
+                b.units.RemoveAll(u=>u!=late && u!=wet && u!=wing && u!=over);
                 b.Step(Dt);
-                flew|=wing.hp==5000 && (wing.x-c.x)*hx+(wing.z-c.z)*hz<0;
+                Need(!b.Hotter(wing),"gryf nie wlatuje nad lawę");
                 Need(!b.Hotter(late),"spóźniony nie wchodzi w lawę");
             }
             Need(late.hp==5000 && late.entry==1 && late.x*late.x+late.z*late.z<150,"spóźniony idzie przez środek");
             Need(wet.hp<5000 && wet.hp>=5000-4*Battle.LavaBurn && !b.Molten(wet.x,wet.z) && wet.entry==1,"złapany ucieka poparzony");
-            Need(flew && !wing.viaCenter,"gryf leci nad lawą");
+            Need(wing.hp==5000 && wing.entry==1 && wing.x*wing.x+wing.z*wing.z<150,"gryf leci przez środek");
+            Need(over.hp==5000 && over.entry==1 && !b.Molten(over.x,over.z),"gryf znad lawy zawraca bez oparzeń");
             // A hero called home from behind the lava walks around it.
             b.ClearUnits();
             var hero=Put(b,0,c.x-hx*(Battle.LavaRadius+2),c.z-hz*(Battle.LavaRadius+2),2,2);

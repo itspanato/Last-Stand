@@ -8,7 +8,7 @@ Gałąź `feature/trzy-mapy`, od `feature/mapy-last-stand` (0.9.1). Wersja 0.10.
 |---|---|---|
 | Stara kopalnia | kopalnia przy środku należy do tego, kto ma tam najwięcej pieszego wojska; zostaje jego po odejściu; gdy budzi się Prastary, praca staje | przejęcie 6 s, 5 złota co sekundę, krąg 6 m |
 | Pustynia | burza piaskowa skraca zasięg strzelców, wież, aur i fali Kamiennego Kręgu | pierwsza po 50 s, co 50 s, trwa 16 s, zasięg 75%, zapowiedź 6 s |
-| Wulkan | lawa zamyka dwie przeciwległe boczne drogi, a po zmianie otwiera je i zamyka dwie pozostałe; wojsko z zamkniętej drogi idzie przez środek, lotnicy lecą dalej | pierwsza po 60 s, co 50 s, 30 obrażeń na sekundę, zapowiedź 8 s |
+| Wulkan | lawa zamyka dwie przeciwległe boczne drogi, a po zmianie otwiera je i zamyka dwie pozostałe; wojsko z zamkniętej drogi idzie przez środek, lotnicy też (nad lawą nie przelatują, ale lawa ich nie parzy) | pierwsza po 60 s, co 50 s, 30 obrażeń na sekundę, zapowiedź 8 s |
 
 Liczby są w `Assets/Scripts/Lands.cs`, testy w `LandChecks.cs`. Komputer sam posyła bohatera po kopalnię (`Commander.cs`).
 
