@@ -55,9 +55,9 @@ public static class Glory
     // Miejsce gracza: każdy rywal, który przetrwał dłużej, jest wyżej. Upadek wszystkich naraz to drugie miejsce.
     public static int Place(Battle b)
     {
-        if(b.hp[0]>0) return 1;
+        if(b.Alive(0)) return 1;
         int alive=0;
-        for(int t=1;t<b.Sides;t++) if(b.hp[t]>0) alive++;
+        for(int t=1;t<b.Sides;t++) if(b.Alive(t)) alive++;
         return 1+Math.Max(1,alive);
     }
     public static bool Pays(Battle b) => b.four && b.arena==null;

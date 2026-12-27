@@ -32,8 +32,8 @@ public partial class Battle
 
     public bool OnMycelium(int t,float x,float z)
     {
+        if(economies==null || !Fungal(t) || !Alive(t)) return false;
         float r=CastleMycelium(t);
-        if(r==0) return false;
         float dx=x-HomeX(t), dz=z-HomeZ(t);
         if(dx*dx+dz*dz<=r*r) return true;
         for(int l=0;l<Lanes;l++)
@@ -57,8 +57,8 @@ public partial class Battle
     {
         for(int t=0;t<Sides;t++)
         {
-            if(!Fungal(t) || hp[t]<=0) continue;
-            if(ticks-hurt[t]>=30*MendRest) hp[t]=Math.Min(Math.Max(hp[t],CastleMax(t)),hp[t]+CastleMend);
+            if(!Fungal(t) || !Alive(t)) continue;
+            if(hp[t]>0 && ticks-hurt[t]>=30*MendRest) hp[t]=Math.Min(Math.Max(hp[t],CastleMax(t)),hp[t]+CastleMend);
             for(int l=0;l<Lanes;l++)
             {
                 int slot=Slot(t,l), max=BarracksMax(t);
@@ -67,8 +67,8 @@ public partial class Battle
                     if(ticks-wounded[slot]>=30*MendRest) gateHp[slot]=Math.Min(Math.Max(gateHp[slot],max),gateHp[slot]+BarracksMend);
                     continue;
                 }
-                // Enemies standing on the ruins stop the growth.
-                if(regrown[slot] || Besieged(t,GateAtX(t,l),GateAtZ(t,l))) continue;
+                // Enemies standing on the ruins stop the growth, and so does the loss of the castle.
+                if(hp[t]<=0 || regrown[slot] || Besieged(t,GateAtX(t,l),GateAtZ(t,l))) continue;
                 if(++regrowth[slot]<RegrowSeconds) continue;
                 regrown[slot]=true;
                 gateHp[slot]=max*RegrowShare/100;
@@ -89,7 +89,7 @@ public partial class Battle
         foreach(int slot in burst)
         {
             int t=slot%Sides, l=slot/Sides;
-            if(hp[t]<=0) continue;
+            if(!Alive(t)) continue;
             float x=GateAtX(t,l), z=GateAtZ(t,l);
             impacts.Add(new Impact { x=x,z=z,radius=NestRadius,team=t,kind=3 });
             for(int k=0;k<NestSprouts;k++)

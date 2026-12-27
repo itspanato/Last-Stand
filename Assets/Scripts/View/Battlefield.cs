@@ -165,7 +165,7 @@ public sealed partial class Battlefield
         for(int t=0;t<b.Sides;t++)
         {
             // Osady i krainy należą do narożnika, a kto w nim mieszka, zależy od meczu.
-            int own=b.hp[t]>0?t:4, c0=b.Place(t);
+            int own=b.Alive(t)?t:4, c0=b.Place(t);
             if(owners[c0]!=own) { owners[c0]=own; stale=true; }
             if(folk[c0]!=b.races[t]) { folk[c0]=b.races[t]; stale=repaint=true; }
         }
@@ -246,7 +246,8 @@ public sealed partial class Battlefield
         for(int t=0;t<b.Sides;t++)
         {
             float x=b.HomeX(t),z=b.HomeZ(t);
-            bool live=b.hp[t]>0;
+            // Bez zamku strona może grać dalej, więc koszary zostają w jej barwach.
+            bool live=b.hp[t]>0, plays=b.Alive(t);
             int level=CastleLevel(b,t), race=(int)b.races[t];
             Mycelium(12+t,x,z,b.CastleMycelium(t),view);
             if(Sees(view,new Vector3(x,0,z),6))
@@ -265,7 +266,7 @@ public sealed partial class Battlefield
                 if(!Sees(view,new Vector3(gx,0,gz),4)) continue;
                 bool stands=b.gateHp[i]>0;
                 int rank=Mathf.Clamp(b.economies[t].Level(l)-1,0,3);
-                Place(stands?gates[race,rank]:gateRuins[race],gx,gz,live?t:4,Pop(barracks[i],stands?rank:9),stands?1.75f:0);
+                Place(stands?gates[race,rank]:gateRuins[race],gx,gz,plays?t:4,Pop(barracks[i],stands?rank:9),stands?1.75f:0);
                 if(stands && race==(int)Race.Stones) { var c=Crystal(false,rank); Hover(gx,c.x,gz,t,c.y,i); }
                 int max=b.BarracksMax(t), left=b.RegrowLeft(i);
                 if(left>=0 && left<Battle.RegrowSeconds)
@@ -276,7 +277,7 @@ public sealed partial class Battlefield
                     overlay.Bar(new Vector3(gx,0,gz)+up*3.1f,right*1.25f,up*.13f,grown,Venom);
                 }
                 if(stands && b.gateHp[i]<max) overlay.Bar(new Vector3(gx,0,gz)+up*3.1f,right*1.25f,up*.13f,b.gateHp[i]/(float)max,Sides[t]);
-                if(b.Open && t==0 && l==b.lane && live) marks.Ring(gx,gz,2.35f+.06f*Mathf.Sin(clock*4),.17f,Gold,.035f);
+                if(b.Open && t==0 && l==b.lane && plays) marks.Ring(gx,gz,2.35f+.06f*Mathf.Sin(clock*4),.17f,Gold,.035f);
             }
         }
     }
@@ -353,10 +354,10 @@ public sealed partial class Battlefield
         }
         for(int t=0;t<b.Sides;t++)
         {
-            if(!b.Infernal(t) || b.hp[t]<=0) continue;
+            if(!b.Infernal(t) || !b.Alive(t)) continue;
             float x=b.HomeX(t),z=b.HomeZ(t);
             var at=new Vector3(x,0,z);
-            if(Sees(view,at,Battle.TaintRadius+1))
+            if(b.hp[t]>0 && Sees(view,at,Battle.TaintRadius+1))
             {
                 stage.Draw(land,Matrix4x4.TRS(at,Quaternion.Euler(0,t*90,0),Vector3.one*(Battle.TaintRadius/9.5f)));
                 // Zasięg obrażeń jest węższy od krainy i gaśnie razem z zamkiem.
@@ -469,7 +470,7 @@ public sealed partial class Battlefield
         for(int t=0;t<b.Sides;t++)
         {
             var toll=b.bells[t];
-            if(toll==null || b.hp[t]<=0) continue;
+            if(toll==null || !b.Alive(t)) continue;
             var at=new Vector3(b.HomeX(t),0,b.HomeZ(t));
             float since=b.elapsed-toll.TollTime, ring=since<0?0:Mathf.Clamp01(1-since/4);
             if(Sees(view,at,11))
@@ -477,11 +478,11 @@ public sealed partial class Battlefield
                 stage.Draw(graves,Matrix4x4.TRS(at,Quaternion.Euler(0,t*90,0),Vector3.one));
                 int level=CastleLevel(b,t);
                 // Im wyższy poziom, tym więcej dusz ulatuje z dziurawego dachu.
-                Souls(at+new Vector3(0,2.2f,.6f),.9f,3+3*level,1.4f+.4f*level,right,up);
+                if(b.hp[t]>0) Souls(at+new Vector3(0,2.2f,.6f),.9f,3+3*level,1.4f+.4f*level,right,up);
                 if(ring>0) Souls(at,8,18,1.6f,right,up);
             }
             var tower=belfry[b.Place(t)];
-            if(tower==default) continue;
+            if(tower==default || b.hp[t]<=0) continue;
             var post=tower.MultiplyPoint3x4(new Vector3(0,2.42f,0));
             if(!Sees(view,new Vector3(post.x,0,post.z),4)) continue;
             // Tuż przed uderzeniem dzwon zaczyna się rozkołysywać.

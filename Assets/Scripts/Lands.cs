@@ -155,7 +155,7 @@ public partial class Battle
     void Dig()
     {
         if(land!=Land.Mine) return;
-        if(MineOwner>=0 && hp[MineOwner]<=0) MineOwner=-1;
+        if(MineOwner>=0 && !Alive(MineOwner)) MineOwner=-1;
         Array.Clear(miners,0,4);
         foreach(var f in units)
             if(f.team<4 && f.hp>0 && !f.stats.flying && Distance2(f,0,0)<=MineRadius*MineRadius) miners[f.team]++;
@@ -291,6 +291,7 @@ public partial class Battle
     // An earthquake every 40 seconds damages the castle and the barracks of every side, each one harder than
     // the last. Whoever demolished a rival building since the previous quake is spared, so attack is the best
     // defence. The quake can bring down barracks, but the last blow to a castle always belongs to a rival.
+    // The same goes for the last barracks of a side that fights on without its castle.
     public const int QuakeFirst=60, QuakePeriod=40, QuakeWarning=6, QuakeFloor=10;
     // Percent of full health: the first quake, the growth with every next one and the limit.
     public const int GateFirst=12, GateGrowth=3, GateLimit=42, KeepFirst=5, KeepGrowth=1, KeepLimit=20;
@@ -334,23 +335,25 @@ public partial class Battle
         QuakeTime=elapsed;
         for(int t=0;t<Sides;t++)
         {
-            spared[t]=mercy[t] && hp[t]>0;
+            spared[t]=mercy[t] && Alive(t);
             mercy[t]=false;
             shaken[t]=0;
             ruined[t]=false;
             // The cracked earth lets out souls, and the urns of the Bodiless catch them.
-            if(abysses[t]!=null && hp[t]>0) for(int l=0;l<Lanes;l++) Pour(t,l,QuakeSouls);
-            if(hp[t]<=0 || spared[t]) continue;
+            if(abysses[t]!=null && Alive(t)) for(int l=0;l<Lanes;l++) Pour(t,l,QuakeSouls);
+            if(!Alive(t) || spared[t]) continue;
             for(int l=0;l<Lanes;l++)
             {
                 int slot=Slot(t,l), before=gateHp[slot];
                 if(before==0) continue;
-                HitGate(Wild,slot,Tremor(t,BarracksMax(t),GateLoss(Quakes)));
+                int tremor=Tremor(t,BarracksMax(t),GateLoss(Quakes));
+                if(hp[t]<=0 && Standing(t)==1) tremor=Math.Min(tremor,Math.Max(0,before-BarracksMax(t)*QuakeFloor/100));
+                HitGate(Wild,slot,tremor);
                 shaken[t]+=before-gateHp[slot];
                 if(gateHp[slot]==0) { quaked[t]++; ruined[t]=true; }
             }
             int floor=CastleMax(t)*QuakeFloor/100, castle=hp[t];
-            HitCastle(Wild,t,Math.Min(Math.Max(0,castle-floor),Tremor(t,CastleMax(t),KeepLoss(Quakes))));
+            if(castle>0) HitCastle(Wild,t,Math.Min(Math.Max(0,castle-floor),Tremor(t,CastleMax(t),KeepLoss(Quakes))));
             shaken[t]+=castle-hp[t];
         }
         // The monster of the crossing belongs to the Rift.

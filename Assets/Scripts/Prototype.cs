@@ -342,10 +342,10 @@ public sealed class Prototype : MonoBehaviour, IGame
             for(int l=0;l<sim.Lanes;l++)
                 if(Near2(sim.Open?new Vector3(sim.GateAtX(0,l),.8f,sim.GateAtZ(0,l)):Battlefield.BarracksCenter,p,ref size)) pick=l;
             for(int t=0;t<sim.Sides;t++)
-                if(sim.hp[t]>0 && Near2(new Vector3(sim.HomeX(t),1.6f,sim.HomeZ(t)),p,ref size)) pick=10+t;
+                if(sim.Alive(t) && Near2(new Vector3(sim.HomeX(t),1.6f,sim.HomeZ(t)),p,ref size)) pick=10+t;
             if(sim.four) for(int i=0;i<4;i++)
                 if(Near2(new Vector3(sim.camps[i].TentX,.8f,sim.camps[i].TentZ),p,ref size)) pick=20;
-            if(sim.forges[0]!=null && sim.hp[0]>0) for(int i=0;i<sim.Shops(0);i++)
+            if(sim.forges[0]!=null && sim.Alive(0)) for(int i=0;i<sim.Shops(0);i++)
                 if(Near2(new Vector3(sim.IdolX(0,i),1.1f,sim.IdolZ(0,i)),p,ref size)) pick=30+i;
             if(pick>=0)
             {

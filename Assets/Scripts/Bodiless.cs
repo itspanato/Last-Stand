@@ -98,7 +98,7 @@ public partial class Battle
     void Shatter(int slot)
     {
         int t=slot%Sides, l=slot/Sides;
-        if(abysses[t]==null || hp[t]<=0) return;
+        if(abysses[t]==null || !Alive(t)) return;
         int n=Math.Min(FloodLimit,2+abysses[t].urns[l]/4);
         abysses[t].urns[l]=0;
         float x=Open ? GateAtX(t,l) : t==0 ? -GateX : GateX, z=Open ? GateAtZ(t,l) : GateZ;
@@ -127,7 +127,7 @@ public partial class Battle
             else if(u.kind!=Hero.Kind && u.form!=7) Pour(u.team,u.lane,1);
         }
         int t=u.attacker;
-        if(t>=Sides || t==u.team || abysses[t]==null || hp[t]<=0) return;
+        if(t>=Sides || t==u.team || abysses[t]==null || !Alive(t)) return;
         if(!u.Worthless) Pour(t,Front(t,u),u.kind==Hero.Kind ? 4 : u.kind>1 ? 2 : 1);
         if(u.drained==ticks)
         {
@@ -169,7 +169,7 @@ public partial class Battle
     void Release(Fighter v)
     {
         v.master=null;
-        if(v.origin<0 || hp[v.origin]<=0) return;
+        if(v.origin<0 || !Alive(v.origin)) return;
         int back=v.origin;
         v.origin=-1;
         Turn(v,back,Nearest(back,v));
@@ -205,7 +205,7 @@ public partial class Battle
     public int DreamTargets(int t,int l) { int n=0; foreach(var v in OnRoad(t,l)) n++; return n; }
     public bool CanDream(int t,Nightmare dream,int l)
     {
-        if(economies==null || Ended || t<0 || t>=Sides || abysses[t]==null || hp[t]<=0 || l<0 || l>=Lanes || dream<Nightmare.Terror || dream>Nightmare.Dominion) return false;
+        if(economies==null || Ended || t<0 || t>=Sides || abysses[t]==null || !Alive(t) || l<0 || l>=Lanes || dream<Nightmare.Terror || dream>Nightmare.Dominion) return false;
         var old=heroes[t].Body;
         return old!=null && old.hp>0 && DreamWait(t,dream)==0 && abysses[t].Souls>=DreamPrice(t,dream) &&
             (dream==Nightmare.Beast ? Bestias(t)<BestiaMost(t) : DreamTargets(t,l)>0);
@@ -240,7 +240,7 @@ public partial class Battle
         for(int t=0;t<Sides;t++)
         {
             var rift=abysses[t];
-            if(rift==null || hp[t]<=0) continue;
+            if(rift==null || !Alive(t)) continue;
             if(rift.Vision>0) { if((rift.Vision-=Dt)<=0) { rift.Vision=0; rift.Fallen=FallTime; } }
             else if(rift.Fallen>0) rift.Fallen=Math.Max(0,rift.Fallen-Dt);
             if(ticks%5==0) foreach(var u in units) if(u.team==t) Shape(u);

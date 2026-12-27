@@ -695,8 +695,10 @@ public sealed class ShotRunner : MonoBehaviour
         // Mapa i karty z zapisu, do porównań przed meczem i po nim.
         string Deal() => Glory.Ground(v.save)+":"+string.Join(",",v.save.hand);
         Rect Result(int i) => BattleHud.ResultKey(BattleHud.ResultSheet(4,true,true),i);
-        void Win() { var b=g.Sim; Advance(b,40,new Commander(0,Opening.Army)); b.hp[1]=b.hp[2]=b.hp[3]=0; }
-        void Lose() { var b=g.Sim; Advance(b,40,new Commander(0,Opening.Army)); b.hp[0]=0; }
+        // Od pewnego stopnia sam zamek nie kończy meczu, więc strona traci też wszystkie koszary.
+        void Fall(int t) { var b=g.Sim; b.hp[t]=0; for(int l=0;l<b.Lanes;l++) b.gateHp[b.Slot(t,l)]=0; }
+        void Win() { Advance(g.Sim,40,new Commander(0,Opening.Army)); for(int t=1;t<4;t++) Fall(t); }
+        void Lose() { Advance(g.Sim,40,new Commander(0,Opening.Army)); Fall(0); }
         void Start(int step,Race? race=null) { g.Climb(step); g.Pick(race ?? (Race)v.save.hand[0]); g.Sim.Choose(0,Races.Pick(g.Sim.races[0],Perk.Order)); }
 
         g.Play(null,true); g.Pick(Race.Humans); g.Leave(); yield return Frames(2);
@@ -760,15 +762,29 @@ public sealed class ShotRunner : MonoBehaviour
         yield return Click(Result(0)); yield return Frames(3); Expect("po szczycie gra się dalej na szczycie",g.Sim.step==10 && g.Hud.Cards);
         g.Pick((Race)v.save.hand[0]); g.Sim.Choose(0,Races.Pick(g.Sim.races[0],Perk.Order)); g.Paused=false; g.Base(); yield return Shot("l23-proporzec-krolewski",70);
 
-        // Niższy stopień inną rasą daje jej odznakę, a drugi raz już nic.
-        for(int again=0;again<2;again++) { Start(3,Race.Fungi); Win(); yield return Frames(30); Expect(again==0?"odznaka drugiej rasy":"powtórka nic nie dodaje",v.climbed==0 && v.badge==(again==0?3:0) && Won(Race.Fungi)==3); if(again==0) yield return Shot("l24-odznaka"); }
-        g.Leave(); yield return Frames(2); yield return Shot("l25-cala");
+        // Niższy stopień inną rasą daje jej odznakę, a drugi raz już nic. Karty są losowe, więc rasa bez odznaki też.
+        var fresh=Races.All.First(r=>Won(r)==0);
+        for(int again=0;again<2;again++) { Start(3,fresh); Win(); yield return Frames(30); Expect(again==0?"odznaka drugiej rasy":"powtórka nic nie dodaje",v.climbed==0 && v.badge==(again==0?3:0) && Won(fresh)==3); if(again==0) yield return Shot("l24-odznaka"); }
+        // Do ostatnich koszar: zamki padają od prawdziwego strzału, a mecz trwa.
+        int hold=Enumerable.Range(1,Ladder.Steps).First(s=>Ladder.Has(s,Hurdle.Barracks));
+        void Crush(int t) { var b=g.Sim; b.hp[t]=1; b.shots.Add(new Shot { team=(t+1)%4,x=b.HomeX(t),z=b.HomeZ(t),tx=b.HomeX(t),tz=b.HomeZ(t),slot=b.Slot(t,1),damage=9999,speed=18,type=new MediumDamage() }); b.Step(1/30f); }
+        v.save.ground=(int)Land.Crossroads; Start(hold,Race.Humans); var siege=g.Sim; Advance(siege,170,new Commander(0,Opening.Army));
+        siege.HitGate(1,siege.Slot(0,0),9999); siege.Step(.1f); Crush(0); g.Paused=false; g.Base();
+        Expect("bez zamku mecz trwa",siege.hp[0]==0 && siege.Alive(0) && siege.Standing(0)==2 && !siege.Ended); yield return Shot("l30-bez-zamku",50);
+        g.Hud.Show(4); yield return Shot("l31-obrona",30); siege.lane=0; g.Hud.Show(3); yield return Shot("l32-droga-bez-fal",10); g.Hud.Show(1); yield return Shot("l33-armia",10); g.Hud.Close();
+        Expect("zamku nie da się naprawić",!siege.CanAid(0,Aid.Castle) && !siege.CanWard(0));
+        siege.HitGate(0,siege.Slot(1,2),9999); siege.Step(.1f); Crush(1); siege.ClearUnits(); g.Rival(1); yield return Shot("l34-rywal-bez-zamku",50);
+        g.Hud.OpenRival(1); yield return Shot("l35-rywal",30); siege.economies[0].Prize(3000); siege.elapsed=Battle.WeaponStart; g.Hud.Show(8); yield return Shot("l36-superbron",30); g.Hud.Close();
+        Expect("rywal bez zamku gra dalej",siege.Alive(1) && siege.hp[1]==0 && siege.Standing(1)==2 && !siege.Ended);
+        for(int t=1;t<4;t++) Fall(t); yield return Frames(30);
+        Expect("wygrana bez zamku",siege.Ended && siege.Outcome=="Zwycięstwo" && v.result.place==1 && g.Chronicle.matches.Last().seats[0].castle==0); yield return Shot("l37-wygrana-bez-zamku");
+        g.Leave(); yield return Frames(2); v.save.ground=(int)Land.Rift; yield return Click(BattleHud.LadderStep(3)); yield return Shot("l38-rozdarcie",5); yield return Click(BattleHud.LadderStep(Ladder.Steps)); yield return Shot("l25-cala");
         yield return Click(BattleHud.ShopBack); Expect("z drabiny do menu",!g.Hud.Climbing && (bool)Get(g,"menu")); yield return Shot("l26-menu-koniec");
         yield return Click(BattleHud.LedgerKey); yield return Click(BattleHud.LedgerTab(1)); Expect("mecze z drabiny na liście",g.Hud.Ledger && g.Chronicle.matches.Count(m=>m.step>0)>4); yield return Shot("l27-lista"); yield return Click(BattleHud.ShopBack);
         yield return Click(Skin.At(Mathf.Max(24,Skin.W*.06f),198,330,78)); Expect("zwykła gra bez drabiny",g.Hud.Lands && !g.Hud.Climbing);
         yield return Click(BattleHud.LandCard(0)); yield return Frames(3); Expect("zwykły mecz",g.Sim.step==0 && g.Hud.Cards && g.Sim.level==g.Level && g.Sim.land==Land.Crossroads);
         g.Pick(Race.Fungi); yield return Shot("l28-zwykly-perk",10); g.Leave(); yield return Frames(2); Expect("zwykły mecz wraca do menu",!g.Hud.Climbing);
-        v.Read(); Expect("zapis przetrwał wczytanie",Glory.Top(v.save)==10 && Won(Race.Fungi)==3 && Glory.Dealt(v.save));
+        v.Read(); Expect("zapis przetrwał wczytanie",Glory.Top(v.save)==10 && Won(fresh)==3 && Glory.Dealt(v.save));
 
         if(kept=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,kept);
         PlayerPrefs.SetInt(raceKey,keptRace); PlayerPrefs.SetInt(landKey,keptLand); PlayerPrefs.Save(); v.sandbox=true;

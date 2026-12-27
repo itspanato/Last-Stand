@@ -238,7 +238,7 @@ public sealed class BattleEar
         if(b.MineOwner!=miner && (b.MineOwner==0 || miner==0)) sound.Play(b.MineOwner==0 ? "zloto" : "oboz-stracony",.9f,0,3,.3f);
         miner=b.MineOwner;
         // Alarm raz na natarcie: wraca dopiero, gdy przez dwadzieścia sekund nikogo przy zamku nie było.
-        if(b.hp[0]>0 && !b.Ended && b.Threat(0))
+        if(b.Alive(0) && !b.Ended && b.Threat(0))
         {
             if(b.elapsed-alarmAt>20) sound.Play("alarm",.85f,0,4,5);
             alarmAt=b.elapsed;
@@ -259,7 +259,7 @@ public sealed class BattleEar
     {
         if(b.Ended && !ended)
         {
-            bool won=b.hp[0]>0;
+            bool won=b.Alive(0);
             sound.Duck(0,won ? 5 : 6);
             sound.Play(won ? "zwyciestwo" : "porazka",1,0,6,1);
         }

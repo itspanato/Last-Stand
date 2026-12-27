@@ -122,7 +122,7 @@ public sealed partial class BattleHud
         float line=ResultLine(climb);
         var r=ResultSheet(n,paid,climb);
         Skin.Sheet(r,20);
-        bool won=b.hp[0]>0;
+        bool won=b.Alive(0);
         Skin.Icon(Skin.In(r,20,12,64,64),won?"Korona":"Czaszka");
         Skin.Text(Skin.In(r,96,12,360,40),b.Outcome,30,won?new Color32(196,112,16,255):Skin.Red,TextAnchor.MiddleLeft);
         Skin.Text(Skin.In(r,96,50,470,24),(climb?$"Drabina, stopień {b.step}":$"Rywale: {LevelNames[(int)b.level].ToLower()}")+$"  ·  czas {Clock(b.elapsed)}  ·  straty {b.playerLosses}  ·  szczyt {b.PeakUnits} jednostek  ·  {Average} FPS",13.5f,Soft,TextAnchor.MiddleLeft);
@@ -134,9 +134,10 @@ public sealed partial class BattleHud
         {
             var row=Skin.In(r,16,106+t*line,628,line-3);
             Skin.Card(row,Color.Lerp(Skin.Side(t),Skin.Paper,t==0?.45f:.68f));
-            Skin.Icon(Skin.In(row,6,1,line-6,line-6),b.hp[t]>0?Folk.Of(b,t).Castle(CastleRank(b,t))+"-"+t:"Czaszka");
+            Skin.Icon(Skin.In(row,6,1,line-6,line-6),Seat(b,t));
             Skin.Text(Skin.In(row,54,0,140,line-3),Teams[t],17,Skin.Ink,TextAnchor.MiddleLeft);
-            Skin.Text(Skin.In(row,194,0,104,line-3),Mathf.Max(0,b.hp[t]).ToString(),17,Skin.Ink);
+            bool bare=b.hp[t]<=0 && b.Alive(t);
+            Skin.Text(Skin.In(row,194,0,104,line-3),bare?"koszary: "+b.Standing(t):Mathf.Max(0,b.hp[t]).ToString(),bare?14:17,Skin.Ink);
             Skin.Text(Skin.In(row,302,0,104,line-3),b.kills[t].ToString(),17,Skin.Ink);
             if(!b.four) continue;
             Skin.Text(Skin.In(row,410,0,104,line-3),b.captures[t].ToString(),17,Skin.Ink);

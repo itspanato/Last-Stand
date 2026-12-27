@@ -27,10 +27,10 @@ public sealed partial class Battlefield
     {
         for(int t=0;t<b.Sides;t++)
         {
-            if(b.hp[t]<=0 || !Kin.New(b.races[t])) continue;
+            if(!b.Alive(t) || !Kin.New(b.races[t])) continue;
             var home=new Vector3(b.HomeX(t),0,b.HomeZ(t));
             int level=CastleLevel(b,t);
-            bool near=Sees(view,home,8);
+            bool near=b.hp[t]>0 && Sees(view,home,8);
             switch(b.races[t])
             {
                 case Race.Swarm: Ooze(b,t,home,right,up,view); break;

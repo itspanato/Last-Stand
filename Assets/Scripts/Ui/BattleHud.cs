@@ -252,14 +252,30 @@ public sealed partial class BattleHud
         Skin.Pill(r,14); Skin.Zone(r);
         Skin.Text(Skin.In(r,0,3,100,24),Clock(b.elapsed),20,Skin.White);
         float until=b.UntilWave;
-        Skin.Text(Skin.In(r,0,24,100,14),b.Ended?b.Outcome:$"Fala {b.Wave+1} za {Mathf.CeilToInt(until)} s",11.5f,Skin.Gold);
+        Skin.Text(Skin.In(r,0,24,100,14),b.Ended?b.Outcome:!b.Trains(b.Active)?"Droga bez fal":$"Fala {b.Wave+1} za {Mathf.CeilToInt(until)} s",11.5f,Skin.Gold);
         if(!b.Ended) Skin.Bar(Skin.In(r,10,39,80,6),1-until/Mathf.Max(1,b.Period(b.Active)),Skin.Gold);
     }
 
     static int CastleRank(Battle b,int t) => Battlefield.CastleLevel(b,t);
+    // Czym ta strona jeszcze stoi: zamkiem, a po jego utracie koszarami, jeśli stopień drabiny na to pozwala.
+    static string Seat(Battle b,int t)
+    {
+        if(!b.Alive(t)) return "Czaszka";
+        if(b.hp[t]>0) return Folk.Of(b,t).Castle(CastleRank(b,t))+"-"+t;
+        int level=1;
+        for(int l=0;l<b.Lanes;l++) if(b.gateHp[b.Slot(t,l)]>0) level=Mathf.Max(level,b.economies[t].Level(l));
+        return Folk.Of(b,t).Barracks(level-1)+"-"+t;
+    }
+    static float Health(Battle b,int t)
+    {
+        if(b.hp[t]>0) return b.hp[t]/(float)b.CastleMax(t);
+        float sum=0;
+        for(int l=0;l<b.Lanes;l++) sum+=b.gateHp[b.Slot(t,l)];
+        return sum/(b.Lanes*b.BarracksMax(t));
+    }
     void Chip(Rect r,int t)
     {
-        bool live=b.hp[t]>0;
+        bool live=b.Alive(t);
         if(Skin.Tap(r,out bool down))
         {
             if(t==0) { game.Base(); Close(); }
@@ -268,10 +284,10 @@ public sealed partial class BattleHud
         var c=Skin.Side(t);
         Skin.Fill(r,down?Skin.Wood:Skin.Dark,14);
         Skin.Frame(r,live?c:Skin.Grey,page==Page.Rival && rival==t?3.4f:2,14);
-        Skin.Icon(Skin.In(r,3,2,40,40),live?Folk.Of(b,t).Castle(CastleRank(b,t))+"-"+t:"Czaszka",1,false);
+        Skin.Icon(Skin.In(r,3,2,40,40),Seat(b,t),1,false);
         float w=r.width/Skin.U-48;
-        Skin.Text(Skin.In(r,44,5,w,20),live?b.hp[t].ToString():"Upadł",15,live?Skin.White:Skin.Grey);
-        if(live) Skin.Bar(Skin.In(r,44,27,w,10),b.hp[t]/(float)b.CastleMax(t),c);
+        Skin.Text(Skin.In(r,44,5,w,20),!live?"Upadł":b.hp[t]>0?b.hp[t].ToString():"× "+b.Standing(t),15,live?Skin.White:Skin.Grey);
+        if(live) Skin.Bar(Skin.In(r,44,27,w,10),Health(b,t),c);
         if(b.Leader==t) Skin.Icon(Skin.In(r,26,-6,22,22),"Korona");
         // Lecąca superbroń: wszyscy widzą cel, strzelca i czas.
         Doom next=null;
@@ -285,6 +301,7 @@ public sealed partial class BattleHud
 
     void CastWard()
     {
+        if(b.hp[0]<=0) { Say("Zaklęcie przepadło razem z zamkiem",Skin.Violet); return; }
         int wait=b.WardWait(0), foes=b.WardTargets(0);
         bool part=false, body=false;
         if(b.Making(0)) for(int q=0;q<b.Shops(0);q++) { var w=b.forges[0].shops[q]; part|=w.Count<Battle.PartsLimit && !b.Stalled(0,q); body|=w.Body!=null; }
@@ -322,7 +339,10 @@ public sealed partial class BattleHud
         if(Time.unscaledTime<noteUntil) { Toast(mid,note,noteColor); return; }
         var e=b.economies[0];
         if(b.Leader!=leader) { leader=b.Leader; leaderTime=b.elapsed; }
-        if(b.step>0 && b.elapsed<7) { Toast(mid,$"Stopień {b.step}. {NewRule(b.step)}",Skin.Gold); return; }
+        if(b.step>0 && b.elapsed<7) { Toast(mid,$"Stopień {b.step}. {NewRule(b.step,b.land)}",Skin.Gold); return; }
+        // Na wyższych stopniach drabiny utrata zamku nie kończy gry.
+        if(b.hp[0]<=0 && b.elapsed-b.Razed(0)<7) { Toast(mid,"Twój zamek padł! Walczysz dalej, dopóki stoją koszary",Skin.Red); return; }
+        for(int t=1;t<b.Sides;t++) if(b.hp[t]<=0 && b.Alive(t) && b.elapsed-b.Razed(t)<5) { Toast(mid,$"{Teams[t]} bez zamku. Zburz jeszcze ich koszary: {b.Standing(t)}",Skin.Side(t)); return; }
         if(b.elapsed-b.LevyTime<5) { Toast(mid,"Pospolite ruszenie! Dwie dodatkowe fale",Skin.Gold); return; }
         var gate=b.portals[0];
         if(gate!=null && gate.Breaking) { Toast(mid,$"Demon zrywa pęta! Wyjdzie za {Mathf.Max(1,gate.Wait)} s",Skin.Red); return; }
@@ -331,7 +351,7 @@ public sealed partial class BattleHud
         Doom doom=null;
         foreach(var d in b.dooms) if((d.target==0 || d.time>Battle.WeaponFlight-4) && (doom==null || d.target==0 && (doom.target!=0 || d.time<doom.time))) doom=d;
         if(doom!=null && doom.target==0 && (doom.time>Battle.WeaponFlight-4 || doom.time<4))
-        { Toast(mid,b.Making(doom.team)?$"{Teams[doom.team]} budzą boga! Ruszy na ciebie za {Mathf.CeilToInt(doom.time)} s":$"{Folk.Of(b,doom.team).weapon} uderzy w twój zamek za {Mathf.CeilToInt(doom.time)} s!",Skin.Red); return; }
+        { Toast(mid,b.Making(doom.team)?$"{Teams[doom.team]} budzą boga! Ruszy na ciebie za {Mathf.CeilToInt(doom.time)} s":$"{Folk.Of(b,doom.team).weapon} uderzy w {(b.hp[0]>0?"twój zamek":"twoje koszary")} za {Mathf.CeilToInt(doom.time)} s!",Skin.Red); return; }
         if(b.Threat(0))
         {
             int l=b.Open?b.Danger(0):0;

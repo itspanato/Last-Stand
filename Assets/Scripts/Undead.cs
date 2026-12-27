@@ -67,7 +67,7 @@ public partial class Battle
         for(int t=0;t<Sides;t++)
         {
             var bell=bells[t];
-            if(bell==null || hp[t]<=0) continue;
+            if(bell==null || !Alive(t)) continue;
             float pace=BellPace(t), every=BellEvery(t);
             bell.work+=pace*Dt;
             bell.Wait=Math.Max(0,(int)Math.Ceiling((every-bell.work)/pace));
@@ -134,7 +134,7 @@ public partial class Battle
     {
         if(u.raised || u.sprout || u.beast || u.fiend || u.parts!=null || u.kind==Hero.Kind) return;
         int t=u.attacker!=u.team && u.attacker<Sides && Deathless(u.attacker) ? u.attacker : Deathless(u.team) ? u.team : -1;
-        if(t<0 || hp[t]<=0 || economies==null || BonesOf(t)>=BonesLimit) return;
+        if(t<0 || !Alive(t) || economies==null || BonesOf(t)>=BonesLimit) return;
         var s=new Bones { id=++nextBones,team=t,x=u.x,z=u.z,warden=u.team==t && u.Warden };
         if(u.team==t) { s.lane=u.lane; s.dest=u.dest; s.entry=u.entry; s.viaCenter=u.viaCenter; }
         else Guide(s,u);
@@ -163,7 +163,7 @@ public partial class Battle
     void Head(Bones s,int l)
     {
         for(int k=0;k<Sides;k++)
-            if(k!=s.team && hp[k]>0 && (s.x-HomeX(k))*(s.x-HomeX(k))+(s.z-HomeZ(k))*(s.z-HomeZ(k))<196) { l=(k-s.team+3)%4; break; }
+            if(k!=s.team && Alive(k) && (s.x-HomeX(k))*(s.x-HomeX(k))+(s.z-HomeZ(k))*(s.z-HomeZ(k))<196) { l=(k-s.team+3)%4; break; }
         s.lane=Math.Max(0,Math.Min(2,l));
         s.dest=Destination(s.team,s.lane);
         s.entry=2-s.lane;
@@ -226,10 +226,10 @@ public partial class Battle
         bool any=false;
         for(int t=0;t<Sides;t++) any|=bells[t]!=null;
         if(!any) return;
-        for(int i=bones.Count-1;i>=0;i--) if((bones[i].age+=Dt)>BonesTime || hp[bones[i].team]<=0) bones.RemoveAt(i);
+        for(int i=bones.Count-1;i>=0;i--) if((bones[i].age+=Dt)>BonesTime || !Alive(bones[i].team)) bones.RemoveAt(i);
         for(int t=0;t<Sides;t++)
         {
-            if(bells[t]==null || hp[t]<=0) continue;
+            if(bells[t]==null || !Alive(t)) continue;
             Raise(t,s => s.called);
             var ringer=heroes[t].Body;
             if(ringer==null || ringer.hp<=0 || ringer.stun>0 || ticks%(30*RingerEvery(t))!=0) continue;
@@ -244,7 +244,7 @@ public partial class Battle
             rites[i]=r;
             if(r.time>0) continue;
             rites.RemoveAt(i);
-            if(hp[r.team]>0) RaiseNear(r.team,r.x,r.z,r.radius);
+            if(Alive(r.team)) RaiseNear(r.team,r.x,r.z,r.radius);
         }
     }
 

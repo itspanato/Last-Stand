@@ -51,9 +51,9 @@ public sealed class Commander
     static readonly string[] Lanes = { "lewa", "środek", "prawa" };
 
     // A step of the ladder brings its own rest instead of the level.
-    public Commander(int team, Opening style, Level level=Level.Advanced, int step=0)
+    public Commander(int team, Opening style, Level level=Level.Advanced, int step=0, Land land=Land.Crossroads)
     {
-        pause=step>0 ? Ladder.Rest(step) : level==Level.Medium ? Pause : 0;
+        pause=step>0 ? Ladder.Rest(step,land) : level==Level.Medium ? Pause : 0;
         this.team=team;
         this.style=style;
     }
@@ -126,7 +126,7 @@ public sealed class Commander
     int WeaponTarget(Battle b)
     {
         int rich=1;
-        for(int t=0;t<b.Sides;t++) if(b.hp[t]>0) rich=Math.Max(rich,b.economies[t].Earned);
+        for(int t=0;t<b.Sides;t++) if(b.Alive(t)) rich=Math.Max(rich,b.economies[t].Earned);
         int Power(int t)
         {
             // Shares, not raw health, because every race builds with different walls.
@@ -137,8 +137,8 @@ public sealed class Commander
         int strong=-1, weak=-1;
         for(int t=0;t<b.Sides;t++)
         {
-            if(t==team || b.hp[t]<=0 || b.TargetWait(t)>0) continue;
-            if(b.hp[t]*100<=b.CastleMax(t)*b.WeaponPower) return t;
+            if(t==team || !b.Alive(t) || b.TargetWait(t)>0) continue;
+            if(b.Fatal(t)) return t;
             if(strong<0 || Power(t)>Power(strong)) strong=t;
             if(weak<0 || Power(t)<Power(weak)) weak=t;
         }
@@ -214,7 +214,7 @@ public sealed class Commander
         {
             int foe=b.four ? Battle.Destination(team,l) : 1-team;
             int slot=b.four ? b.Slot(foe,2-l) : b.Slot(foe,b.arena!=null ? l : 0);
-            int score=b.hp[foe]<=0 ? -60 : 100-60*b.hp[foe]/b.CastleMax(foe)-40*b.gateHp[slot]/b.BarracksMax(foe);
+            int score=!b.Alive(foe) ? -60 : 100-60*b.hp[foe]/b.CastleMax(foe)-40*b.gateHp[slot]/b.BarracksMax(foe);
             score+=Math.Min(60,fronts[l].advance/6);
             if(score>most) { most=score; best=l; }
         }
@@ -239,7 +239,7 @@ public sealed class Commander
 
     public void Decide(Battle b)
     {
-        if(b.Ended || b.hp[team]<=0 || b.elapsed<rested || b.arena?.calm==true) return;
+        if(b.Ended || !b.Alive(team) || b.elapsed<rested || b.arena?.calm==true) return;
         var wallet=b.economies[team];
         int danger=Assess(b);
         if(b.CanChooseSecond(team)) b.ChooseSecond(team,SecondPerk(b));

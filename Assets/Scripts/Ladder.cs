@@ -4,7 +4,7 @@ using System;
 // a przegrana niczego nie odbiera. Mapa jest zawsze losowa. Na początku gracz bierze dowolną rasę, potem jedną z trzech
 // wylosowanych kart, a na najtrudniejszych stopniach jedną z dwóch. Wszystkie liczby leżą w tym pliku.
 // Mierzy je Tools/Symulacja, tryb „drabina”. Postęp i rozdanie zapisuje Glory, a ekrany są w Ui/LadderScreens i Ui/RaceCards.
-public enum Hurdle { Gold, Prices, Army }
+public enum Hurdle { Gold, Prices, Army, Barracks }
 
 public static class Ladder
 {
@@ -16,13 +16,13 @@ public static class Ladder
         (18,0,null),
         (16,0,null),
         (14,0,null),
-        (12,0,null),
+        (14,0,Hurdle.Barracks),
+        (14,3,null),
         (12,3,null),
-        (10,3,null),
-        (10,3,Hurdle.Gold),
-        (10,2,null),
-        (10,2,Hurdle.Prices),
-        (10,2,Hurdle.Army),
+        (12,3,Hurdle.Gold),
+        (12,2,null),
+        (12,2,Hurdle.Prices),
+        (12,2,Hurdle.Army),
     };
     public static int Steps => steps.Length;
     // Tyle kart leży w rozdaniu. Stopień z mniejszą liczbą kart bierze pierwsze z nich.
@@ -32,16 +32,19 @@ public static class Ladder
     public static int Dowry=50;
     // Prices: o ile procent droższe są ulepszenia i umiejętności gracza.
     public static int Markup=5;
+    // Barracks: kto straci zamek, walczy dalej, dopóki stoją jego koszary. Dotyczy wszystkich stron tak samo, a zasady są we Fronts.cs.
     // Army: o ile procent więcej zdrowia i ataku ma wojsko rywali. Poniżej 5% ataku słabe jednostki nic nie zyskują, bo ich atak to mała liczba całkowita.
     public static int Toughness=5, Sharpness=5;
 
     static int Row(int step) => Math.Max(1,Math.Min(step,Steps))-1;
-    public static int Rest(int step)
+    // Na Rozdarciu cały mecz biegnie szybciej, więc przerwy też są tam krótsze. Bez tego każdy stopień byłby na tej mapie dużo łatwiejszy.
+    public static int Rest(int step,Land land)
     {
+        int rest=steps[Row(step)].rest;
 #if LASTSTAND_SIM
-        if(TrialRest>=0) return TrialRest;
+        if(TrialRest>=0) rest=TrialRest;
 #endif
-        return steps[Row(step)].rest;
+        return land==Land.Rift ? (int)Math.Round(rest*Battle.RiftPace) : rest;
     }
     // Zwykły mecz ma stopień 0 i wszystkie rasy.
     public static int Cards(int step) => step<1 ? 0 : steps[Row(step)].cards;

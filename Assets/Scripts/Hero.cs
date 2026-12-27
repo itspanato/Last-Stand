@@ -107,7 +107,7 @@ public partial class Battle
 
     public bool CanSummon(int team,int line,bool twin=false)
     {
-        if(economies==null || Ended || team<0 || team>=Sides || hp[team]<=0 ||
+        if(economies==null || Ended || team<0 || team>=Sides || !Alive(team) ||
            line<0 || line>=Lanes || twin && heroes[team+4]==null || heroes[team+(twin ? 4 : 0)].Body!=null || ReturnIn(team,twin)>0) return false;
         int n=0;
         foreach(var f in units) if(f.team==team && f.lane==line) n++;

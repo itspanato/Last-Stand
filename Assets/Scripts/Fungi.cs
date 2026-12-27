@@ -71,7 +71,7 @@ public partial class Battle
 
     void Seed(int team,float x,float z,Fighter path,int count)
     {
-        if(economies==null || hp[team]<=0) return;
+        if(economies==null || !Alive(team)) return;
         int n=0;
         foreach(var s in spores) if(s.team==team) n++;
         if(n>=SporeLimit) return;
@@ -86,7 +86,7 @@ public partial class Battle
         for(int i=spores.Count-1;i>=0;i--)
         {
             var s=spores[i];
-            if(hp[s.team]<=0) { spores.RemoveAt(i); continue; }
+            if(!Alive(s.team)) { spores.RemoveAt(i); continue; }
             if(magic[s.team].Has(Perk.Court))
             {
                 var king=heroes[s.team].Body;
@@ -200,8 +200,8 @@ public partial class Battle
     bool CampRoad(int i,int t,out int lane,out int target)
     {
         int j=(i+1)%4;
-        target=t==i || hp[i]<=0 ? j : i;
-        if(target==t || hp[target]<=0) target=t==i ? j : i;
+        target=t==i || !Alive(i) ? j : i;
+        if(target==t || !Alive(target)) target=t==i ? j : i;
         lane=(target-t+3)%4;
         return lane<=2;
     }

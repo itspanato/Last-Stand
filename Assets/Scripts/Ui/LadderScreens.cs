@@ -59,21 +59,23 @@ public sealed partial class BattleHud
     }
 
     // ── Zasady stopnia ──────────────────────────────────────────────────
-    static string RuleIcon(Hurdle h) => h==Hurdle.Gold ? "Zloto" : h==Hurdle.Prices ? "Mlot" : "Wrecz";
+    static string RuleIcon(Hurdle h) => h==Hurdle.Gold ? "Zloto" : h==Hurdle.Prices ? "Mlot" : h==Hurdle.Barracks ? "Koszary-II-0" : "Wrecz";
     static string RuleText(Hurdle h) =>
         h==Hurdle.Gold ? $"Rywale zaczynają z {Economy.StartGold*(100+Ladder.Dowry)/100} złota zamiast {Economy.StartGold}" :
         h==Hurdle.Prices ? $"Twoje ulepszenia są droższe o {Ladder.Markup}%" :
+        h==Hurdle.Barracks ? "Kto straci zamek, walczy dalej do ostatnich koszar" :
         $"Wojsko rywali ma o {Ladder.Toughness}% więcej zdrowia i ataku";
-    static string RestText(int step) => $"Rywale czekają {Ladder.Rest(step)} s po każdym zakupie";
+    static string RestText(int step,Land land) => $"Rywale czekają {Ladder.Rest(step,land)} s po każdym zakupie"+(land==Land.Rift ? " (szybka mapa)" : "");
     static string CardText(int step) => Ladder.Cards(step)==0 ? "Możesz wybrać każdą rasę" : $"Wybierasz rasę z {Ladder.Cards(step)} wylosowanych kart";
     static string CardLabel(int step) => Ladder.Cards(step)==0 ? "Dowolna rasa" : $"1 z {Ladder.Cards(step)} kart";
     // Co nowego wnosi ten stopień.
-    static string NewRule(int step) => Ladder.Newest(step) is Hurdle h ? RuleText(h) : Ladder.Fewer(step) ? CardText(step) : RestText(step);
+    static string NewRule(int step,Land land) => Ladder.Newest(step) is Hurdle h ? RuleText(h) : Ladder.Fewer(step) ? CardText(step) : RestText(step,land);
     void Rule(Rect r,string icon,string text,bool fresh,int cards=-1)
     {
         float h=r.height/Skin.U;
         Skin.Card(r,fresh?Skin.Gold:Skin.Sand,8);
-        if(icon!=null) Skin.Icon(Skin.In(r,5,h/2-12,24,24),icon); else Fan(Skin.In(r,5,h/2-10,26,20),cards);
+        float sign=Mathf.Min(24,h+2);
+        if(icon!=null) Skin.Icon(Skin.In(r,17-sign/2,h/2-sign/2,sign,sign),icon); else Fan(Skin.In(r,5,h/2-Mathf.Min(10,h/2-1.5f),26,Mathf.Min(20,h-3)),cards);
         Skin.Text(Skin.In(r,38,0,r.width/Skin.U-(fresh?96:46),h),text,14.5f,Skin.Ink,TextAnchor.MiddleLeft);
         if(fresh) Skin.Text(Skin.In(r,r.width/Skin.U-58,0,50,h),"nowe",12.5f,Skin.Brown,TextAnchor.MiddleRight);
     }
@@ -154,10 +156,13 @@ public sealed partial class BattleHud
         Skin.Text(Skin.In(rules,16,7,wide-32,24),step<=open ? $"Stopień {step}" : $"Stopień {step}: najpierw wygraj stopień {open}",17,Skin.Ink,TextAnchor.MiddleLeft);
         var fresh=Ladder.Newest(step);
         bool fewer=Ladder.Fewer(step);
+        var land=Glory.Ground(save);
+        // Im wyższy stopień, tym więcej zasad mieści się w tym samym miejscu.
         int n=0;
-        Rect Line() => Skin.In(rules,14,32+24.5f*n++,wide-28,23);
+        float pitch=Mathf.Min(24.5f,124f/(2+Ladder.Hurdles(step).Length));
+        Rect Line() => Skin.In(rules,14,32+pitch*n++,wide-28,pitch-1.5f);
         Rule(Line(),null,CardText(step),fewer,Ladder.Cards(step));
-        Rule(Line(),"Klepsydra",RestText(step),step>1 && fresh==null && !fewer);
+        Rule(Line(),"Klepsydra",RestText(step,land),step>1 && fresh==null && !fewer);
         foreach(var h in Ladder.Hurdles(step)) Rule(Line(),RuleIcon(h),RuleText(h),fresh==h);
         if(n<4) Skin.Text(Skin.In(rules,18,34+24.5f*n,wide-36,36),$"Im krótsza przerwa, tym szybciej rywale się rozwijają. W zwykłej grze średni czekają {Commander.Pause} s, a zaawansowani wcale.",13,Soft,TextAnchor.UpperLeft,true);
         // Najbliższa nagroda od tego stopnia w górę.
@@ -168,7 +173,6 @@ public sealed partial class BattleHud
 
         // Mapa z rozdania. Zmieni się dopiero po skończonym meczu.
         var map=LadderMap;
-        var land=Glory.Ground(save);
         Skin.Sheet(map,14);
         Skin.Frame(View(Skin.In(map,10,10,LadderSide-20,96),land),Skin.Ink,2,10);
         Skin.Text(Skin.In(map,12,108,LadderSide-24,24),"Wylosowana mapa: "+LandNames[(int)land],16,Skin.Ink);
@@ -207,23 +211,25 @@ public sealed partial class BattleHud
         var r=Skin.At(x+154,6,420,46);
         Skin.Pill(r,12);
         Rungs(Skin.In(r,10,3,33,40));
-        Skin.Text(Skin.In(r,52,3,160,24),"Stopień "+b.step,18,Skin.Gold,TextAnchor.MiddleLeft);
-        Skin.Text(Skin.In(r,52,25,160,17),Mine.name+", "+LandNames[(int)b.land],13,Skin.White,TextAnchor.MiddleLeft);
-        float at=416;
+        var rules=Ladder.Hurdles(b.step);
+        float at=416, one=rules.Length>3 ? 34 : 42;
         void Sign(string icon,string text)
         {
-            float w=42+(text==null?0:Skin.Width(text,15)+4);
+            float w=one+(text==null?0:Skin.Width(text,15)+4);
             at-=w;
             var p=Skin.In(r,at,3,w-3,40);
             Skin.Card(p,Skin.Sand,9);
-            Skin.Icon(Skin.In(p,2,2,36,36),icon);
-            if(text!=null) Skin.Text(Skin.In(p,37,0,w-42,40),text,15,Skin.Ink);
+            Skin.Icon(Skin.In(p,2,20-(one-6)/2,one-6,one-6),icon);
+            if(text!=null) Skin.Text(Skin.In(p,one-5,0,w-one,40),text,15,Skin.Ink);
         }
-        var rules=Ladder.Hurdles(b.step);
         for(int i=rules.Length-1;i>=0;i--) Sign(RuleIcon(rules[i]),null);
-        Sign("Klepsydra",Ladder.Rest(b.step)+" s");
+        Sign("Klepsydra",Ladder.Rest(b.step,b.land)+" s");
+        // Najdłuższe nazwy rasy i mapy muszą się zmieścić obok znaków zasad.
+        string place=Mine.name+", "+LandNames[(int)b.land];
+        Skin.Text(Skin.In(r,52,3,160,24),"Stopień "+b.step,18,Skin.Gold,TextAnchor.MiddleLeft);
+        Skin.Text(Skin.In(r,52,25,at-58,17),place,13*Mathf.Min(1,(at-58)/Skin.Width(place,13)),Skin.White,TextAnchor.MiddleLeft);
     }
-    string LadderNote => (b.step==1 ? "" : "Nowe: ")+NewRule(b.step)+"."+AidNote();
+    string LadderNote => (b.step==1 ? "" : "Nowe: ")+NewRule(b.step,b.land)+"."+AidNote();
 
     // Okno wyników i jego dwa przyciski. Na drabinie dochodzi wiersz ze stopniem, więc strony są trochę niższe.
     static float ResultLine(bool climb) => climb ? 40 : 44;
@@ -235,7 +241,7 @@ public sealed partial class BattleHud
     public static Rect ResultKey(Rect r,int i) => Skin.In(r,20+i*314,r.height/Skin.U-80,306,62);
     void LadderRow(Rect r)
     {
-        bool won=b.hp[0]>0, first=Vault.climbed>0;
+        bool won=b.Alive(0), first=Vault.climbed>0;
         Skin.Card(r,won?new Color32(255,226,138,255):Plain);
         Medal(Skin.In(r,8,2,38,38),won?b.step:Glory.Top(Vault.save));
         Skin.Text(Skin.In(r,56,0,564,42),

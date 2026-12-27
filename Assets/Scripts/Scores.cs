@@ -40,10 +40,12 @@ public static class Scores
         if(m==null || m.version!=1 || m.id==null || m.id.Length!=32 || m.seats==null || m.seats.Length!=4 || m.seconds<0 || m.seconds>7200 || m.step<0 || m.step>Ladder.Steps) return false;
         if(!Named(typeof(Land),m.map) || !Named(typeof(Level),m.level)) return false;
         int first=0;
+        // Na drabinie od pewnego stopnia można wygrać także bez zamku.
+        bool holdout=Ladder.Has(m.step,Hurdle.Barracks);
         foreach(var s in m.seats)
         {
             if(s==null || !Named(typeof(Race),s.race) || s.who!=Human && s.who!=Computer) return false;
-            if(s.place<0 || s.place>4 || s.fell<0 || s.fell>m.seconds+1 || s.place==1 && s.castle<=0) return false;
+            if(s.place<0 || s.place>4 || s.fell<0 || s.fell>m.seconds+1 || s.place==1 && s.castle<=0 && !holdout) return false;
             if(!m.finished && s.place!=0) return false;
             if(s.place==1) first++;
         }
@@ -51,12 +53,12 @@ public static class Scores
     }
     static bool Named(Type kind,string name) => Array.IndexOf(Enum.GetNames(kind),name)>=0;
 
-    // Ile zamków stało dłużej. Kto padł w tej samej chwili, dzieli miejsce. Przy kilku stojących zamkach ich kolejność jest nieznana.
+    // Ile stron grało dłużej. Kto odpadł w tej samej chwili, dzieli miejsce. Gdy dalej gra kilka stron, ich kolejność jest nieznana.
     public static int Place(Battle b,int t)
     {
         int alive=0, later=0;
-        for(int i=0;i<b.Sides;i++) { if(b.hp[i]>0) alive++; else if(b.hp[t]<=0 && b.Fell(i)>b.Fell(t)) later++; }
-        if(b.hp[t]>0) return alive==1 ? 1 : 0;
+        for(int i=0;i<b.Sides;i++) { if(b.Alive(i)) alive++; else if(!b.Alive(t) && b.Fell(i)>b.Fell(t)) later++; }
+        if(b.Alive(t)) return alive==1 ? 1 : 0;
         return 1+Math.Max(1,alive+later);
     }
     // humans: które miejsca zajmują ludzie. Dziś tylko pierwsze, w multiplayerze więcej.
@@ -73,7 +75,7 @@ public static class Scores
                 who=Array.IndexOf(humans,t)>=0 ? Human : Computer,race=b.races[t].ToString(),perk=b.magic[t].Choice.ToString(),
                 second=b.magic[t].Second==Perk.None ? "" : b.magic[t].Second.ToString(),hero=(t==0 ? b.champion : Champions.Default(b.races[t])).id,
                 place=b.Ended ? Place(b,t) : 0,castle=Math.Max(0,b.hp[t]),kills=b.kills[t],camps=b.captures[t],earned=b.economies[t].Earned,
-                boost=MapAids.Gold(b.land,b.races[t]),fell=b.hp[t]>0 ? 0 : (int)b.Fell(t)
+                boost=MapAids.Gold(b.land,b.races[t]),fell=b.Alive(t) ? 0 : (int)b.Fell(t)
             };
         return m;
     }
