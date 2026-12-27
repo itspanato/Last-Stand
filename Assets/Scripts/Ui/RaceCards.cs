@@ -49,7 +49,8 @@ public sealed partial class BattleHud
         float left=146, right=b.four?196:20, wide=W-left-right;
         string title=!climb ? "Wybierz rasę" : hand.Count==0 ? $"Stopień {b.step}: dowolna rasa" : $"Stopień {b.step}: wybierz 1 z {hand.Count} kart";
         Skin.Bold(Skin.At(left,4,wide,34),title,25,Skin.Gold);
-        Skin.Bold(Skin.At(left,36,wide,20),b.four?LandNames[(int)b.land]+": "+LandRules[(int)b.land]:"Pojedynek jeden na jednego",13.5f,Skin.White);
+        string about=b.four?LandNames[(int)b.land]+": "+LandRules[(int)b.land]:"Pojedynek jeden na jednego";
+        Skin.Bold(Skin.At(left,36,wide,20),about,Fit(about,13.5f,wide-14),Skin.White);
         if(b.four) Skin.Frame(View(Skin.At(W-188,6,176,50),b.land),Skin.Ink,2,10);
         if(hand.Count==0) { AllRaces(); return; }
 
@@ -77,6 +78,8 @@ public sealed partial class BattleHud
         }
         if(seen>faceUp) { faceUp=seen; Sound.Touch("panel"); }
     }
+    // Rozmiar liter, przy którym napis mieści się w jednej linii tej szerokości.
+    static float Fit(string text,float size,float wide) => size*Mathf.Min(1,wide/Mathf.Max(1,Skin.Width(text,size)));
     static Rect View(Rect r,Land land)
     {
         int i=(int)land;

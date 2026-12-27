@@ -227,7 +227,7 @@ public sealed partial class BattleHud
         // Najdłuższe nazwy rasy i mapy muszą się zmieścić obok znaków zasad.
         string place=Mine.name+", "+LandNames[(int)b.land];
         Skin.Text(Skin.In(r,52,3,160,24),"Stopień "+b.step,18,Skin.Gold,TextAnchor.MiddleLeft);
-        Skin.Text(Skin.In(r,52,25,at-58,17),place,13*Mathf.Min(1,(at-58)/Skin.Width(place,13)),Skin.White,TextAnchor.MiddleLeft);
+        Skin.Text(Skin.In(r,52,25,at-58,17),place,Fit(place,13,at-58),Skin.White,TextAnchor.MiddleLeft);
     }
     string LadderNote => (b.step==1 ? "" : "Nowe: ")+NewRule(b.step,b.land)+"."+AidNote();
 

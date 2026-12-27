@@ -383,10 +383,17 @@ public sealed partial class BattleHud
     float Drop => b.dooms.Count>0?28:0;
     void Toast(float mid,string text,Color c)
     {
-        float w=Skin.Width(text,16)+32;
+        float w=Skin.Width(text,16)+32, size=16;
+        if(page!=Page.None)
+        {
+            // Przy otwartym panelu długi napis mieści się między licznikiem obozów a panelem. Na tablecie jest tam ciasno.
+            float left=116, right=W-384, room=right-left;
+            if(w>room) { size=16*(room-28)/(w-32); w=room; }
+            mid=Mathf.Clamp(mid,left+w/2,right-w/2);
+        }
         var r=Skin.At(mid-w/2,64+Drop,w,34);
         Skin.Pill(r,17);
-        Skin.Text(r,text,16,Color.Lerp(c,Color.white,.25f));
+        Skin.Text(r,text,size,Color.Lerp(c,Color.white,.25f));
     }
 
     // Trzy linie gracza. Karta wybiera linię, a kolejne dotknięcie otwiera koszary.

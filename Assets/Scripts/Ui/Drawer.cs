@@ -241,7 +241,7 @@ public sealed partial class BattleHud
             if(Free(y+2*h,h-4,Face(b,0),"Kup potwory","Zamiast posiłków. Ruszą od razu wybraną drogą.","Otwórz",true)) Open(Page.Own);
             return;
         }
-        string boost=b.CampBonus(0)>0?$"{b.GuardCount(0)} żołnierzy  ·  +{10*b.CampBonus(0)}% siły":$"{b.GuardCount(0)} żołnierzy pod zamkiem";
+        string boost=b.CampBonus(0)>0?$"{b.GuardCount(0)} żołnierzy  ·  +{10*b.CampBonus(0)}% siły":$"{b.GuardCount(0)} żołnierzy "+(b.hp[0]>0?"pod zamkiem":"w bazie");
         Help(y+2*h,h-4,Aid.Guards,"Posilki","Wezwij posiłki",boost);
         var e=b.economies[0];
         int level=e.Tech(Upgrade.Guards), max=e.Limit(Upgrade.Guards);

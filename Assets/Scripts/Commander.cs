@@ -256,7 +256,7 @@ public sealed class Commander
             int hp=b.gateHp[b.Slot(team,danger)];
             if(hp>0 && hp*3<=b.BarracksMax(team)*2 && AidOrder(b,Aid.Barracks,danger,"Ostrzał koszar")) return;
             if(fronts[danger].close && fronts[danger].pressure>=45 &&
-               AidOrder(b,Aid.Guards,danger,hp==0?"Otwarta droga do zamku":"Przewaga wroga")) return;
+               AidOrder(b,Aid.Guards,danger,hp==0 && b.hp[team]>0?"Otwarta droga do zamku":"Przewaga wroga")) return;
             if(b.hives[team]==null && b.Cooldown(team,Aid.Guards)<=3) Reserve=b.Price(team,Aid.Guards);
         }
 
@@ -295,7 +295,7 @@ public sealed class Commander
             Cost=Battle.WeaponCost;
             Focus=-1;
             Goal="Superbroń";
-            Reason="Uderzenie w zamek";
+            Reason=b.hp[aim]>0?"Uderzenie w zamek":"Uderzenie w koszary";
             if(wallet.Gold>=Cost+Reserve && b.Fire(team,aim)) Record(b);
             return;
         }

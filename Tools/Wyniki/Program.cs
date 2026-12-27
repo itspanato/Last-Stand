@@ -55,8 +55,8 @@ static class Program
         if(matches.Count==0) return;
         Scores.Seat Player(Scores.Match m) => m.seats.FirstOrDefault(s=>s.who==Scores.Human) ?? m.seats[0];
         bool Won(Scores.Match m) => m.finished && Player(m).place==1;
-        // Utknęli: najwyższy stopień, na którym dany gracz próbował daną rasą i jeszcze go nie wygrał.
-        var stuck=matches.GroupBy(m=>(owner(m),Player(m).race)).Select(g=>(step:g.Max(m=>m.step),all:g)).Where(x=>!x.all.Any(m=>m.step==x.step && Won(m))).Select(x=>x.step).ToList();
+        // Utknęli: najwyższy stopień, którego dany gracz próbował i jeszcze go nie wygrał. Drabina jest wspólna dla wszystkich ras.
+        var stuck=matches.GroupBy(owner).Select(g=>(step:g.Max(m=>m.step),all:g)).Where(x=>!x.all.Any(m=>m.step==x.step && Won(m))).Select(x=>x.step).ToList();
         Console.WriteLine($"\n== Drabina trudności: {matches.Count} meczów ==\n");
         Console.WriteLine("Stopień   Rywale czekają   Mecze   Wygrane   Przerwane   Utknęli   Rasy, które go zdobyły");
         for(int step=1;step<=Ladder.Steps;step++)
@@ -64,7 +64,7 @@ static class Program
             var here=matches.Where(m=>m.step==step).ToList();
             if(here.Count==0) continue;
             int done=here.Count(m=>m.finished);
-            Console.WriteLine($"{step,7}{Ladder.Rest(step)+" s",17}{here.Count,8}{(done==0 ? "-" : P(here.Count(Won)/(double)done)),10}{here.Count-done,12}{stuck.Count(s=>s==step),10}   "+string.Join(", ",here.Where(Won).Select(m=>Player(m).race).Distinct()));
+            Console.WriteLine($"{step,7}{Ladder.Rest(step,Land.Crossroads)+" s",17}{here.Count,8}{(done==0 ? "-" : P(here.Count(Won)/(double)done)),10}{here.Count-done,12}{stuck.Count(s=>s==step),10}   "+string.Join(", ",here.Where(Won).Select(m=>Player(m).race).Distinct()));
         }
     }
     // Próby pokazały, że 50% złota to już ok. 10 punktów procentowych wygranych, więc krok jest mniejszy.
